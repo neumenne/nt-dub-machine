@@ -207,3 +207,11 @@ Nachtrag 25.11.2026, Fassung b7: Hall dunkler, neue Startwerte (am Mac fertig, n
 - **CPU:** am Mac hochgerechnet kostet der Hall jetzt etwa 7,1 statt 6,5 Punkte (der neue Filter etwa 0,6). Am NT gemessen waren es bei b6 etwa 6 Punkte (Slot 22 %); für b7 sind also etwa 22 bis 23 % zu erwarten. Schätzung, noch nicht gemessen.
 - **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; ein Test maß die Höhen-Abklingzeit nicht mehr sauber (behoben), dazu Kleinigkeiten (behoben). Danach alles noch einmal gebaut und getestet.
 - **Offen:** Manfreds Antwort zum Startwert von SPACE, sein Okay für den NT (vorher „Init“ laden), dann Hörtest und CPU am Gerät.
+
+Nachtrag 25.11.2026, b7 läuft auf dem NT (neue Arbeitsweise zum ersten Mal):
+- **b7 ist installiert** (Okay von Manfred, SPACE-Startwert bleibt 0): `NT_Dub_Machine.o`, 26.888 Byte, von nt_helper geprüft, `NDb1` erkannt. Vorher war „Dub Machine Test“ geladen; Claude hat ein leeres Preset „Init“ angelegt, installiert und danach „Dub Machine Test“ über den Datei-Browser von nt_helper neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
+- **Dass b7 rechnet, ist belegt:** Der Test-Slot und das neu geladene Preset zeigen Reverb decay 40 und Damping 30 (b6 hatte 60 und 60). Die Versionszeile im Display konnte Claude nicht ablesen (der NT zeigt die Übersicht).
+- **Kurztest 16 Sekunden bestanden:** 42 Regler, Slot 16 %, Kern 19 %.
+- **Altes Preset lädt sauber:** SPACE 0, Wash 0, die zwei fehlenden Werte kommen als Startwerte (40 und 30). Damit ist auch geklärt: Fehlende Regler bekommen beim Laden ihren Startwert.
+- **CPU am NT mit „Dub Machine Test“:** Hall aus: Slot 16 %, gesamt 18 %. Mit Hall (SPACE 35, Feedback 55): Slot 22 %, Kerne 23 % / 25 %, gesamt 24 % (Grenze 35 %). Gleich wie b6; der dunklere Filter kostet am Gerät nichts Messbares.
+- Für den Hörtest stehen am NT jetzt (nicht gespeichert): SPACE 35, Reverb decay 40, Damping 30, Feedback 55 (im Preset 70).
