@@ -62,3 +62,8 @@ Nachtrag 25.11.2026, Installation von Schritt 2 am NT:
 - Hörtest der WAV-Beispiele durch Manfred: Bei Feedback 110 % mit BP wird die Fläche nach etwa 13 Sekunden schrill. Messung: Vom Akkord bleibt ein einzelner Ton bei etwa 660 Hz übrig, der immer lauter wird. Das muss geändert werden, bevor Feedback über 100 % so bleibt.
 - Die Arbeitskopien der Test-Agenten unter `.claude/worktrees` sind entfernt. Das GitHub-Repo steht auf privat (von Manfred geprüft).
 
+Nachtrag 25.11.2026, zweiter Versuch am NT und Hörbeispiel „Halten“:
+- Der NT meldet weiterhin 34 Regler, also die alte Fassung. Das Neuladen des Presets hat nicht gereicht (oder nt_helper zeigt alte Daten). Nächster Schritt: NT ganz aus- und einschalten, nt_helper neu verbinden, dann Test wiederholen. Es wurde nichts verändert und nichts gespeichert.
+- Manfred hat sich für Weg 1 entschieden: Über 100 % Feedback soll das Echo **halten** statt sich aufzuschaukeln. Als Hörbeispiel gebaut, **nicht im Plugin**: `Tests/out/07_…` bis `10_hold_…wav`; die Änderung dazu steht in `docs/design/step2-hold-prototype.diff`.
+- Messung am Hörbeispiel: Der Akkord bleibt ein Akkord (kein einzelner Ton mehr), nichts wird lauter. Die Fläche ist deutlich leiser als vorher, weil sie nur hält, was das Echo gerade hat (mit DUB DELAY 45 und MIX 40 etwa 0,03 Volt gegenüber 0,36 Volt vorher), und sie wird über eine Minute langsam etwas leiser. Zwischenwerte (103 %, 105 %) klingen sehr lange aus, halten aber nicht.
+

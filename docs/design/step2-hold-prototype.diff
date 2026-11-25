@@ -1,0 +1,33 @@
+# Prototype only, NOT in the plugin: 'hold' above 100 % feedback (owner's choice 1 on 2026-11-25).
+# Above 100 % the loop gain stays at exactly 1 and the recirculated signal cross-fades from the
+# filtered loop to the raw line, so a held chord is not re-filtered on every pass.
+# Rendered to Tests/out/07..10_hold_*.wav from a scratch copy of Source/ with this patch.
+--- Source/DubDelay.cpp	2026-11-25 11:41:35
++++ Source/DubDelay.cpp	2026-11-25 12:27:13
+@@ -186,8 +186,15 @@
+     Stereo filtered = lp + hp * (-1.f);
+     // LP/BP/HP are heard from the first echo on; Soft returns the raw tap as in 0.1.1.
+     Stereo tap = svfOn ? mix(wet, filtered, 1.f - w[kSoft]) : wet;
++    // PROTOTYPE "hold": above 100 % the loop gain stays at exactly 1 and the recirculated signal
++    // cross-fades from the filtered loop to the raw line (only a 2 Hz DC blocker), so the held
++    // chord is no longer re-filtered on every pass. Nothing in the loop has gain above 1.
++    float hold = fb > 1.f ? clamp((fb - 1.f) * 10.f, 0.f, 1.f) : 0.f, loopGain = fb > 1.f ? 1.f : fb;
++    holdDc = holdDc + (wet + holdDc * (-1.f)) * 2.6e-4f;
++    Stereo raw = wet + holdDc * (-1.f);
++    filtered = mix(filtered, raw, hold);
+     filtered = mix(filtered, {filtered.r, filtered.l}, ping);
+-    Stereo rec = in + filtered * fb;
++    Stereo rec = in + filtered * loopGain;
+     // tidy(): a dying tail is written as true zero, so the line never holds denormals.
+     // Saturation: unity gain for small signals, ceiling 5/drive volts, odd-symmetric (no DC).
+     // With drive == 1 this is exactly the 0.1.1 expression 5 * sat(x / 5).
+--- Source/DubDelay.h	2026-11-25 11:41:13
++++ Source/DubDelay.h	2026-11-25 12:27:13
+@@ -24,6 +24,7 @@
+     Stereo lp, hp;
+     // State-variable filter. w[] are the output weights dry/low/band/high; they always sum to 1.
+     Stereo ic1, ic2;
++    Stereo holdDc; // PROTOTYPE: DC blocker state of the hold path
+     float g = .3f, k = 2, norm = 1, gTarget = .3f, kTarget = 2, normTarget = 1;
+     float w[4] = {1, 0, 0, 0};
+     int type = kSoft;
