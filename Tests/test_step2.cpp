@@ -643,6 +643,111 @@ static void saturationSweepTest() {
     std::puts("PASS T7 Saturation jumps and sweeps: finite, bounded");
 }
 
+// T4: just below 100 % every type still decays.
+static void decayTest() {
+    for (int type = 0; type < 4; ++type)
+        for (float res : {0.f, 1.f}) {
+            DelayRig r(48000);
+            r.d.configure(48000, 4500, 100, 0, type, res, 0);
+            r.settle();
+            rngState = 31;
+            double early = 0, late = 0;
+            for (int i = 0; i < 48000 * 21; ++i) {
+                float y = r.run(i < 4800 ? noise() * 3.f : 0.f, 4800, .99f, 1).l;
+                if (i >= 48000 * 5 && i < 48000 * 6)
+                    early += (double)y * y;
+                if (i >= 48000 * 20)
+                    late += (double)y * y;
+            }
+            CHECK(early > 0);
+            CHECK(std::sqrt(late / early) < .5);
+        }
+    std::puts("PASS T4 feedback 99 %: every filter type decays");
+}
+// T3: at 110 % the loop tips over into a sustained wash at a fixed, bounded level.
+static void tipOverTest() {
+    for (float sat : {0.f, .5f, 1.f})
+        for (int type = 0; type < 4; ++type) {
+            DelayRig r(48000);
+            r.d.configure(48000, 4500, 100, 0, type, type ? .3f : 0.f, sat);
+            r.settle();
+            rngState = 41 + type;
+            float limit = 5.f / (1.f + 5.f * sat * sat), mid = 0, last = 0;
+            const float *line = r.mem.data();
+            for (int i = 0; i < 48000 * 120; ++i) {
+                float y = r.run(i < 96000 ? noise() * 20.f : 0.f, 9600, 1.10f, 1).l;
+                CHECK(std::isfinite(y));
+                // The line content is bounded by the saturator (checked below). The Soft tap is
+                // an interpolation of it. A filtered tap may ring above it, but stays bounded.
+                CHECK(fabsf(y) <= limit * (type ? 3.f : 1.0001f));
+                if (i >= 48000 * 59 && i < 48000 * 60)
+                    mid = fmaxf(mid, fabsf(y));
+                if (i >= 48000 * 119)
+                    last = fmaxf(last, fabsf(y));
+            }
+            for (int i = 0; i < 96000; ++i)
+                CHECK(fabsf(line[i]) <= limit * 1.0001f);
+            std::printf("     110 %% feedback, Saturation %3.0f %%, type %d: sustained peak %.2f V "
+                        "(60 s: %.2f V)\n",
+                        sat * 100, type, last, mid);
+            CHECK(last > .05f);         // it sustains
+            CHECK(last <= mid * 1.05f); // and no longer grows
+            CHECK(last <= (sat == 0.f ? 3.5f : limit * (type ? 1.5f : 1.f)));
+        }
+    std::puts("PASS T3 feedback 110 %: sustains at a fixed level below the saturator ceiling");
+}
+// T2: worst case through the whole engine. Short form here; --soak runs five minutes each.
+static void worstCaseTest(int seconds) {
+    const int sr = 48000;
+    const float nan = std::numeric_limits<float>::quiet_NaN(),
+                inf = std::numeric_limits<float>::infinity();
+    for (int type = 0; type < 4; ++type)
+        for (float sat : {0.f, 1.f})
+            for (float tone : {-1.f, 0.f, 1.f}) {
+                Rig<dub::Engine> r(sr, 2);
+                auto &c = r.e.c;
+                c.mix = 1;
+                c.dub = 1;
+                c.feedback = 1.10f;
+                c.resonance = 1;
+                c.filterType = type;
+                c.saturation = sat;
+                c.tone = tone;
+                rngState = 77;
+                const float *line = r.mem.data() + 16 + 2 * 2 * sr;
+                float limit = 5.f / (1.f + 5.f * sat * sat);
+                float early = 0, late = 0;
+                double tail = 0;
+                int total = seconds * sr, tailStart = total + 8 * sr, end = total + 10 * sr;
+                for (int i = 0; i < end; ++i) {
+                    if (i % 24 == 0)
+                        r.e.prepare();
+                    float x = i < total ? noise() * 10.f + 2.f : 0.f;
+                    if (i < total && i % 997 == 0)
+                        x = (i & 1) ? nan : inf;
+                    auto y = r.e.process({x, -x});
+                    CHECK(std::isfinite(y.l) && std::isfinite(y.r));
+                    CHECK(fabsf(y.l) <= 5.f && fabsf(y.r) <= 5.f);
+                    float m = fmaxf(fabsf(y.l), fabsf(y.r));
+                    if (i >= total * 2 / 5 && i < total * 3 / 5)
+                        early = fmaxf(early, m);
+                    if (i >= total * 4 / 5 && i < total)
+                        late = fmaxf(late, m);
+                    if (i >= tailStart)
+                        tail += y.l;
+                    // After 8 s the whole 6 s line was written at the settled drive.
+                    if (i >= 8 * sr && i % 4801 == 0)
+                        for (int k = 0; k < 6 * sr * 2; k += 97)
+                            CHECK(fabsf(line[k]) <= limit * 1.0001f);
+                }
+                CHECK(late <= early * 1.05f);
+                CHECK(std::fabs(tail / (2.0 * sr)) <= .01); // no DC builds up in the loop
+            }
+    std::printf("PASS T2 worst case (%d s per setting): finite, output and line bounded, no "
+                "growth, no DC\n",
+                seconds);
+}
+
 // The regression test must be able to fail: any new control away from its default is audible.
 static void regressionSensitivityTest() {
     for (int which = 0; which < 3; ++which) {
@@ -675,8 +780,13 @@ static void regressionSensitivityTest() {
     std::puts("PASS regression harness is sensitive to TONE, Filter type and Saturation");
 }
 
-int main() {
+int main(int argc, char **) {
     setvbuf(stdout, nullptr, _IONBF, 0);
+    if (argc > 1) { // --soak: the long version of T2 only
+        worstCaseTest(300);
+        std::printf("ALL PASS step 2 soak: %ld assertions\n", checks);
+        return 0;
+    }
     regressionTest();
     limiterTests();
     engineLimiterTest();
@@ -689,6 +799,9 @@ int main() {
     toneTest();
     saturationTests();
     saturationSweepTest();
+    decayTest();
+    tipOverTest();
+    worstCaseTest(20);
     denormalTest();
     std::printf("ALL PASS step 2: %ld assertions\n", checks);
 }

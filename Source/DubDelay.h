@@ -9,6 +9,12 @@ namespace dub {
 class DubDelay {
   public:
     enum Type { kSoft, kLowpass, kBandpass, kHighpass };
+    // Above 1.0 the tail no longer dies: it grows until the write saturator balances the loop,
+    // then holds a fixed level. Every sample written passes that saturator, so the line content
+    // is bounded by 5/drive volts whatever the feedback, resonance or modulation.
+    static float maxFeedback() {
+        return 1.10f;
+    }
 
   private:
     float *data = nullptr;

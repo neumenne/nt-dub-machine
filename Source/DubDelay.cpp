@@ -95,7 +95,7 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     lpA += smooth * (lpTarget - lpA);
     hpA += smooth * (hpTarget - hpA);
     delay += smooth * (clamp(samples, 1.f, capacity - 2.f) - delay);
-    fb += smooth * (clamp(feedback, 0.f, .94f) - fb);
+    fb += smooth * (clamp(feedback, 0.f, maxFeedback()) - fb);
     drive += smooth * (driveTarget - drive);
     float d = clamp(delay * (1.f + drift), 1.f, capacity - 2.f), q = write - d;
     if (q < 0)

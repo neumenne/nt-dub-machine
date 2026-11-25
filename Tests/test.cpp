@@ -205,7 +205,7 @@ void engineTests() {
                 c.reverse = seed & 4;
                 c.speed = .25f + (seed % 176) * .01f;
                 c.dub = (seed % 101) * .01f;
-                c.feedback = .94f;
+                c.feedback = (seed & 16) ? 1.10f : .94f;
                 c.repeat = .85f;
                 c.chaos = .9f;
                 c.division = seed % 10;
@@ -470,7 +470,7 @@ void soak() {
     f.e.c.repeat = .8f;
     f.e.c.chaos = .8f;
     f.e.c.record = true;
-    f.e.c.feedback = .94f;
+    f.e.c.feedback = 1.10f;
     f.e.prepare();
     double sum = 0;
     for (int i = 0; i < 32000 * 60 * 20; ++i) {

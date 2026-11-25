@@ -53,8 +53,9 @@ static const char *const clockNames[] = {"Internal", "External CV"};
 static const char *const ppqnNames[] = {"1", "4", "24"};
 static const char *const densityNames[] = {"Quarter", "Eighth", "Sixteenth"};
 static const char *const filterNames[] = {"Soft", "LP", "BP", "HP"};
-// Feedback maximum in percent. 0..94 keep their Beta 0.1.1 meaning.
-enum { kFeedbackMaxPercent = 94 };
+// Feedback maximum in percent (was 94 in Beta 0.1.1). 0..94 keep their meaning; above 100 the
+// echoes sustain at a level set by the saturator.
+enum { kFeedbackMaxPercent = 110 };
 static const _NT_parameter parameters[] = {
     {"LOOP", 0, 6, 4, kNT_unitEnum, 0, loopNames},
     {"REPEAT", 0, 100, 20, kNT_unitPercent, 0, nullptr},
@@ -204,7 +205,7 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
 static bool draw(_NT_algorithm *self) {
     auto &e = static_cast<Algorithm *>(self)->engine;
     char text[24];
-    NT_drawText(4, 24, "NT DUB MACHINE 0.1.1");
+    NT_drawText(4, 24, "NT DUB MACHINE 0.2 dev");
     NT_drawText(4, 36,
                 e.loop.isRecording()
                     ? "REC"
