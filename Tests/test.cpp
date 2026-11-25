@@ -557,18 +557,23 @@ void adapterTests() {
     int32_t spec = 8;
     _NT_algorithmRequirements r{};
     fac->calculateRequirements(r, &spec);
-    CHECK(r.dram == 14 * 48000 * 8);
+    // R2: loop + 6 s delay line as before, plus the reverb lines (89,168 bytes at 48 kHz).
+    const uint32_t reverbBytes = 4 * PlateReverb::floatsNeeded(48000);
+    CHECK(reverbBytes == 89168);
+    CHECK(r.dram == 14 * 48000 * 8 + reverbBytes);
     // Default for new instances is 16 s; a missing specification uses the same default.
     _NT_algorithmRequirements rd{};
     fac->calculateRequirements(rd, nullptr);
-    CHECK(rd.dram == 8 * (16 * 48000 + 6 * 48000));
+    CHECK(rd.dram == 8 * (16 * 48000 + 6 * 48000) + reverbBytes);
+    CHECK(rd.dram <= 12u * 1000 * 1000); // CLAUDE.md rule 3: 12 MB at the standard specification
     int32_t specMax = 32;
     _NT_algorithmRequirements rm{};
     fac->calculateRequirements(rm, &specMax);
-    CHECK(rm.dram == 8 * (32 * 48000 + 6 * 48000));
+    CHECK(rm.dram == 8 * (32 * 48000 + 6 * 48000) + reverbBytes);
+    CHECK(r.dtc == 0 && r.itc == 0);
     CHECK(r.numParameters == pCount);
     // T12: the first 33 parameters are the Beta 0.1.1 table (presets store values by position).
-    // Only the Feedback maximum may differ. The four appended ones default to "as 0.1.1".
+    // Only the Feedback maximum may differ. The appended ones default to "as 0.1.1".
     struct Row {
         const char *name;
         int min, max, def, unit;
@@ -591,7 +596,7 @@ void adapterTests() {
         {"Output L", 0, 64, 13, kNT_unitAudioOutput}, {"Output R", 0, 64, 14, kNT_unitAudioOutput},
         {"Output mode", 0, 1, 0, kNT_unitOutputMode}, {"Clock", 0, 64, 3, kNT_unitCvInput},
         {"Reset CV", 0, 64, 4, kNT_unitCvInput}};
-    CHECK(pCount == 37 && ARRAY_SIZE(parameters) == 37);
+    CHECK(pCount == 41 && ARRAY_SIZE(parameters) == 41);
     for (int i = 0; i < 33; ++i) {
         const _NT_parameter &q = parameters[i];
         CHECK(std::strcmp(q.name, old[i].name) == 0);
@@ -599,33 +604,106 @@ void adapterTests() {
         CHECK(q.max == old[i].max || (i == pFeedback && q.max == kFeedbackMaxPercent));
         CHECK(q.scaling == 0);
     }
+    // R2: positions 33-36 are the step 2 table, 37-40 the reverb. Presets store by position.
+    static const Row added[8] = {
+        {"TONE", -100, 100, 0, kNT_unitPercent},      {"Filter type", 0, 3, 0, kNT_unitEnum},
+        {"Resonance", 0, 100, 0, kNT_unitPercent},    {"Saturation", 0, 100, 0, kNT_unitPercent},
+        {"SPACE", 0, 100, 0, kNT_unitPercent},        {"Reverb decay", 0, 100, 60, kNT_unitPercent},
+        {"Damping", 0, 100, 60, kNT_unitPercent},     {"Wash", 0, 100, 0, kNT_unitPercent}};
     CHECK(pTone == 33 && pFilterType == 34 && pResonance == 35 && pSaturation == 36);
-    CHECK(std::strcmp(parameters[pTone].name, "TONE") == 0);
-    CHECK(parameters[pTone].min == -100 && parameters[pTone].max == 100);
-    CHECK(std::strcmp(parameters[pFilterType].name, "Filter type") == 0);
-    CHECK(parameters[pFilterType].max == 3 && parameters[pFilterType].enumStrings);
-    CHECK(std::strcmp(parameters[pResonance].name, "Resonance") == 0);
-    CHECK(std::strcmp(parameters[pSaturation].name, "Saturation") == 0);
-    for (int i = 33; i < 37; ++i)
-        CHECK(parameters[i].def == 0);
-    for (int i = 0; i < 37; ++i) { // display rules: ASCII, at most 16 characters
+    CHECK(pSpace == 37 && pReverbDecay == 38 && pDamping == 39 && pWash == 40);
+    for (int i = 0; i < 8; ++i) {
+        const _NT_parameter &q = parameters[33 + i];
+        CHECK(std::strcmp(q.name, added[i].name) == 0);
+        CHECK(q.min == added[i].min && q.max == added[i].max && q.def == added[i].def);
+        CHECK(q.unit == added[i].unit && q.scaling == 0);
+    }
+    CHECK(parameters[pFilterType].enumStrings);
+    // The defaults of SPACE and Wash switch the reverb off: an old preset sounds as before.
+    CHECK(parameters[pSpace].def == 0 && parameters[pWash].def == 0);
+    for (int i = 0; i < pCount; ++i) { // display rules: ASCII, at most 16 characters
         CHECK(std::strlen(parameters[i].name) <= 16);
         for (const char *ch = parameters[i].name; *ch; ++ch)
             CHECK(*ch >= 32 && *ch < 127);
     }
-    int onPages = 0;
-    bool seen[pCount] = {};
+    // Every parameter is reachable on exactly one page (SPACE on Performance).
+    int seen[pCount] = {};
+    bool reverbPageFound = false;
     for (uint32_t pg = 0; pg < parameterPages.numPages; ++pg) {
-        CHECK(std::strlen(parameterPages.pages[pg].name) <= 16);
-        for (int k = 0; k < parameterPages.pages[pg].numParams; ++k) {
-            int index = parameterPages.pages[pg].params[k];
+        const _NT_parameterPage &page = parameterPages.pages[pg];
+        CHECK(std::strlen(page.name) <= 16);
+        for (const char *ch = page.name; *ch; ++ch)
+            CHECK(*ch >= 32 && *ch < 127);
+        bool onPage[pCount] = {};
+        for (int k = 0; k < page.numParams; ++k) {
+            int index = page.params[k];
             CHECK(index < pCount);
-            CHECK(!seen[index]);
-            seen[index] = true;
-            ++onPages;
+            CHECK(!onPage[index]);
+            onPage[index] = true;
+            ++seen[index];
+        }
+        if (std::strcmp(page.name, "Reverb") == 0) {
+            reverbPageFound = true;
+            CHECK(page.numParams == 3);
+            CHECK(page.params[0] == pReverbDecay && page.params[1] == pDamping &&
+                  page.params[2] == pWash);
         }
     }
-    CHECK(onPages == pCount); // every parameter is reachable exactly once
+    CHECK(reverbPageFound);
+    for (int i = 0; i < pCount; ++i)
+        CHECK(seen[i] == 1);
+    {
+        // R2: the reverb block is the last thing in the DRAM the adapter asks for, and the
+        // engine stays inside it. The DRAM starts full of garbage, with guard words behind it.
+        for (int32_t seconds : {8, 16, 32}) {
+            _NT_algorithmRequirements q{};
+            fac->calculateRequirements(q, &seconds);
+            CHECK(q.dram % 4 == 0);
+            const size_t words = q.dram / 4, guard = 64;
+            std::vector<float> dram(words + guard, 12345.f);
+            std::vector<uint64_t> sram((q.sram + 7) / 8);
+            _NT_algorithmMemoryPtrs ptr{(uint8_t *)sram.data(), (uint8_t *)dram.data(), nullptr,
+                                        nullptr};
+            auto *b = static_cast<Algorithm *>(fac->construct(ptr, q, &seconds));
+            std::vector<int16_t> v(pCount);
+            for (int i = 0; i < pCount; ++i)
+                v[i] = b->parameters[i].def;
+            b->v = v.data();
+            v[pSpace] = 60;
+            v[pWash] = 50;
+            v[pMix] = 100;
+            v[pOutputMode] = 1;
+            std::vector<float> buses(kNT_lastBus * 24);
+            float peak = 0;
+            for (int block = 0; block < 4000; ++block) { // 2 s
+                for (int i = 0; i < 24; ++i) {
+                    float x = sinf((block * 24 + i) * .03f) + sinf((block * 24 + i) * .0171f);
+                    buses[i] = x;
+                    buses[24 + i] = -.6f * x;
+                }
+                fac->step(b, buses.data(), 6);
+                for (int i = 0; i < 24; ++i) {
+                    CHECK(isfinite(buses[12 * 24 + i]) && isfinite(buses[13 * 24 + i]));
+                    CHECK(fabsf(buses[12 * 24 + i]) <= 5.f && fabsf(buses[13 * 24 + i]) <= 5.f);
+                    peak = fmaxf(peak, fabsf(buses[12 * 24 + i]));
+                }
+            }
+            CHECK(peak > .1f);
+            CHECK(b->engine.reverbOn());
+            const float *begin = b->engine.reverb.memoryBegin(),
+                        *end = begin + b->engine.reverb.memoryFloats();
+            CHECK(b->engine.reverb.memoryFloats() == PlateReverb::floatsNeeded(48000));
+            CHECK(begin == dram.data() + 2 * (size_t)(seconds * 48000 + 6 * 48000));
+            CHECK(end == dram.data() + words);
+            for (const float *f = begin; f < end; ++f)
+                CHECK(*f != 12345.f && isfinite(*f)); // cleared by the engine, then in use
+            for (size_t i = 0; i < guard; ++i)
+                CHECK(dram[words + i] == 12345.f);
+            fac->draw(b);
+        }
+        std::puts("PASS R2 reverb memory: last block of the requested DRAM for 8/16/32 s, cleared "
+                  "by the engine, guard words behind it untouched with SPACE 60 / Wash 50");
+    }
     std::vector<uint64_t> s((r.sram + 7) / 8), m((r.dram + 7) / 8);
     _NT_algorithmMemoryPtrs ptr{(uint8_t *)s.data(), (uint8_t *)m.data(), nullptr, nullptr};
     auto *a = fac->construct(ptr, r, &spec);

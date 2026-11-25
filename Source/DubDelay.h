@@ -60,6 +60,10 @@ class DubDelay {
     // Once per block: flush denormal-range states and heal non-finite ones.
     void hygiene();
     Stereo process(Stereo in, float samples, float feedback, float ping, float drift, float smooth);
+    // The smoothed loop gain, for the Wash return (it shares the loop headroom).
+    float currentFeedback() const {
+        return fb;
+    }
     uint32_t valid() const {
         return filled;
     }

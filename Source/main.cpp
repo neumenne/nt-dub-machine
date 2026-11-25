@@ -43,6 +43,11 @@ enum Param {
     pFilterType,
     pResonance,
     pSaturation,
+    // Appended in Beta 0.2 step 3 (reverb).
+    pSpace,
+    pReverbDecay,
+    pDamping,
+    pWash,
     pCount
 };
 static const char *const loopNames[] = {"1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars"};
@@ -91,8 +96,16 @@ static const _NT_parameter parameters[] = {
     {"TONE", -100, 100, 0, kNT_unitPercent, 0, nullptr},
     {"Filter type", 0, 3, 0, kNT_unitEnum, 0, filterNames},
     {"Resonance", 0, 100, 0, kNT_unitPercent, 0, nullptr},
-    {"Saturation", 0, 100, 0, kNT_unitPercent, 0, nullptr}};
-static const uint8_t performance[] = {pLoop, pRepeat, pDrift, pDub, pChaos, pMix, pTone};
+    {"Saturation", 0, 100, 0, kNT_unitPercent, 0, nullptr},
+    // SPACE 0 and Wash 0 (the defaults) switch the reverb off: old presets sound as before.
+    {"SPACE", 0, 100, 0, kNT_unitPercent, 0, nullptr},
+    {"Reverb decay", 0, 100, 60, kNT_unitPercent, 0, nullptr},
+    {"Damping", 0, 100, 60, kNT_unitPercent, 0, nullptr},
+    {"Wash", 0, 100, 0, kNT_unitPercent, 0, nullptr}};
+static const uint8_t performance[] = {pLoop, pRepeat, pDrift, pDub,
+                                      pChaos, pMix,   pTone,  pSpace};
+// SPACE lives on the Performance page; every parameter sits on exactly one page.
+static const uint8_t reverbPage[] = {pReverbDecay, pDamping, pWash};
 static const uint8_t looper[] = {pRecord, pFreeze, pReverse, pOverdub, pSpeed, pClear};
 static const uint8_t transport[] = {pBpm, pClockSource, pPpqn, pRun, pReset};
 static const uint8_t delayPage[] = {pFeedback,   pLowpass,   pHighpass,   pDivision, pPing,
@@ -105,6 +118,7 @@ static const _NT_parameterPage pages[] = {
     {"Looper", ARRAY_SIZE(looper), 0, {0, 0}, looper},
     {"Transport", ARRAY_SIZE(transport), 0, {0, 0}, transport},
     {"Dub Delay", ARRAY_SIZE(delayPage), 0, {0, 0}, delayPage},
+    {"Reverb", ARRAY_SIZE(reverbPage), 0, {0, 0}, reverbPage},
     {"Rhythm", ARRAY_SIZE(randomPage), 0, {0, 0}, randomPage},
     {"Routing", ARRAY_SIZE(routing), 0, {0, 0}, routing}};
 static const _NT_parameterPages parameterPages = {ARRAY_SIZE(pages), pages};
@@ -122,7 +136,9 @@ static uint32_t frames(const int32_t *s) {
 static void requirements(_NT_algorithmRequirements &r, const int32_t *s) {
     r.numParameters = pCount;
     r.sram = sizeof(Algorithm);
-    r.dram = 2 * sizeof(float) * (frames(s) + NT_globals.sampleRate * 6);
+    // Loop, delay line (6 s), then the reverb lines (89,168 bytes at 48 kHz).
+    r.dram = 2 * sizeof(float) * (frames(s) + NT_globals.sampleRate * 6) +
+             sizeof(float) * PlateReverb::floatsNeeded(NT_globals.sampleRate);
     r.dtc = r.itc = 0;
 }
 static _NT_algorithm *construct(const _NT_algorithmMemoryPtrs &p, const _NT_algorithmRequirements &,
@@ -130,7 +146,9 @@ static _NT_algorithm *construct(const _NT_algorithmMemoryPtrs &p, const _NT_algo
     auto *a = new (p.sram) Algorithm();
     a->parameters = parameters;
     a->parameterPages = &parameterPages;
-    a->engine.init((float *)p.dram, frames(s), NT_globals.sampleRate * 6, NT_globals.sampleRate);
+    float *memory = (float *)p.dram;
+    a->engine.init(memory, frames(s), NT_globals.sampleRate * 6, NT_globals.sampleRate,
+                   memory + 2 * (frames(s) + NT_globals.sampleRate * 6));
     return a;
 }
 static void step(_NT_algorithm *self, float *buses, int by4) {
@@ -168,6 +186,10 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
     c.filterType = v[pFilterType];
     c.resonance = v[pResonance] * .01f;
     c.saturation = v[pSaturation] * .01f;
+    c.space = v[pSpace] * .01f;
+    c.reverbDecay = v[pReverbDecay] * .01f;
+    c.damping = v[pDamping] * .01f;
+    c.wash = v[pWash] * .01f;
     a.engine.prepare();
     int n = by4 * 4;
     auto read = [&](int route, int i) {
@@ -215,6 +237,7 @@ static bool draw(_NT_algorithm *self) {
     NT_drawText(82, 36, text);
     NT_drawText(115, 36, "BPM");
     NT_drawText(160, 36, e.c.freeze ? "FREEZE" : "");
+    NT_drawText(226, 36, e.reverbOn() ? "REV" : "");
     NT_drawText(4, 48,
                 e.c.external
                     ? (e.clockLost ? "EXT LOST" : (e.clockLocked ? "EXT LOCK" : "EXT WAIT"))

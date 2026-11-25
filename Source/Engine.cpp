@@ -8,7 +8,7 @@ float Engine::delayBeats(int n) {
     static const float b[] = {.25f, 1.f / 3, .375f, .5f, .75f, 1, 1.5f, 2, 3, 4};
     return b[(int)clamp(n, 0, 9)];
 }
-void Engine::init(float *m, uint32_t lf, uint32_t df, float rate) {
+void Engine::init(float *m, uint32_t lf, uint32_t df, float rate, float *reverbMemory) {
     sr = rate;
     loopCapacity = lf;
     smooth = 1.f - expf(-1.f / (sr * .02f));
@@ -24,6 +24,15 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate) {
     widthS.value = c.width;
     speedS.value = c.speed;
     wetGate.value = 1;
+    revS.value = washS.value = revInS.value = 0;
+    dirS.value = dirTarget = 1;
+    reverbPresent = reverbMemory != nullptr;
+    reverbState = kReverbOff;
+    if (reverbPresent) {
+        // Host memory is not known to be zero: clear it before the reverb may start.
+        reverb.init(reverbMemory, rate);
+        reverbState = kReverbClearing;
+    }
     prepare();
 }
 void Engine::resetClock() {
@@ -62,6 +71,8 @@ void Engine::prepare() {
         loop.clear();
         delay.clear();
         tape.clear();
+        // The reverb fades out, is flushed and comes back empty.
+        flushWanted = reverbState != kReverbOff;
     }
     oldClear = c.clear;
     if (c.record && !oldRecord) {
@@ -92,6 +103,75 @@ void Engine::prepare() {
     wetGate.tidy();
     if (!c.external || (clockLost && !measured))
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
+    delayFeedback = c.feedback;
+    if (reverbPresent)
+        prepareReverb();
+}
+// A 20 ms one-pole stalls in float just short of 1 (by up to 1.1e-4 at 192 kHz). Snap from
+// further out than that, or the direct gain would never land on exactly 1 and the reverb would
+// never switch off. The step is 0.002 dB.
+static const float kDirectSnap = 2.5e-4f;
+void Engine::prepareReverb() {
+    float s = clamp(finiteOr(c.space, 0.f), 0.f, 1.f), w = clamp(finiteOr(c.wash, 0.f), 0.f, 1.f);
+    float f = clamp(finiteOr(c.feedback, 0.f), 0.f, DubDelay::maxFeedback());
+    bool wanted = s > 0.f || w > 0.f, active = wanted && !flushWanted;
+    if (reverbState == kReverbOff && wanted) {
+        reverbState = kReverbOn; // the lines are silent
+        revInS.value = 0.f;      // and the input fades in, so the tank does not start on an edge
+    }
+    if (reverbState == kReverbOn) {
+        if (c.reverbDecay != lastDecay || c.damping != lastDamping) {
+            reverb.configure(c.reverbDecay, c.damping);
+            lastDecay = c.reverbDecay;
+            lastDamping = c.damping;
+        }
+        // SPACE: reverb return up to 1.2, and the direct wet steps back to 0.4 so that mostly
+        // the surface remains at 100 %.
+        if (s != lastSpace) {
+            spaceRoot = sqrtNewton(s, 1.f, 8);
+            lastSpace = s;
+        }
+        revTarget = active ? 1.2f * s * spaceRoot : 0.f;
+        dirTarget = wanted ? 1.f - directDip * s * s : 1.f;
+        // Wash: fades out between 90 and 100 % Feedback, off in hold. Feedback and Wash share
+        // the loop headroom: their sum never exceeds max(0.97, Feedback).
+        washTarget = active ? .5f * w * clamp((1.f - f) * 10.f, 0.f, 1.f) : 0.f;
+        if (washTarget > 0.f && f < 1.f) {
+            float top = f > .97f ? f : .97f;
+            if (delayFeedback > top - washTarget)
+                delayFeedback = top - washTarget;
+        }
+        reverb.hygiene();
+        revS.value = settle(revS.value, revTarget, 1e-5f);
+        dirS.value = settle(dirS.value, dirTarget, kDirectSnap);
+        washS.value = settle(washS.value, washTarget, 1e-5f);
+        bool silent = revS.value == 0.f && washS.value == 0.f;
+        if (!reverb.healthy()) {
+            // Should never happen; if it does, drop the tail and start again from silence.
+            revS.value = washS.value = 0.f;
+            silent = true;
+            flushWanted = true;
+        }
+        if ((flushWanted || !wanted) && silent && (flushWanted || dirS.value == 1.f)) {
+            reverb.restart();
+            reverbState = kReverbClearing;
+        }
+    }
+    if (reverbState == kReverbClearing) {
+        revS.value = washS.value = 0.f;
+        revTarget = washTarget = 0.f;
+        dirTarget = wanted ? 1.f - directDip * s * s : 1.f;
+        dirS.value = settle(dirS.value, dirTarget, kDirectSnap);
+        if (reverb.clearStep(512)) {
+            flushWanted = false;
+            // Straight back on if still wanted; off only once the direct gain is exactly 1.
+            if (wanted) {
+                reverbState = kReverbOn;
+                revInS.value = 0.f;
+            } else if (dirS.value == 1.f)
+                reverbState = kReverbOff;
+        }
+    }
 }
 Stereo Engine::process(Stereo in, float clk, float rst) {
     in = {safe(in.l), safe(in.r)};
@@ -192,9 +272,29 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
     source = source * gate;
     Stereo colored = tape.process(source, d, sr);
     float amount = dubS.tick(c.dub, smooth);
-    Stereo echo = delay.process(colored * amount, beatSamples * delayBeats(c.division), c.feedback,
+    Stereo send = colored * amount;
+    float feedback = c.feedback;
+    if (reverbState == kReverbOn) {
+        feedback = delayFeedback;
+        float gain = washS.tick(washTarget, smooth);
+        // Guard for moving controls: never more than the headroom the loop has right now.
+        float top = (c.feedback < 1.f && c.feedback > .97f) ? c.feedback : .97f;
+        float room = top - delay.currentFeedback();
+        if (!(gain <= room))
+            gain = room;
+        if (gain > 0.f)
+            send = send + reverb.wash() * gain;
+    }
+    Stereo echo = delay.process(send, beatSamples * delayBeats(c.division), feedback,
                                 c.ping ? 1.f : 0.f, mod, smooth);
     Stereo wet = colored + echo * amount;
+    if (reverbState != kReverbOff) {
+        // The reverb hears the full wet signal; SPACE only lowers what is heard directly.
+        float mono = (wet.l + wet.r) * .5f;
+        wet = wet * dirS.tick(dirTarget, smooth);
+        if (reverbState == kReverbOn)
+            wet = wet + reverb.process(mono * revInS.tick(1.f, smooth)) * revS.tick(revTarget, smooth);
+    }
     float width = widthS.tick(c.width, smooth), mid = (wet.l + wet.r) * .5f,
           side = (wet.l - wet.r) * .5f * width;
     wet = {5.f * sat((mid + side) / 5.f), 5.f * sat((mid - side) / 5.f)};

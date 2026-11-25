@@ -1,6 +1,7 @@
 #pragma once
 #include "DubDelay.h"
 #include "Limiter.h"
+#include "PlateReverb.h"
 #include "RhythmEngine.h"
 #include "TapeCharacter.h"
 #include "TapeLooper.h"
@@ -12,6 +13,8 @@ struct Controls {
     // Appended in Beta 0.2. The defaults reproduce Beta 0.1.1 exactly.
     int filterType = 0; // DubDelay::Type
     float tone = 0, resonance = 0, saturation = 0;
+    // Appended in Beta 0.2 step 3. space == 0 and wash == 0 switch the reverb off entirely.
+    float space = 0, reverbDecay = .6f, damping = .6f, wash = 0;
     bool freeze = false, reverse = false, overdub = false, record = false, clear = false,
          run = true, reset = false, external = false, ping = true;
 };
@@ -33,6 +36,15 @@ class Engine {
     // measured: beatSamples holds a tempo measured from the external clock.
     uint32_t noClock = 0, lostAfter = 96000;
     bool measured = false;
+    // Reverb. Off is exactly the path without a reverb. Clearing zeroes the lines a piece per
+    // block; the reverb only ever starts from silent lines, so no stale tail can return.
+    enum { kReverbOff, kReverbClearing, kReverbOn };
+    int reverbState = kReverbOff;
+    bool reverbPresent = false, flushWanted = false;
+    Smooth revS, dirS, washS, revInS;
+    float revTarget = 0, dirTarget = 1, washTarget = 0, delayFeedback = 0;
+    float lastDecay = -1, lastDamping = -1, lastSpace = -1, spaceRoot = 0;
+    void prepareReverb();
     void resetClock();
 
   public:
@@ -42,12 +54,21 @@ class Engine {
     RhythmEngine rhythm;
     TapeCharacter tape;
     Limiter limiter;
+    PlateReverb reverb;
+    // Tuning value, pending the owner's decision by ear (not a parameter): how far the direct
+    // wet signal steps back at SPACE 100 (0.6 = down to 0.4, 0 = echoes stay as loud).
+    float directDip = .6f;
     bool clockLocked = false, randomActive = false, limited = false;
     // True while the source is external and no clock edge arrived for 2 s: the engine then
     // free-runs at the last measured tempo, or at the BPM parameter if none was ever measured.
     bool clockLost = false;
     uint32_t ticks = 0;
-    void init(float *memory, uint32_t loopFrames, uint32_t delayFrames, float sampleRate);
+    // reverbMemory: PlateReverb::floatsNeeded(sampleRate) floats, or null for no reverb.
+    void init(float *memory, uint32_t loopFrames, uint32_t delayFrames, float sampleRate,
+              float *reverbMemory = nullptr);
+    bool reverbOn() const {
+        return reverbState == kReverbOn;
+    }
     void prepare();
     Stereo process(Stereo in, float clock = 0, float reset = 0);
     float tempo() const {

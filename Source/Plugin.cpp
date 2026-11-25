@@ -1,5 +1,6 @@
 #include "DubDelay.cpp"
 #include "Engine.cpp"
+#include "PlateReverb.cpp"
 #include "RhythmEngine.cpp"
 #include "TapeCharacter.cpp"
 #include "TapeLooper.cpp"
