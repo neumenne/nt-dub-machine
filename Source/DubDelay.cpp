@@ -98,9 +98,15 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     delay += smooth * (clamp(samples, 1.f, capacity - 2.f) - delay);
     fb += smooth * (clamp(feedback, 0.f, maxFeedback()) - fb);
     drive += smooth * (driveTarget - drive);
+    if (fabsf(driveTarget - drive) < 1e-4f * driveTarget)
+        drive = driveTarget; // the one-pole stalls just short; land exactly (1 = 0.1.1 path)
     float d = clamp(delay * (1.f + drift), 1.f, capacity - 2.f), q = write - d;
     if (q < 0)
         q += capacity;
+    // A tiny negative q rounds up to exactly capacity in float: wrap again, or the read below
+    // would go past the end of the buffer (present since 0.1.1).
+    if (q >= capacity)
+        q -= capacity;
     uint32_t i = (uint32_t)q, j = (i + 1 == capacity) ? 0 : i + 1;
     float t = q - i;
     // Unwritten buffer is logically zero: no large memset in the real-time clear path.

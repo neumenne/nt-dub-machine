@@ -9,6 +9,8 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     float d = clamp(delay * (1.f + drift), 1.f, capacity - 2.f), q = write - d;
     if (q < 0)
         q += capacity;
+    if (q >= capacity) // NOT in 0.1.1: see README.md in this folder
+        q -= capacity;
     uint32_t i = (uint32_t)q, j = (i + 1 == capacity) ? 0 : i + 1;
     float t = q - i;
     // Unwritten buffer is logically zero: no large memset in the real-time clear path.
