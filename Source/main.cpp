@@ -90,12 +90,16 @@ static const _NT_parameterPage pages[] = {
     {"Transport", 5, 0, {0, 0}, transport},     {"Dub Delay", 6, 0, {0, 0}, delayPage},
     {"Rhythm", 3, 0, {0, 0}, randomPage},       {"Routing", 7, 0, {0, 0}, routing}};
 static const _NT_parameterPages parameterPages = {ARRAY_SIZE(pages), pages};
-static const _NT_specification specs[] = {{"Loop seconds", 8, 32, 32, kNT_typeSeconds}};
+// New instances start with 16 s (8.4 MB DRAM at 48 kHz); 32 s stays selectable.
+enum { kLoopSecondsMin = 8, kLoopSecondsMax = 32, kLoopSecondsDefault = 16 };
+static const _NT_specification specs[] = {
+    {"Loop seconds", kLoopSecondsMin, kLoopSecondsMax, kLoopSecondsDefault, kNT_typeSeconds}};
 struct Algorithm : _NT_algorithm {
     Engine engine;
 };
 static uint32_t frames(const int32_t *s) {
-    return NT_globals.sampleRate * (uint32_t)clamp(s ? s[0] : 32, 8, 32);
+    const int32_t seconds = s ? s[0] : (int32_t)kLoopSecondsDefault;
+    return NT_globals.sampleRate * (uint32_t)clamp(seconds, kLoopSecondsMin, kLoopSecondsMax);
 }
 static void requirements(_NT_algorithmRequirements &r, const int32_t *s) {
     r.numParameters = pCount;

@@ -3,7 +3,7 @@ PASS ELF32 ARM EABI / Cortex-M7 Thumb-2 / FPv5 hard-float
 PASS pluginEntry global Thumb function in .text; version branch returns 14
 PASS factory size 96 bytes; GUID NDb1 (0x3162444e)
 PASS expected API14/runtime imports only
-SHA256 d2b3a308aae0782ecd2c48d9b4b28d95ec12cbbab872754125e44b347b124f99
+SHA256 42fe881a9c35935ab2b5332211da7ec5acdc68056bca412a70b5ca19b7b5129e
 Size 14652 bytes
 
 Generated pluginEntry:

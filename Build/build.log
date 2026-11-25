@@ -1,4 +1,4 @@
-Build of 2026-11-25, API 14 pin (commit ac4fb85 sources). Flags as in Build/Makefile.
+Build of 2026-11-25, API 14 pin plus 16 s default loop memory. Flags as in Build/Makefile.
 "~/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-g++" -std=c++11 -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -fno-rtti -fno-exceptions -Os -fPIC -Wall -Wextra -Wno-missing-field-initializers -I../Vendor -c ../Source/Plugin.cpp -o ../Plugin/NT_Dub_Machine.o
 "~/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-readelf" -h -A ../Plugin/NT_Dub_Machine.o
 ELF Header:

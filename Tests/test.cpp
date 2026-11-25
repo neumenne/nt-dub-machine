@@ -320,7 +320,7 @@ void adapterTests() {
     CHECK(std::strcmp(fac->name, "NT Dub Machine") == 0);
     CHECK(fac->numSpecifications == 1);
     CHECK(fac->specifications[0].min == 8 && fac->specifications[0].max == 32);
-    CHECK(fac->specifications[0].def == 32);
+    CHECK(fac->specifications[0].def == 16);
     CHECK(fac->calculateRequirements && fac->construct && fac->step && fac->draw);
     CHECK(fac->tags == (kNT_tagEffect | kNT_tagDelay));
     CHECK(!fac->initialise && !fac->calculateStaticRequirements);
@@ -333,6 +333,14 @@ void adapterTests() {
     _NT_algorithmRequirements r{};
     fac->calculateRequirements(r, &spec);
     CHECK(r.dram == 14 * 48000 * 8);
+    // Default for new instances is 16 s; a missing specification uses the same default.
+    _NT_algorithmRequirements rd{};
+    fac->calculateRequirements(rd, nullptr);
+    CHECK(rd.dram == 8 * (16 * 48000 + 6 * 48000));
+    int32_t specMax = 32;
+    _NT_algorithmRequirements rm{};
+    fac->calculateRequirements(rm, &specMax);
+    CHECK(rm.dram == 8 * (32 * 48000 + 6 * 48000));
     CHECK(r.numParameters == pCount);
     std::vector<uint64_t> s((r.sram + 7) / 8), m((r.dram + 7) / 8);
     _NT_algorithmMemoryPtrs ptr{(uint8_t *)s.data(), (uint8_t *)m.data(), nullptr, nullptr};
