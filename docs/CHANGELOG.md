@@ -102,3 +102,9 @@ Nachtrag 25.11.2026, Manfreds Hörtest am NT nach der Installation von „Halten
 - Lehre: Der NT braucht nach einer Installation offenbar einen Neustart, damit die neue Fassung rechnet. Mit den Werkzeugen lässt sich nicht erkennen, welche Fassung läuft. Vorschlag: eine kleine Versionsangabe im Display der Dub Machine.
 - **Neuer Fund:** Ohne Clock am Clock-Eingang (Pam's aus) gibt die Dub Machine gar kein Echo aus (Display „EXT WAIT“). **Wunsch von Manfred:** Kommt länger als etwa 2 Sekunden keine Clock, mit dem zuletzt bekannten bzw. dem internen Tempo weiterlaufen und im Display „EXT LOST“ zeigen. Noch nicht geplant und nicht gebaut.
 - Preset „Dub Machine Test“ steht wieder auf Feedback 70 und Filter Soft; nichts gespeichert.
+
+Nachtrag 25.11.2026, „Halten“ läuft am NT, BP bei 110 % hält:
+- **Bestätigt durch Manfred:** Nach dem Aus- und Einschalten des NT und dem Laden von „Dub Machine Test“ hält BP bei Feedback 110 den Akkord, kein Pfeifen mehr. Das Pfeifen kam also von der **alten Fassung**, die nach der Installation trotz neu geladenem Preset weiterlief. Am Plugin war kein Fehler, am Code wurde nichts geändert.
+- **Feste Regel daraus:** Nach jeder Installation den NT aus- und einschalten. Das Neuladen des Presets reicht nicht.
+- Folge: Die Messwerte und der Kurztest (8 Sekunden) vom vorigen Nachtrag stammen sehr wahrscheinlich noch von der alten Fassung ohne „Halten“. Manfreds eigene Ablesung vor dem Neustart (Slot 15 %, gesamt 17,5 %) ebenfalls.
+- Noch offen: CPU, Speicher und Kurztests der neuen Fassung. Nach dem Neustart des NT antwortet er nt_helper nicht mehr (CPU „could not retrieve“, Speicher Zeitüberschreitung; die Preset-Anzeige kommt aus dem Zwischenspeicher). nt_helper muss erst wieder mit dem NT verbunden werden. Außerdem offen: CPU im härtesten Fall (BP, Resonance 100, Saturation 100, Feedback 110), von Manfred abzulesen.
