@@ -6,35 +6,6 @@ inline float tanApprox(float x) {
     float x2 = x * x;
     return x * (15.f - x2) / (15.f - 6.f * x2);
 }
-// Square root by Newton iteration from a seed at or above the root. Control rate only;
-// avoids a sqrtf firmware import.
-inline float sqrtNewton(float x, float seed, int iterations) {
-    if (!(x > 0.f) || !(seed > 0.f))
-        return 0.f;
-    float y = seed;
-    for (int i = 0; i < iterations; ++i)
-        y = .5f * (y + x / y);
-    return y;
-}
-inline float onePole(float sr, float hz) {
-    return 1.f - expf(-6.2831853f * hz / sr);
-}
-inline float tidy(float x) {
-    return (isfinite(x) && fabsf(x) >= 1e-15f) ? x : 0.f;
-}
-// clamp() that maps NaN to the lower bound (the plain one passes NaN through).
-inline float clampFinite(float x, float a, float b) {
-    return !(x >= a) ? a : (x > b ? b : x);
-}
-// A non-finite control value falls back to a harmless default instead of poisoning the filter.
-inline float finiteOr(float x, float fallback) {
-    return isfinite(x) ? x : fallback;
-}
-// Smoothed coefficient: heal if non-finite, land on the target once close enough (a one-pole
-// towards 0 would otherwise sit in the denormal range for good).
-inline float settle(float value, float target, float epsilon) {
-    return (isfinite(value) && fabsf(target - value) >= epsilon) ? value : target;
-}
 } // namespace
 
 void DubDelay::configure(float sr, float low, float high, float tone, int filterType,
