@@ -2,7 +2,8 @@
 #include "Common.h"
 namespace dub {
 // Stereo-linked feed-forward peak limiter without lookahead (zero latency).
-// Attack is instantaneous, then a short hold and a one-pole release.
+// Attack is instantaneous, then a hold and a one-pole release. The hold is re-armed while the
+// output is close to the ceiling, so steady tones down to 20 Hz are not re-shaped every cycle.
 // While the input peak stays at or below the ceiling the signal is returned untouched.
 class Limiter {
     float gain = 1, release = .0001f;
@@ -12,7 +13,7 @@ class Limiter {
     static constexpr float ceiling = 5.f; // volts
 
     void init(float sr) {
-        holdSamples = (uint32_t)(sr * .01f);
+        holdSamples = (uint32_t)(sr * .025f);
         release = 1.f - expf(-1.f / (sr * .15f));
         gain = 1;
         hold = 0;
@@ -24,9 +25,12 @@ class Limiter {
         return gain;
     }
     Stereo process(Stereo x) {
+        x = {safe(x.l), safe(x.r)}; // NaN/Inf never reach the gain computer or the output
         float l = fabsf(x.l), r = fabsf(x.r), peak = l > r ? l : r;
         if (peak * gain > ceiling) {
             gain = ceiling / peak;
+            hold = holdSamples;
+        } else if (peak * gain > .97f * ceiling) {
             hold = holdSamples;
         } else if (hold) {
             --hold;

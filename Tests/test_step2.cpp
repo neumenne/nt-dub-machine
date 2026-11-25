@@ -80,6 +80,11 @@ template <class C> static void automate(C &c, uint32_t seed) {
     c.highpass = 10 + seed % 1991;
     c.density = seed % 3;
     c.complexity = seed % 4;
+    c.external = (seed % 5) == 0;
+    static const int ppqn[3] = {1, 4, 24};
+    c.ppqn = ppqn[seed % 3];
+    c.seed = 1 + seed % 9;
+    c.reset = (seed % 37) == 0;
 }
 static void regressionTest() {
     for (int sr : {44100, 48000, 96000}) {
@@ -87,6 +92,7 @@ static void regressionTest() {
         Rig<dub::Engine> b(sr);
         uint32_t seed = 7;
         float worst = 0;
+        double wetEnergy = 0;
         rngState = 99;
         for (int i = 0; i < sr * 30; ++i) {
             if (i % 24 == 0) {
@@ -101,13 +107,18 @@ static void regressionTest() {
             float n = noise() * .6f;
             float l = chord(i, sr) + n, r = chord(i + 37, sr) - n;
             CHECK(fabsf(l) <= 5.f && fabsf(r) <= 5.f);
-            auto ya = a.e.process(ref011::Stereo(l, r));
-            auto yb = b.e.process(dub::Stereo(l, r));
+            // External clock (about 125 BPM at 4 PPQN) and an occasional reset pulse.
+            float clk = (i % (sr * 12 / 100)) < sr / 200 ? 5.f : 0.f;
+            float rst = (i % (sr * 7)) < 48 ? 5.f : 0.f;
+            auto ya = a.e.process(ref011::Stereo(l, r), clk, rst);
+            auto yb = b.e.process(dub::Stereo(l, r), clk, rst);
+            wetEnergy += fabs(ya.l - l * (1 - a.e.c.mix));
             float d = fmaxf(fabsf(ya.l - yb.l), fabsf(ya.r - yb.r));
             if (d > worst)
                 worst = d;
             CHECK(d <= 1e-6f);
         }
+        CHECK(wetEnergy > sr); // the wet path really carries signal
         std::printf("PASS T1 regression vs 0.1.1 at %d Hz: max difference %g V over 30 s\n", sr,
                     worst);
     }
@@ -141,7 +152,7 @@ static void limiterTests() {
         CHECK(peak > 4.99f);
         CHECK(lim.active());
     }
-    { // (c) recovery after 1 s at 10 V, then 0.5 V
+    for (int sr : {44100, 48000, 96000}) { // (c) recovery after 1 s at 10 V, then 0.5 V
         Limiter lim;
         lim.init(sr);
         for (int i = 0; i < sr; ++i)
@@ -161,15 +172,15 @@ static void limiterTests() {
         }
         CHECK(within >= 0 && within <= sr * 6 / 10);
         CHECK(exact >= 0 && exact <= sr * 2);
-        std::printf("     limiter recovery: within 0.1 dB after %d ms, exact unity after %d ms\n",
-                    within * 1000 / sr, exact * 1000 / sr);
+        std::printf("     limiter recovery at %d Hz: 0.1 dB after %d ms, exact unity after %d ms\n",
+                    sr, within * 1000 / sr, exact * 1000 / sr);
     }
-    { // (d) gain ripple on a 7 V 40 Hz sine
+    for (double hz : {20.0, 30.0, 40.0, 50.0, 60.0, 100.0, 1000.0}) { // (d) gain ripple, 7 V sine
         Limiter lim;
         lim.init(sr);
         float lo = 1, hi = 0;
         for (int i = 0; i < sr * 3; ++i) {
-            lim.process({7.f * (float)std::sin(2 * kPi * 40 * i / sr), 0});
+            lim.process({7.f * (float)std::sin(2 * kPi * hz * i / sr), 0});
             if (i > sr) {
                 lo = fminf(lo, lim.currentGain());
                 hi = fmaxf(hi, lim.currentGain());
@@ -177,7 +188,7 @@ static void limiterTests() {
         }
         float rippleDb = 20.f * log10f(hi / lo);
         CHECK(rippleDb <= .1f);
-        std::printf("     limiter gain ripple at 40 Hz: %.3f dB\n", rippleDb);
+        std::printf("     limiter gain ripple at %g Hz: %.3f dB\n", hz, rippleDb);
     }
     { // (e) stereo link: the quiet channel gets the same gain as the hot one
         Limiter lim;
@@ -194,10 +205,17 @@ static void limiterTests() {
     { // NaN and Inf must not break the gain computer
         Limiter lim;
         lim.init(sr);
-        lim.process({std::numeric_limits<float>::quiet_NaN(), 1});
-        lim.process({std::numeric_limits<float>::infinity(), 1});
+        const float nan = std::numeric_limits<float>::quiet_NaN(),
+                    inf = std::numeric_limits<float>::infinity();
+        const Stereo bad[6] = {{nan, 1}, {100, nan}, {inf, 1}, {1, -inf}, {nan, nan}, {-inf, inf}};
+        for (const Stereo &b : bad) {
+            Stereo y = lim.process(b);
+            CHECK(std::isfinite(y.l) && std::isfinite(y.r));
+            CHECK(fabsf(y.l) <= 5.f && fabsf(y.r) <= 5.f);
+            CHECK(lim.currentGain() >= .25f && lim.currentGain() <= 1.f); // never collapses to 0
+        }
         Stereo y = lim.process({1, 1});
-        CHECK(std::isfinite(y.l) && std::isfinite(y.r) && std::isfinite(lim.currentGain()));
+        CHECK(y.l > .2f && y.r > .2f);
     }
     std::puts("PASS T10 limiter: transparent below 5 V, ceiling, recovery, ripple, stereo link");
 }
@@ -218,10 +236,347 @@ static void engineLimiterTest() {
     std::puts("PASS engine output held at 5 V for hot dry input");
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Loop filter (DubDelay alone). With feedback 0 and type LP/BP/HP the returned echo is the
+// input delayed and passed once through the loop filter, so its level is the filter response.
+struct DelayRig {
+    std::vector<float> mem;
+    dub::DubDelay d;
+    float sr, smooth;
+    explicit DelayRig(float rate) : mem((size_t)rate * 2 + 16, 0.f), sr(rate) {
+        d.init(mem.data(), (uint32_t)rate);
+        smooth = 1.f - expf(-1.f / (sr * .02f));
+    }
+    dub::Stereo run(float x, float samples = 100, float fb = 0, float ping = 0) {
+        return d.process({x, x}, samples, fb, ping, 0, smooth);
+    }
+    void settle(int n = 24000) {
+        for (int i = 0; i < n; ++i)
+            run(0);
+    }
+    // Steady-state gain for a sine of the given frequency (a multiple of 10 Hz at 48 kHz).
+    double gain(double hz) {
+        const int skip = 2400, n = 4800;
+        double s = 0, c = 0;
+        for (int i = 0; i < skip + n; ++i) {
+            double ph = 2 * kPi * hz * i / sr;
+            // 10 mV: far below the write saturator, so the measurement is linear.
+            float y = 100.f * run(.01f * (float)std::sin(ph)).l;
+            if (i >= skip) {
+                s += y * std::sin(ph);
+                c += y * std::cos(ph);
+            }
+        }
+        return 2 * std::sqrt(s * s + c * c) / n;
+    }
+};
+static double dB(double x) {
+    return 20 * std::log10(x > 1e-30 ? x : 1e-30);
+}
+// T8: magnitude never above unity for any type and resonance; cutoff and peak where expected.
+static void filterResponseTests() {
+    using dub::DubDelay;
+    double worstMax = -200, worstCut = 0, worstPeak = 0;
+    for (int type = DubDelay::kLowpass; type <= DubDelay::kHighpass; ++type) {
+        // Cutoffs reachable for each type: LP uses "low", HP uses "high", BP sqrt(low*high).
+        const float lowSet[5] = {200, 800, 2000, 4500, 8000};
+        // High-pass cutoffs start at 100 Hz: below that the fixed 10 Hz one-pole adds its own loss.
+        const float highSet[5] = {100, 200, 400, 1000, 2000};
+        for (int ci = 0; ci < 5; ++ci) {
+            float low = type == DubDelay::kHighpass ? 16000.f : lowSet[ci];
+            float high = type == DubDelay::kLowpass ? 10.f : highSet[ci];
+            if (type == DubDelay::kBandpass) {
+                static const float bpHigh[5] = {25, 100, 400, 1000, 1200};
+                high = bpHigh[ci];
+                low = high * 16.f; // centre = 4 * high; low stays below the 0.4 * sr clamp
+            }
+            double fc = type == DubDelay::kLowpass
+                            ? low
+                            : (type == DubDelay::kHighpass ? high : std::sqrt((double)low * high));
+            for (int ri = 0; ri <= 10; ++ri) {
+                DelayRig r(48000);
+                r.d.configure(48000, low, high, 0, type, ri * .1f);
+                r.settle();
+                double maxGain = 0, peakHz = 0;
+                for (int k = 0; k <= 24; ++k) {
+                    double hz = 10 * std::floor(.5 + 5 * std::pow(400.0, k / 24.0)); // 50..20000
+                    double gn = r.gain(hz);
+                    if (gn > maxGain) {
+                        maxGain = gn;
+                        peakHz = hz;
+                    }
+                }
+                double fcHz = 10 * std::floor(.5 + fc / 10), atFc = r.gain(fcHz);
+                if (atFc > maxGain)
+                    maxGain = atFc;
+                (void)peakHz;
+                worstMax = std::fmax(worstMax, dB(maxGain));
+                CHECK(dB(maxGain) <= .05);
+                if (type == DubDelay::kBandpass) {
+                    // Peak of the band-pass is unity at the centre for every resonance.
+                    if (fc >= 300)
+                        worstPeak = std::fmax(worstPeak, std::fabs(dB(atFc)));
+                    // Below 300 Hz the fixed 10 Hz one-pole high-pass costs up to 0.1 dB more.
+                    CHECK(std::fabs(dB(atFc)) <= (fc >= 300 ? .1 : .25));
+                    // Centre accuracy: equal level a third of an octave either side (+-3 %).
+                    double lo = r.gain(10 * std::floor(.5 + fc * .7937 / 10)),
+                           hi = r.gain(10 * std::floor(.5 + fc * 1.26 / 10));
+                    if (fc >= 300)
+                        CHECK(std::fabs(dB(lo) - dB(hi)) <= (ri >= 5 ? 1.5 : .6));
+                } else if (ri == 0) {
+                    // Q = 0.5: two real poles at the cutoff, so exactly -6 dB there.
+                    worstCut = std::fmax(worstCut, std::fabs(dB(atFc) + 6.02));
+                    CHECK(std::fabs(dB(atFc) + 6.02) <= .3);
+                } else if (ri == 10) {
+                    // Full resonance: peak-normalised to unity close to the cutoff.
+                    CHECK(dB(atFc) >= -1.0 && dB(atFc) <= .05);
+                }
+            }
+        }
+    }
+    std::printf("PASS T8 filter response: max gain %+.3f dB, cutoff error %.3f dB, band-pass peak "
+                "error %.3f dB\n",
+                worstMax, worstCut, worstPeak);
+}
+// Soft type through the same measurement must still be the 0.1.1 response (raw first echo).
+static void softTapTest() {
+    DelayRig r(48000);
+    r.d.configure(48000, 1000, 500, 0, dub::DubDelay::kSoft, 1);
+    r.settle();
+    CHECK(!r.d.filterActive());
+    for (double hz : {100.0, 1000.0, 8000.0})
+        CHECK(std::fabs(dB(r.gain(hz))) < .05); // unfiltered; 0.03 dB is read interpolation
+    std::puts("PASS Soft type: first echo unfiltered, state-variable filter off");
+}
+// T5: resonance alone must never sustain the loop.
+static void noSelfOscillationTest() {
+    for (int type = dub::DubDelay::kLowpass; type <= dub::DubDelay::kHighpass; ++type) {
+        DelayRig r(48000);
+        r.d.configure(48000, 2000, 300, 0, type, 1);
+        r.settle();
+        double early = 0, late = 0;
+        for (int i = 0; i < 48000 * 21; ++i) {
+            float y = r.run(i < 48 ? 4.f : 0.f, 4800, .9f, 1).l;
+            CHECK(std::isfinite(y));
+            if (i >= 48000 && i < 96000)
+                early += (double)y * y;
+            if (i >= 48000 * 20)
+                late += (double)y * y;
+        }
+        CHECK(early > 1e-6);
+        CHECK(std::sqrt(late / early) < 1e-3);
+    }
+    std::puts("PASS T5 no self-oscillation at feedback 90 %, resonance 100 %");
+}
+static float chordSteady(int i, int sr) { // noise-free four-note chord, 2 V peak
+    static const float f[4] = {110.f, 164.81f, 220.f, 329.63f};
+    double s = 0;
+    for (int k = 0; k < 4; ++k)
+        s += std::sin(2 * kPi * f[k] * i / sr);
+    return (float)(s * .5);
+}
+// T6: switching the filter type must not click. Measured at the delay tap and engine output.
+static void typeSwitchTest() {
+    const int sr = 48000;
+    float steadyTap = 0, steadyOut = 0;
+    for (int type = 0; type < 4; ++type) {
+        Rig<dub::Engine> r(sr);
+        auto &c = r.e.c;
+        c.mix = 1;
+        c.dub = 1;
+        c.feedback = .7f;
+        c.drift = 0;
+        c.resonance = .5f;
+        c.filterType = type;
+        dub::Stereo prev;
+        float prevTap = 0;
+        for (int i = 0; i < sr * 6; ++i) {
+            if (i % 24 == 0)
+                r.e.prepare();
+            float x = chordSteady(i, sr);
+            auto y = r.e.process({x, x});
+            float tap = y.l - x; // mix 100 %: wet = source + echo, both below the 5 V soft clip
+            if (i > sr * 2) {
+                steadyOut = fmaxf(steadyOut, fabsf(y.l - prev.l));
+                steadyTap = fmaxf(steadyTap, fabsf(tap - prevTap));
+            }
+            prev = y;
+            prevTap = tap;
+        }
+    }
+    Rig<dub::Engine> r(sr);
+    auto &c = r.e.c;
+    c.mix = 1;
+    c.dub = 1;
+    c.feedback = .7f;
+    c.drift = 0;
+    c.resonance = .5f;
+    static const int order[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {0, 2}, {2, 0},
+                                     {0, 3}, {3, 1}, {1, 3}, {3, 2}, {2, 1}, {1, 0}};
+    float worstOut = 0, worstTap = 0, prevTap = 0;
+    dub::Stereo prev;
+    for (int i = 0; i < sr * 30; ++i) {
+        if (i % (sr / 4) == 0)
+            c.filterType = order[(i / (sr / 4)) % 12][1];
+        if (i % 24 == 0)
+            r.e.prepare();
+        float x = chordSteady(i, sr);
+        auto y = r.e.process({x, x});
+        float tap = y.l - x;
+        if (i > sr * 2) {
+            worstOut = fmaxf(worstOut, fabsf(y.l - prev.l));
+            worstTap = fmaxf(worstTap, fabsf(tap - prevTap));
+        }
+        prev = y;
+        prevTap = tap;
+        CHECK(std::isfinite(y.l) && fabsf(y.l) <= 5.f);
+    }
+    CHECK(worstOut <= 1.5f * steadyOut);
+    CHECK(worstTap <= 1.5f * steadyTap);
+    std::printf("PASS T6 type switching: largest step %.3f V vs steady %.3f V (output)\n", worstOut,
+                steadyOut);
+}
+// T7 (part): full-range jumps of TONE and Resonance every block, and slow sweeps.
+static void sweepTest() {
+    const int sr = 48000;
+    for (int mode = 0; mode < 2; ++mode) {
+        for (int type = 0; type < 4; ++type) {
+            Rig<dub::Engine> r(sr);
+            auto &c = r.e.c;
+            c.mix = 1;
+            c.dub = 1;
+            c.feedback = .9f;
+            c.filterType = type;
+            rngState = 17 + type;
+            float peak = 0;
+            for (int i = 0; i < sr * 20; ++i) {
+                if (i % 24 == 0) {
+                    if (mode == 0) { // jumps
+                        c.tone = (rnd() & 1) ? 1.f : -1.f;
+                        c.resonance = (rnd() & 1) ? 1.f : 0.f;
+                    } else { // 2 s sweeps
+                        double ph = (double)i / (sr * 2);
+                        c.tone = (float)std::sin(2 * kPi * ph);
+                        c.resonance = (float)(.5 + .5 * std::sin(2 * kPi * ph * 1.3));
+                    }
+                    r.e.prepare();
+                }
+                auto y = r.e.process({2.f * (float)std::sin(2 * kPi * 997 * i / sr),
+                                      2.f * (float)std::sin(2 * kPi * 997 * i / sr)});
+                CHECK(std::isfinite(y.l) && std::isfinite(y.r));
+                peak = fmaxf(peak, fmaxf(fabsf(y.l), fabsf(y.r)));
+            }
+            CHECK(peak <= 5.f);
+        }
+    }
+    std::puts("PASS T7 TONE and Resonance jumps and sweeps: finite, bounded at 5 V");
+}
+// T11: TONE moves the echoes monotonically from dark to bright and never silences them.
+static void toneTest() {
+    for (int type : {0, 1}) {
+        double last = -1;
+        for (int step = -4; step <= 4; ++step) {
+            DelayRig r(48000);
+            r.d.configure(48000, 4500, 100, step * .25f, type, 0);
+            r.settle();
+            rngState = 3;
+            const int delaySamples = 12000;
+            double e1 = 0, e3 = 0, d3 = 0;
+            float prev = 0;
+            for (int i = 0; i < delaySamples * 4; ++i) {
+                float y = r.run(i < 2400 ? noise() : 0.f, (float)delaySamples, .7f, 0).l;
+                int echo = i / delaySamples;
+                if (echo == 1)
+                    e1 += (double)y * y;
+                if (echo == 3) {
+                    e3 += (double)y * y;
+                    d3 += (double)(y - prev) * (y - prev);
+                }
+                prev = y;
+            }
+            CHECK(e1 > 0 && e3 > 0);
+            double brightness = std::sqrt(d3 / e3); // rises with the spectral centroid
+            CHECK(brightness > last);
+            last = brightness;
+            CHECK(dB(std::sqrt(e3 / e1)) >= -30);
+        }
+    }
+    std::puts("PASS T11 TONE: echo 3 brightness rises monotonically, level stays above -30 dB");
+}
+// T13: after the tail has died there are no denormals in filter states or in the delay line.
+static void denormalTest() {
+    const int sr = 48000;
+    for (int type = 0; type < 4; ++type) {
+        Rig<dub::Engine> r(sr, 2);
+        auto &c = r.e.c;
+        c.mix = 1;
+        c.dub = 1;
+        c.feedback = .5f;
+        c.filterType = type;
+        c.resonance = .8f;
+        for (int i = 0; i < sr * 62; ++i) {
+            if (i % 24 == 0)
+                r.e.prepare();
+            float x = i < sr * 2 ? chordSteady(i, sr) : 0.f;
+            r.e.process({x, x});
+            if (i > sr * 2 && i % 7 == 0)
+                for (int n = 0; n < 8; ++n) {
+                    float m = r.e.delay.stateMagnitude(n);
+                    CHECK(m == 0.f || m >= 1e-30f);
+                }
+        }
+        r.e.prepare();
+        for (int n = 0; n < 8; ++n)
+            CHECK(r.e.delay.stateMagnitude(n) == 0.f);
+        const float *line = r.mem.data() + 16 + 2 * 2 * sr;
+        for (int i = 0; i < 6 * sr * 2; ++i)
+            CHECK(line[i] == 0.f);
+    }
+    std::puts("PASS T13 no denormals: states and delay line reach exact zero in silence");
+}
+// The regression test must be able to fail: any new control away from its default is audible.
+static void regressionSensitivityTest() {
+    for (int which = 0; which < 2; ++which) {
+        Rig<ref011::Engine> a(48000);
+        Rig<dub::Engine> b(48000);
+        a.e.c.dub = b.e.c.dub = .8f;
+        a.e.c.feedback = b.e.c.feedback = .7f;
+        if (which == 0)
+            b.e.c.tone = -.5f;
+        else
+            b.e.c.filterType = 1;
+        float worst = 0;
+        double wet = 0;
+        for (int i = 0; i < 48000 * 4; ++i) {
+            if (i % 24 == 0) {
+                a.e.prepare();
+                b.e.prepare();
+            }
+            float x = chord(i, 48000);
+            auto ya = a.e.process(ref011::Stereo(x, x));
+            auto yb = b.e.process(dub::Stereo(x, x));
+            worst = fmaxf(worst, fabsf(ya.l - yb.l));
+            wet += fabsf(ya.l - x * .5f);
+        }
+        CHECK(wet > 100);
+        CHECK(worst > .01f);
+    }
+    std::puts("PASS regression harness is sensitive to TONE and Filter type");
+}
+
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     regressionTest();
     limiterTests();
     engineLimiterTest();
+    regressionSensitivityTest();
+    softTapTest();
+    filterResponseTests();
+    noSelfOscillationTest();
+    typeSwitchTest();
+    sweepTest();
+    toneTest();
+    denormalTest();
     std::printf("ALL PASS step 2: %ld assertions\n", checks);
 }

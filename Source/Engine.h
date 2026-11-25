@@ -9,6 +9,9 @@ struct Controls {
     int loop = 4, division = 4, density = 1, complexity = 2, seed = 1, ppqn = 4;
     float repeat = .2f, drift = .15f, dub = .3f, chaos = .1f, mix = .5f, bpm = 120, feedback = .55f,
           lowpass = 4500, highpass = 100, speed = 1, width = 1;
+    // Appended in Beta 0.2. The defaults reproduce Beta 0.1.1 exactly.
+    int filterType = 0; // DubDelay::Type
+    float tone = 0, resonance = 0, saturation = 0;
     bool freeze = false, reverse = false, overdub = false, record = false, clear = false,
          run = true, reset = false, external = false, ping = true;
 };
@@ -18,7 +21,8 @@ class Engine {
     bool clockHigh = false, resetHigh = false, seenClock = false, oldRecord = false,
          oldClear = false, oldReset = false, oldRun = true, oldExternal = false;
     int oldSeed = 1, oldPpqn = 4;
-    float lastLow = -1, lastHigh = -1;
+    float lastLow = -1, lastHigh = -1, lastTone = 0, lastResonance = 0;
+    int lastType = 0;
     Stereo lastSource;
     Smooth mixS, driftS, dubS, widthS, speedS, wetGate;
     float recordedBeatSamples = 24000;

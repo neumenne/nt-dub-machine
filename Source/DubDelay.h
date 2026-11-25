@@ -1,11 +1,26 @@
 #pragma once
 #include "Common.h"
 namespace dub {
+// Stereo feedback delay. The loop filter has four types:
+//   Soft: one-pole low-pass then one-pole high-pass, exactly the Beta 0.1.1 loop.
+//   LP / BP / HP: a trapezoidal (TPT) state-variable filter with resonance, placed before the
+//   two one-pole filters. Its outputs are peak-normalised, so the linear loop gain never
+//   exceeds the feedback amount at any frequency.
 class DubDelay {
+  public:
+    enum Type { kSoft, kLowpass, kBandpass, kHighpass };
+
+  private:
     float *data = nullptr;
     uint32_t capacity = 0, write = 0, filled = 0;
     float delay = 1, fb = 0, lpA = .3f, hpA = .001f, lpTarget = .3f, hpTarget = .001f;
     Stereo lp, hp;
+    // State-variable filter. w[] are the output weights dry/low/band/high; they always sum to 1.
+    Stereo ic1, ic2;
+    float g = .3f, k = 2, norm = 1, gTarget = .3f, kTarget = 2, normTarget = 1;
+    float w[4] = {1, 0, 0, 0};
+    int type = kSoft;
+    bool svfOn = false;
 
   public:
     void init(float *memory, uint32_t frames) {
@@ -18,14 +33,26 @@ class DubDelay {
         delay = 1;
         fb = 0;
         lp = hp = {};
+        ic1 = ic2 = {};
     }
+    // Control rate. low/high in Hz, tone -1..1 (0 = neutral), resonance 0..1.
+    void configure(float sr, float low, float high, float tone, int filterType, float resonance);
     void filters(float sr, float low, float high) {
-        lpTarget = 1.f - expf(-6.2831853f * clamp(low, 200.f, sr * .4f) / sr);
-        hpTarget = 1.f - expf(-6.2831853f * clamp(high, 10.f, 2000.f) / sr);
+        configure(sr, low, high, 0, kSoft, 0);
     }
+    // Once per block: flush denormal-range states and heal non-finite ones.
+    void hygiene();
     Stereo process(Stereo in, float samples, float feedback, float ping, float drift, float smooth);
     uint32_t valid() const {
         return filled;
+    }
+    // For tests and diagnostics.
+    bool filterActive() const {
+        return svfOn;
+    }
+    float stateMagnitude(int n) const {
+        const float s[8] = {lp.l, lp.r, hp.l, hp.r, ic1.l, ic1.r, ic2.l, ic2.r};
+        return fabsf(s[n & 7]);
     }
 };
 } // namespace dub

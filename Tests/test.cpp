@@ -216,6 +216,10 @@ void engineTests() {
                 c.external = (seed % 19) == 0;
                 c.lowpass = 200 + seed % 15801;
                 c.highpass = 10 + seed % 1991;
+                c.tone = ((int)(seed % 201) - 100) * .01f;
+                c.filterType = (seed >> 9) % 4;
+                c.resonance = ((seed >> 11) % 101) * .01f;
+                c.saturation = ((seed >> 13) % 101) * .01f;
                 e.prepare();
             }
             auto y = e.process(
@@ -223,7 +227,7 @@ void engineTests() {
                  cosf(i * .13f) * 20},
                 i % 6000 < 20 ? 5 : 0, i % 70001 < 2 ? 5 : 0);
             CHECK(isfinite(y.l) && isfinite(y.r));
-            CHECK(fabsf(y.l) <= 20.01f && fabsf(y.r) <= 20.01f);
+            CHECK(fabsf(y.l) <= 5.f && fabsf(y.r) <= 5.f); // output limiter (Beta 0.2)
         }
         f.guards();
         std::printf("PASS engine stress %d Hz (22 seconds)\n", sr);
@@ -342,6 +346,59 @@ void adapterTests() {
     fac->calculateRequirements(rm, &specMax);
     CHECK(rm.dram == 8 * (32 * 48000 + 6 * 48000));
     CHECK(r.numParameters == pCount);
+    // T12: the first 33 parameters are the Beta 0.1.1 table (presets store values by position).
+    // Only the Feedback maximum may differ. The four appended ones default to "as 0.1.1".
+    struct Row {
+        const char *name;
+        int min, max, def, unit;
+    };
+    static const Row old[33] = {
+        {"LOOP", 0, 6, 4, kNT_unitEnum},          {"REPEAT", 0, 100, 20, kNT_unitPercent},
+        {"DRIFT", 0, 100, 15, kNT_unitPercent},   {"DUB DELAY", 0, 100, 30, kNT_unitPercent},
+        {"CHAOS", 0, 100, 10, kNT_unitPercent},   {"MIX", 0, 100, 50, kNT_unitPercent},
+        {"Record arm", 0, 1, 0, kNT_unitEnum},    {"Freeze", 0, 1, 0, kNT_unitEnum},
+        {"Reverse", 0, 1, 0, kNT_unitEnum},       {"Overdub", 0, 1, 0, kNT_unitEnum},
+        {"Speed", 25, 200, 100, kNT_unitPercent}, {"Clear", 0, 1, 0, kNT_unitEnum},
+        {"BPM", 40, 240, 120, kNT_unitBPM},       {"Clock source", 0, 1, 0, kNT_unitEnum},
+        {"Clock PPQN", 0, 2, 1, kNT_unitEnum},    {"Run", 0, 1, 1, kNT_unitEnum},
+        {"Reset", 0, 1, 0, kNT_unitEnum},         {"Feedback", 0, 94, 55, kNT_unitPercent},
+        {"Lowpass", 200, 16000, 4500, kNT_unitHz}, {"Highpass", 10, 2000, 100, kNT_unitHz},
+        {"Delay division", 0, 9, 4, kNT_unitEnum}, {"Ping pong", 0, 1, 1, kNT_unitEnum},
+        {"Stereo width", 0, 150, 100, kNT_unitPercent}, {"Density", 0, 2, 1, kNT_unitEnum},
+        {"Complexity", 0, 3, 2, kNT_unitNone},    {"Seed", 1, 32767, 1, kNT_unitNone},
+        {"Input L", 0, 64, 1, kNT_unitAudioInput}, {"Input R", 0, 64, 2, kNT_unitAudioInput},
+        {"Output L", 0, 64, 13, kNT_unitAudioOutput}, {"Output R", 0, 64, 14, kNT_unitAudioOutput},
+        {"Output mode", 0, 1, 0, kNT_unitOutputMode}, {"Clock", 0, 64, 3, kNT_unitCvInput},
+        {"Reset CV", 0, 64, 4, kNT_unitCvInput}};
+    CHECK(pCount == 37 && ARRAY_SIZE(parameters) == 37);
+    for (int i = 0; i < 33; ++i) {
+        const _NT_parameter &q = parameters[i];
+        CHECK(std::strcmp(q.name, old[i].name) == 0);
+        CHECK(q.min == old[i].min && q.def == old[i].def && q.unit == old[i].unit);
+        CHECK(q.max == old[i].max || (i == pFeedback && q.max == kFeedbackMaxPercent));
+        CHECK(q.scaling == 0);
+    }
+    CHECK(pTone == 33 && pFilterType == 34 && pResonance == 35 && pSaturation == 36);
+    CHECK(std::strcmp(parameters[pTone].name, "TONE") == 0);
+    CHECK(parameters[pTone].min == -100 && parameters[pTone].max == 100);
+    CHECK(std::strcmp(parameters[pFilterType].name, "Filter type") == 0);
+    CHECK(parameters[pFilterType].max == 3 && parameters[pFilterType].enumStrings);
+    CHECK(std::strcmp(parameters[pResonance].name, "Resonance") == 0);
+    CHECK(std::strcmp(parameters[pSaturation].name, "Saturation") == 0);
+    for (int i = 33; i < 37; ++i)
+        CHECK(parameters[i].def == 0);
+    for (int i = 0; i < 37; ++i) { // display rules: ASCII, at most 16 characters
+        CHECK(std::strlen(parameters[i].name) <= 16);
+        for (const char *ch = parameters[i].name; *ch; ++ch)
+            CHECK(*ch >= 32 && *ch < 127);
+    }
+    int onPages = 0;
+    for (uint32_t pg = 0; pg < parameterPages.numPages; ++pg)
+        for (int k = 0; k < parameterPages.pages[pg].numParams; ++k) {
+            CHECK(parameterPages.pages[pg].params[k] < pCount);
+            ++onPages;
+        }
+    CHECK(onPages == pCount); // every parameter is reachable exactly once
     std::vector<uint64_t> s((r.sram + 7) / 8), m((r.dram + 7) / 8);
     _NT_algorithmMemoryPtrs ptr{(uint8_t *)s.data(), (uint8_t *)m.data(), nullptr, nullptr};
     auto *a = fac->construct(ptr, r, &spec);

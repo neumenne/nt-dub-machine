@@ -37,6 +37,11 @@ enum Param {
     pOutputMode,
     pClock,
     pResetCv,
+    // Appended in Beta 0.2. Never reorder: presets store values by position.
+    pTone,
+    pFilterType,
+    pResonance,
+    pSaturation,
     pCount
 };
 static const char *const loopNames[] = {"1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars"};
@@ -47,6 +52,9 @@ static const char *const offOn[] = {"Off", "On"};
 static const char *const clockNames[] = {"Internal", "External CV"};
 static const char *const ppqnNames[] = {"1", "4", "24"};
 static const char *const densityNames[] = {"Quarter", "Eighth", "Sixteenth"};
+static const char *const filterNames[] = {"Soft", "LP", "BP", "HP"};
+// Feedback maximum in percent. 0..94 keep their Beta 0.1.1 meaning.
+enum { kFeedbackMaxPercent = 94 };
 static const _NT_parameter parameters[] = {
     {"LOOP", 0, 6, 4, kNT_unitEnum, 0, loopNames},
     {"REPEAT", 0, 100, 20, kNT_unitPercent, 0, nullptr},
@@ -65,7 +73,7 @@ static const _NT_parameter parameters[] = {
     {"Clock PPQN", 0, 2, 1, kNT_unitEnum, 0, ppqnNames},
     {"Run", 0, 1, 1, kNT_unitEnum, 0, offOn},
     {"Reset", 0, 1, 0, kNT_unitEnum, 0, offOn},
-    {"Feedback", 0, 94, 55, kNT_unitPercent, 0, nullptr},
+    {"Feedback", 0, kFeedbackMaxPercent, 55, kNT_unitPercent, 0, nullptr},
     {"Lowpass", 200, 16000, 4500, kNT_unitHz, 0, nullptr},
     {"Highpass", 10, 2000, 100, kNT_unitHz, 0, nullptr},
     {"Delay division", 0, 9, 4, kNT_unitEnum, 0, delayNames},
@@ -77,18 +85,26 @@ static const _NT_parameter parameters[] = {
     NT_PARAMETER_AUDIO_INPUT("Input L", 0, 1) NT_PARAMETER_AUDIO_INPUT("Input R", 0, 2)
         NT_PARAMETER_AUDIO_OUTPUT("Output L", 0, 13) NT_PARAMETER_AUDIO_OUTPUT("Output R", 0, 14)
             NT_PARAMETER_OUTPUT_MODE("Output mode") NT_PARAMETER_CV_INPUT("Clock", 0, 3)
-                NT_PARAMETER_CV_INPUT("Reset CV", 0, 4)};
-static const uint8_t performance[] = {pLoop, pRepeat, pDrift, pDub, pChaos, pMix};
+                NT_PARAMETER_CV_INPUT("Reset CV", 0, 4)
+    {"TONE", -100, 100, 0, kNT_unitPercent, 0, nullptr},
+    {"Filter type", 0, 3, 0, kNT_unitEnum, 0, filterNames},
+    {"Resonance", 0, 100, 0, kNT_unitPercent, 0, nullptr},
+    {"Saturation", 0, 100, 0, kNT_unitPercent, 0, nullptr}};
+static const uint8_t performance[] = {pLoop, pRepeat, pDrift, pDub, pChaos, pMix, pTone};
 static const uint8_t looper[] = {pRecord, pFreeze, pReverse, pOverdub, pSpeed, pClear};
 static const uint8_t transport[] = {pBpm, pClockSource, pPpqn, pRun, pReset};
-static const uint8_t delayPage[] = {pFeedback, pLowpass, pHighpass, pDivision, pPing, pWidth};
+static const uint8_t delayPage[] = {pFeedback,   pLowpass,   pHighpass,   pDivision, pPing,
+                                    pWidth,      pFilterType, pResonance, pSaturation};
 static const uint8_t randomPage[] = {pDensity, pComplexity, pSeed};
 static const uint8_t routing[] = {pInL, pInR, pOutL, pOutR, pOutputMode, pClock, pResetCv};
 #define PAGE(name, a) {.name = name, .numParams = ARRAY_SIZE(a), .params = a}
 static const _NT_parameterPage pages[] = {
-    {"Performance", 6, 0, {0, 0}, performance}, {"Looper", 6, 0, {0, 0}, looper},
-    {"Transport", 5, 0, {0, 0}, transport},     {"Dub Delay", 6, 0, {0, 0}, delayPage},
-    {"Rhythm", 3, 0, {0, 0}, randomPage},       {"Routing", 7, 0, {0, 0}, routing}};
+    {"Performance", ARRAY_SIZE(performance), 0, {0, 0}, performance},
+    {"Looper", ARRAY_SIZE(looper), 0, {0, 0}, looper},
+    {"Transport", ARRAY_SIZE(transport), 0, {0, 0}, transport},
+    {"Dub Delay", ARRAY_SIZE(delayPage), 0, {0, 0}, delayPage},
+    {"Rhythm", ARRAY_SIZE(randomPage), 0, {0, 0}, randomPage},
+    {"Routing", ARRAY_SIZE(routing), 0, {0, 0}, routing}};
 static const _NT_parameterPages parameterPages = {ARRAY_SIZE(pages), pages};
 // New instances start with 16 s (8.4 MB DRAM at 48 kHz); 32 s stays selectable.
 enum { kLoopSecondsMin = 8, kLoopSecondsMax = 32, kLoopSecondsDefault = 16 };
@@ -146,6 +162,10 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
     c.density = v[pDensity];
     c.complexity = v[pComplexity];
     c.seed = v[pSeed];
+    c.tone = v[pTone] * .01f;
+    c.filterType = v[pFilterType];
+    c.resonance = v[pResonance] * .01f;
+    c.saturation = v[pSaturation] * .01f;
     a.engine.prepare();
     int n = by4 * 4;
     auto read = [&](int route, int i) {

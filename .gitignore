@@ -5,3 +5,4 @@ Tests/out/
 *.wav
 *.tmp
 .claude/settings.local.json
+.claude/worktrees/

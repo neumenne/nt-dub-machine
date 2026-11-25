@@ -65,11 +65,16 @@ void Engine::prepare() {
         loop.arm((uint32_t)clamp(n, 8.f, (float)loopCapacity));
     }
     oldRecord = c.record;
-    if (lastLow != c.lowpass || lastHigh != c.highpass) {
-        delay.filters(sr, c.lowpass, c.highpass);
+    if (lastLow != c.lowpass || lastHigh != c.highpass || lastTone != c.tone ||
+        lastType != c.filterType || lastResonance != c.resonance) {
+        delay.configure(sr, c.lowpass, c.highpass, c.tone, c.filterType, c.resonance);
         lastLow = c.lowpass;
         lastHigh = c.highpass;
+        lastTone = c.tone;
+        lastType = c.filterType;
+        lastResonance = c.resonance;
     }
+    delay.hygiene();
     if (!c.external)
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
 }
