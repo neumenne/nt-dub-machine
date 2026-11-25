@@ -54,3 +54,11 @@ Noch offen:
 - Installation und Test am NT mit dem Preset „Dub Machine Test“ (erst nach Manfreds Okay).
 - Am NT prüfen: Lädt ein altes Preset mit den vier zusätzlichen Reglern? Wie hoch ist die CPU-Last wirklich (Normalfall und mit BP, Resonance 100, Saturation 100, Feedback 110)?
 - Hörfragen: Ist die maximale Sättigung stark genug? Stimmt die Lautstärke bei Feedback 110? Soll 110 % in jeder Einstellung halten?
+
+Nachtrag 25.11.2026, Installation von Schritt 2 am NT:
+- Die neue Datei liegt auf der SD-Karte (`NT_Dub_Machine.o`, 18.492 Byte, von nt_helper geprüft). **Im geladenen Preset läuft aber noch die alte Fassung aus dem Arbeitsspeicher** (34 statt 38 Regler). nt_helper hat das Preset bei der Installation nicht neu geladen. Die neue Fassung wird erst aktiv, wenn Manfred „Dub Machine Test“ von Hand neu lädt oder den NT aus- und einschaltet. Bis dahin sind Preset-Laden, CPU und Kurztest der neuen Fassung offen.
+- Erstmals gemessen (alte Fassung, 16 Sekunden Loop-Speicher, 48 kHz): 8.448.016 Byte DRAM, wie berechnet und unter der 12-MB-Regel. CPU des Slots 12 bis 13 %.
+- Das Preset „Dub Machine Test“ ist unverändert, es wurde nichts gespeichert.
+- Hörtest der WAV-Beispiele durch Manfred: Bei Feedback 110 % mit BP wird die Fläche nach etwa 13 Sekunden schrill. Messung: Vom Akkord bleibt ein einzelner Ton bei etwa 660 Hz übrig, der immer lauter wird. Das muss geändert werden, bevor Feedback über 100 % so bleibt.
+- Die Arbeitskopien der Test-Agenten unter `.claude/worktrees` sind entfernt. Das GitHub-Repo steht auf privat (von Manfred geprüft).
+
