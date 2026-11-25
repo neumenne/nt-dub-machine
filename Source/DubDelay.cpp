@@ -189,10 +189,12 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     // LP/BP/HP are heard from the first echo on; Soft returns the raw tap as in 0.1.1.
     Stereo tap = svfOn ? mix(wet, filtered, 1.f - w[kSoft]) : wet;
     float loopGain = fb;
+    // The DC tracker of the hold path always runs, so it is never stale when hold is entered
+    // (a frozen value gave a subsonic thump on re-entry).
+    holdDc = holdDc + (wet + holdDc * (-1.f)) * dcA;
     if (fb > 1.f) {
         // Hold: unity loop gain, cross-fading from the filtered loop to the raw line.
         loopGain = 1.f;
-        holdDc = holdDc + (wet + holdDc * (-1.f)) * dcA;
         // Smoothstep weight: no corner at 100 % when Feedback is moved quickly (no tick).
         float u = clamp((fb - 1.f) * 10.f, 0.f, 1.f);
         filtered = mix(filtered, wet + holdDc * (-1.f), u * u * (3.f - 2.f * u));

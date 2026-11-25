@@ -75,3 +75,9 @@ Nachtrag 25.11.2026, Schritt 2 läuft am NT, „Halten“ ist eingebaut:
 - Beim schnellen Drehen an Feedback über die 100 % hinweg gab es zuerst einen kleinen Knick im Signal; er ist behoben und per Test abgesichert.
 - Die Hörbeispiele `04_…` und `05_…` in `Tests/out` sind jetzt mit der eingebauten Fassung neu erzeugt; `07_…` bis `10_hold_…` stammen noch vom Entwurf und klingen praktisch gleich.
 
+Nachtrag 25.11.2026, unabhängige Prüfung von „Halten“:
+- Kein schwerer Fehler. Ein Fund ist behoben: Wurde das Halten verlassen und später wieder eingeschaltet, konnte ein dumpfer, sehr tiefer Rumms entstehen. Dazu gibt es jetzt einen Test.
+- Bestätigt: Nichts im Echo hat mehr eine Verstärkung über 1, auch nicht zwischen 100 und 110 % und bei voller Resonanz. Ein neuer Test würde es sofort merken, wenn das Aufschaukeln zurückkäme.
+- Gut zu wissen: **Beim Halten werden die Höhen langsam dunkler**, wie bei einer Bandschleife. Gemessen bei 100 ms Echozeit nach 20 Sekunden: 330 Hz -0,6 dB, 1 kHz -2,8 dB, 2 kHz -10,8 dB. Bei punktierten Achteln mit 120 BPM dauert dasselbe etwa viermal so lange. Sehr tiefe Töne (unter 40 Hz) werden ebenfalls langsam leiser.
+- Gut zu wissen: **Bei 110 % mit weiterlaufender Musik** wird jede neue Note auf die gehaltene Fläche gelegt. Das füllt sich bis zur Sättigung und wird dann laut und dreckig, bis die Musik aufhört oder Feedback unter 100 % geht.
+

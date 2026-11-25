@@ -5,14 +5,15 @@ namespace dub {
 //   Soft: one-pole low-pass then one-pole high-pass, exactly the Beta 0.1.1 loop.
 //   LP / BP / HP: a trapezoidal (TPT) state-variable filter with resonance, placed before the
 //   two one-pole filters. Its outputs are peak-normalised, so the linear loop gain never
-//   exceeds the feedback amount at any frequency.
+//   exceeds min(feedback, 1) at any frequency.
 class DubDelay {
   public:
     enum Type { kSoft, kLowpass, kBandpass, kHighpass };
     // Feedback 0..1 is the loop gain. Above 1 the gain stays at exactly 1 ("hold") and the
     // recirculated signal cross-fades from the filtered loop to the raw line, reaching the raw
     // line alone at 1.10. A held chord is then no longer re-filtered on every pass, so it stays a
-    // chord instead of collapsing to the filter's favourite frequency. Nothing in the loop has
+    // chord instead of collapsing to the filter's favourite frequency. (It still darkens slowly:
+    // the interpolated read is a gentle low-pass on every pass, and a 2 Hz DC blocker stays.) Nothing in the loop has
     // gain above 1, and every sample written passes the write saturator, so the line content is
     // bounded by the saturator ceiling at the time of writing (5/drive, at most 5 V).
     static float maxFeedback() {
