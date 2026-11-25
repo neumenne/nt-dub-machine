@@ -224,3 +224,10 @@ Nachtrag 25.11.2026, Fassung b8: Startwert Damping 60 (am Mac fertig, noch nicht
 - **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b8/NT_Dub_Machine.o`, 26.892 Byte, sha256 `46415132…`. Erste Displayzeile „NT DUB MACHINE 0.2 b8“.
 - **Tests am Mac:** `sh Tests/run.sh` vollständig grün, Objektprüfung bestanden. Kein eigenes Review, weil nur ein Startwert und die Versionszeile geändert sind.
 - **Offen:** Manfreds Okay für den NT.
+
+Nachtrag 25.11.2026, b8 läuft auf dem NT:
+- **b8 ist installiert** (Okay von Manfred): 26.892 Byte, von nt_helper geprüft, `NDb1` erkannt. Ablauf wie bei b7: leeres Preset angelegt, installiert, Kurztest, „Dub Machine Test“ über den Datei-Browser von nt_helper neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
+- **Dass b8 rechnet, ist belegt:** Das neu geladene Preset zeigt Damping 60 (b7: 30) und Reverb decay 40.
+- **Kurztest 16 Sekunden bestanden:** 42 Regler, Slot 16 bis 17 %, Kern 19 %.
+- **Gemessen mit „Dub Machine Test“ (Hall aus, wie gespeichert):** Slot 16 %, gesamt 18 %. **Speicher:** DRAM 8.537.184 Byte von 16.777.216 (berechnet 8.537.168; Grenze 12 MB), SRAM 4.592 Byte, DTC 96, ITC 0. Mit Hall nicht neu gemessen; b8 rechnet dasselbe wie b7 (dort Slot 22 %, gesamt 24 %).
+- Das Preset steht wieder auf Manfreds gespeicherten Werten (Feedback 70, SPACE 0). **Schritt 3 (Hall) ist damit am Gerät abgeschlossen**, sofern Manfred nichts mehr auffällt.
