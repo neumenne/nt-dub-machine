@@ -1050,10 +1050,18 @@ static void regressionSensitivityTest() {
     std::puts("PASS regression harness is sensitive to TONE, Filter type and Saturation");
 }
 
+#include "test_step2_extra.inc"
+
 int main(int argc, char **) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc > 1) { // --soak: the long version of T2 only
         worstCaseTest(300);
+        slowSineMoveTest();
+        saturationReleaseTest();
+        feedbackReleaseTest();
+        hotDryRegressionTest();
+        randomControlsTest();
+        sustainReport();
         std::printf("ALL PASS step 2 soak: %ld assertions\n", checks);
         return 0;
     }

@@ -15,3 +15,42 @@
 - Das Test-Preset heißt ab jetzt „Dub Machine Test“ (nie überschreiben). „Dub Deepchord“ ist veraltet. Während einer Plugin-Installation darf kein Preset geladen werden: Vermutlich war das Preset deshalb zwischendurch leer.
 - Entscheidungen von Manfred für Schritt 2 stehen in `docs/design/step1-2.md` (unter anderem: neue Instanzen starten künftig mit 16 Sekunden Loop-Speicher, 32 bleibt wählbar).
 - 25.11.2026: Neue Instanzen starten jetzt mit 16 Sekunden Loop-Speicher statt 32 (bei 48 kHz etwa 8,4 MB statt 14,6 MB, damit unter der 12-MB-Regel). 32 Sekunden bleiben wählbar. Auf dem Mac gebaut und getestet. Am 25.11.2026 auf dem NT installiert und Kurztest bestanden (34 Regler, 13 % CPU mit Startwert, 8 und 32 Sekunden; nichts gespeichert). Noch offen: am NT ablesen, dass beim Hinzufügen „Loop seconds“ auf 16 steht; der Speicherbedarf ließ sich nicht messen. Folge: Mit 16 Sekunden wird ein Loop gekürzt, der länger als 16 Sekunden wäre (zum Beispiel 4 Takte unter 60 BPM). Das Display zeigt dann „LOOP LENGTH LIMITED“.
+
+### Schritt 2 (25.11.2026): Filter, TONE, Sättigung, Feedback bis 110 %, Begrenzer
+Auf dem Mac gebaut, getestet und unabhängig geprüft. **Noch nicht auf dem NT installiert.**
+
+Neu für dich:
+- **Vier neue Regler**, hinten angehängt: TONE (Seite Performance), Filter type, Resonance, Saturation (Seite Dub Delay). Zusammen mit dem „Bypass“ des NT zeigt nt_helper jetzt 38 Regler.
+- **TONE** (-100 bis +100): macht die Echos dunkler oder heller. 0 ist neutral.
+- **Filter type**: Soft (wie bisher, Startwert), LP, BP, HP. Bei LP, BP und HP ist schon das erste Echo gefiltert.
+- **Resonance**: lässt die Echos an der Filterkante singen. Wirkt nur bei LP, BP und HP.
+- **Saturation**: macht jede Wiederholung wärmer und dichter. Höhere Werte machen die Echos leiser, nicht lauter.
+- **Feedback geht jetzt bis 110 %** (vorher 94). Werte bis 94 bedeuten dasselbe wie bisher. Über 100 % klingt das Echo nicht mehr aus, sondern hält eine feste Lautstärke.
+- **Begrenzer am Ausgang**: hält alles bei ±5 Volt. Unter 5 Volt greift er nie ein. Wenn er arbeitet, steht „LIM“ im Display.
+- Das Display zeigt „NT DUB MACHINE 0.2 dev“.
+- **Alte Presets**: Die ersten 33 Regler sind unverändert. Mit den Startwerten der neuen Regler ist der Klang im Mess-Vergleich exakt gleich wie 0.1.1 (Abweichung 0 bei 44,1, 48 und 96 kHz).
+
+Gemessen (Mac):
+- Feedback 110 %, eingeschwungene Lautstärke im Echo: etwa 2,7 bis 3,2 Volt ohne Sättigung, 1,2 bis 1,4 Volt bei Saturation 50, etwa 0,5 Volt bei Saturation 100. Kein Hochschaukeln, auch nicht im 20-Minuten-Lauf.
+- Feedback von 110 zurück auf 90: Das Echo fällt in 6 bis 8 Sekunden um 20 dB.
+- Begrenzer: Ein 7-Volt-Akkord wird bei MIX 40 um höchstens 1,6 dB leiser gemacht, ein 10-Volt-Akkord um höchstens 4,1 dB.
+- Umschalten der Filterart, Drehen an TONE, Resonance, Saturation und Feedback: keine Knackser gemessen.
+
+Anders als im Plan erwartet (bitte beim Hören beurteilen):
+- **110 % hält nicht in jeder Einstellung.** Bei „Soft“ stirbt das Echo trotz 110 %, wenn TONE ganz links oder ganz rechts steht oder Lowpass und Highpass nah beieinander liegen (Highpass über etwa einem Zehntel von Lowpass). Bei LP stirbt es bei TONE +100. BP hält immer.
+- **Das Anschwellen dauert länger als geplant**: je nach Filterart 10 bis 30 Sekunden bis fast zur Endlautstärke, nicht 20 bis 25 Wiederholungen. Die Lautstärke sinkt zuerst kurz und schwillt dann an.
+- **Bei hoher Resonance wird aus der Fläche bei 110 % ein Ton** an der Filterkante (bei HP mit sehr tiefem Highpass ein tiefer Dauerton, Vorsicht bei Lautsprechern).
+- **Schnelle Tempo- oder Teilungswechsel** lassen die Fläche bei 110 % absterben.
+- **Rechenlast** ist nur geschätzt: etwa 14,5 bis 16 %, im ungünstigsten Fall bis 19 % (0.1.1: 13 %, Grenze 35 %). Der Wert im Plan (16,5 %) kann überschritten werden; das zeigt erst die Messung am NT.
+- **Begrenzer bei sehr lauten, harten Anschlägen über 5 Volt auf nur einem Kanal**: Der andere Kanal kann dabei hörbar knacken, weil beide Kanäle gemeinsam geregelt werden. Unter 5 Volt passiert das nie.
+
+Behobene Fehler:
+- **Fehler aus 0.1.1 gefunden und behoben**: Das Echo las ein paar Mal pro halber Stunde knapp über das Ende seines Speichers hinaus. Meist unhörbar, aber unzulässig. Ein eigener Test sichert das jetzt ab.
+- Ausklingende Echos enden jetzt in echter Stille (keine winzigen Restwerte mehr im Speicher und in den Filtern).
+
+Tests: `sh Tests/run.sh` läuft etwa 45 Sekunden und enthält jetzt den Vergleich mit einer eingefrorenen Kopie von 0.1.1 (`Tests/ref011`), Filterkurven, Sättigung, Feedback 110 %, Begrenzer und Dauerläufe im ungünstigsten Fall. Hörbeispiele: `sh Tests/render.sh` schreibt 24 WAV-Dateien nach `Tests/out/`.
+
+Noch offen:
+- Installation und Test am NT mit dem Preset „Dub Machine Test“ (erst nach Manfreds Okay).
+- Am NT prüfen: Lädt ein altes Preset mit den vier zusätzlichen Reglern? Wie hoch ist die CPU-Last wirklich (Normalfall und mit BP, Resonance 100, Saturation 100, Feedback 110)?
+- Hörfragen: Ist die maximale Sättigung stark genug? Stimmt die Lautstärke bei Feedback 110? Soll 110 % in jeder Einstellung halten?

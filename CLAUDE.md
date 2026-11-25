@@ -10,7 +10,9 @@ Besitzer: Manfred Neumann (NEUMENNE). Er programmiert nicht selbst, testet aber 
 ## Aktueller Stand
 - Beta 0.1.1 (aus ChatGPT übernommen) läuft auf dem NT: Firmware 1.19.0, 13 % CPU, Audio, Delay, Looper, Freeze, Reverse, Speed, Overdub und externe Clock wurden am Gerät getestet (25.11.2026).
 - Noch ungetestet: CHAOS, REPEAT, Density, Complexity, Reset-CV, andere LOOP-Längen.
-- Nächstes Ziel: **Beta 0.2** laut `docs/PLAN_v0.2.md`.
+- Beta 0.2 in Arbeit laut `docs/PLAN_v0.2.md`. Schritt 1 (API 14, Startwert 16 Sekunden Loop-Speicher) ist auf dem NT installiert und von Manfred bestätigt (25.11.2026).
+- Schritt 2 (Begrenzer, Filterarten, TONE, Saturation, Feedback bis 110 %) ist auf dem Mac fertig und getestet, aber noch nicht auf dem NT. Details und offene Punkte: `docs/CHANGELOG.md` und `docs/design/step1-2.md` („Step 2 as built“).
+- Test-Preset am NT: „Dub Machine Test“ (nie überschreiben). Vor jeder Installation am NT Manfred fragen.
 
 ## Projektaufbau
 - `Source/` – DSP (namespace `dub`) und `main.cpp` (NT-Adapter: Parameter, Seiten, step, draw, customUi)

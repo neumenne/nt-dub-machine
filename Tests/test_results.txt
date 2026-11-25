@@ -11,8 +11,8 @@ PASS whole-engine deterministic replay
 PASS quantization, full four bars at 40 BPM/96kHz, seam jump <0.02 for unit ramp
 PASS long-loop sub-sample playback beyond float position precision
 PASS API14 metadata, NDb1 identity, factory specification and callbacks
-PASS adapter: factory, routing, blocks 4/24/32/64; state 392 bytes on host; DRAM 5376000 bytes (8s loop)
-ALL PASS: 13736814 assertions
+PASS adapter: factory, routing, blocks 4/24/32/64; state 512 bytes on host; DRAM 5376000 bytes (8s loop)
+ALL PASS: 13737348 assertions
 PASS loop: capture, silence persistence, freeze, memory cap, reverse, short slices, clear
 PASS delay: impulse at 2400 +/- 1 samples, stereo isolation, logical clear, feedback bounds
 PASS rhythm: fixed-seed determinism, zero probability, density/reverse activity
@@ -26,6 +26,96 @@ PASS whole-engine deterministic replay
 PASS quantization, full four bars at 40 BPM/96kHz, seam jump <0.02 for unit ramp
 PASS long-loop sub-sample playback beyond float position precision
 PASS API14 metadata, NDb1 identity, factory specification and callbacks
-PASS adapter: factory, routing, blocks 4/24/32/64; state 392 bytes on host; DRAM 5376000 bytes (8s loop)
+PASS adapter: factory, routing, blocks 4/24/32/64; state 512 bytes on host; DRAM 5376000 bytes (8s loop)
 PASS soak: 20 simulated audio minutes at 32 kHz
-ALL PASS: 52136847 assertions
+ALL PASS: 52137381 assertions
+PASS T1 regression vs 0.1.1 at 44100 Hz: max difference 0 V over 30 s
+PASS T1 regression vs 0.1.1 at 48000 Hz: max difference 0 V over 30 s
+PASS T1 regression vs 0.1.1 at 96000 Hz: max difference 0 V over 30 s
+     limiter recovery at 44100 Hz: 0.1 dB after 579 ms, exact unity after 956 ms
+     limiter recovery at 48000 Hz: 0.1 dB after 579 ms, exact unity after 958 ms
+     limiter recovery at 96000 Hz: 0.1 dB after 579 ms, exact unity after 967 ms
+     limiter gain ripple at 20 Hz: 0.000 dB
+     limiter gain ripple at 30 Hz: 0.000 dB
+     limiter gain ripple at 40 Hz: 0.000 dB
+     limiter gain ripple at 50 Hz: 0.000 dB
+     limiter gain ripple at 60 Hz: 0.000 dB
+     limiter gain ripple at 100 Hz: 0.000 dB
+     limiter gain ripple at 1000 Hz: 0.000 dB
+PASS T10 limiter: transparent below 5 V, ceiling, recovery, ripple, stereo link
+PASS hot regression: engine equals limiter(0.1.1 engine) for input up to 18 V
+PASS engine output held at 5 V for hot dry input
+PASS regression harness is sensitive to TONE, Filter type and Saturation
+PASS delay read position stays inside an exact-size buffer
+PASS Soft type: first echo unfiltered, state-variable filter off
+PASS T8 filter response: max gain -0.007 dB, cutoff error 0.055 dB, band-pass peak error 0.012 dB
+PASS T5 no self-oscillation at feedback 90 %, resonance 100 %
+PASS T6 type switching: largest step 0.055 V vs steady 0.053 V (output)
+PASS T7 TONE and Resonance: states and line bounded; largest output step 0.793 V (jumps), 0.869 V (sweeps)
+PASS T11 TONE: echo 3 brightness rises monotonically, level stays above -30 dB
+     aliasing 997 Hz 3 V, Saturation 50 %: -139.4 dBc below 16 kHz, -100.6 dBc in total
+     aliasing 997 Hz 3 V, Saturation 100 %: -128.4 dBc below 16 kHz, -95.4 dBc in total
+     aliasing 4999 Hz 3 V, Saturation 50 %: -57.1 dBc below 16 kHz, -38.5 dBc in total
+     aliasing 4999 Hz 3 V, Saturation 100 %: -26.9 dBc below 16 kHz, -18.8 dBc in total
+PASS T9 saturation: unity small-signal gain, no DC or even harmonics, ceiling 5/D
+PASS T7 Saturation jumps and sweeps: largest step 0.880 V vs steady 1.078 V, peak 4.09 V vs 4.28 V
+PASS tails die while all filter controls jump every block (feedback 94 %)
+PASS non-finite control values heal within a block
+PASS smoothed weights and gains land exactly on their targets
+PASS T6 at the delay tap: no click on type switches at resonance 0/50/100 %
+PASS T4 feedback 99 %: every filter type decays
+     110 % feedback, Saturation   0 %, type 0, resonance   0 %: sustained peak 2.73 V (60 s: 2.83 V)
+     110 % feedback, Saturation   0 %, type 1, resonance  30 %: sustained peak 2.68 V (60 s: 2.74 V)
+     110 % feedback, Saturation   0 %, type 2, resonance  30 %: sustained peak 3.08 V (60 s: 3.09 V)
+     110 % feedback, Saturation   0 %, type 3, resonance  30 %: sustained peak 3.19 V (60 s: 3.15 V)
+     110 % feedback, Saturation   0 %, type 1, resonance 100 %: sustained peak 2.11 V (60 s: 2.11 V)
+     110 % feedback, Saturation   0 %, type 2, resonance 100 %: sustained peak 3.06 V (60 s: 3.06 V)
+     110 % feedback, Saturation   0 %, type 3, resonance 100 %: sustained peak 2.98 V (60 s: 2.98 V)
+     110 % feedback, Saturation  50 %, type 0, resonance   0 %: sustained peak 1.21 V (60 s: 1.28 V)
+     110 % feedback, Saturation  50 %, type 1, resonance  30 %: sustained peak 1.20 V (60 s: 1.21 V)
+     110 % feedback, Saturation  50 %, type 2, resonance  30 %: sustained peak 1.36 V (60 s: 1.37 V)
+     110 % feedback, Saturation  50 %, type 3, resonance  30 %: sustained peak 1.41 V (60 s: 1.40 V)
+     110 % feedback, Saturation  50 %, type 1, resonance 100 %: sustained peak 0.94 V (60 s: 0.94 V)
+     110 % feedback, Saturation  50 %, type 2, resonance 100 %: sustained peak 1.35 V (60 s: 1.36 V)
+     110 % feedback, Saturation  50 %, type 3, resonance 100 %: sustained peak 1.33 V (60 s: 1.33 V)
+     110 % feedback, Saturation 100 %, type 0, resonance   0 %: sustained peak 0.45 V (60 s: 0.46 V)
+     110 % feedback, Saturation 100 %, type 1, resonance  30 %: sustained peak 0.44 V (60 s: 0.45 V)
+     110 % feedback, Saturation 100 %, type 2, resonance  30 %: sustained peak 0.51 V (60 s: 0.51 V)
+     110 % feedback, Saturation 100 %, type 3, resonance  30 %: sustained peak 0.52 V (60 s: 0.52 V)
+     110 % feedback, Saturation 100 %, type 1, resonance 100 %: sustained peak 0.35 V (60 s: 0.35 V)
+     110 % feedback, Saturation 100 %, type 2, resonance 100 %: sustained peak 0.51 V (60 s: 0.51 V)
+     110 % feedback, Saturation 100 %, type 3, resonance 100 %: sustained peak 0.50 V (60 s: 0.50 V)
+PASS T3 feedback 110 %: sustains at a fixed level below the saturator ceiling
+PASS T2 worst case (20 s per setting): finite, output, states and line bounded, no DC
+PASS T13 no denormals: states and delay line reach exact zero in silence
+ALL PASS step 2: 1116755768 assertions
+PASS T2 worst case (300 s per setting): finite, output, states and line bounded, no DC
+PASS T7 Saturation and Feedback moves on a 55 Hz sine: no step above 1.5 x steady
+PASS Saturation moved on a 110 % wash: no burst when lowered, no rise when raised
+PASS Feedback 110 -> 90: the wash falls by 20 dB within 12 s for every type
+     dry chord 5 V, MIX 40 %: largest gain reduction 0.00 dB
+     dry chord 7 V, MIX 40 %: largest gain reduction -1.58 dB
+     dry chord 10 V, MIX 40 %: largest gain reduction -4.07 dB
+PASS hot dry input: limiter gain is the only change against 0.1.1
+PASS random controls every block at 32/48/96 kHz: line <= 5 V, filter states bounded
+     110 % feedback, type 0, TONE -100: dies (0.000 V)
+     110 % feedback, type 0, TONE  -50: sustains (1.933 V)
+     110 % feedback, type 0, TONE   +0: sustains (2.456 V)
+     110 % feedback, type 0, TONE  +50: sustains (1.210 V)
+     110 % feedback, type 0, TONE +100: dies (0.000 V)
+     110 % feedback, type 1, TONE -100: sustains (1.993 V)
+     110 % feedback, type 1, TONE  -50: sustains (2.656 V)
+     110 % feedback, type 1, TONE   +0: sustains (2.692 V)
+     110 % feedback, type 1, TONE  +50: sustains (2.114 V)
+     110 % feedback, type 1, TONE +100: dies (0.000 V)
+     110 % feedback, type 2, TONE -100: sustains (2.589 V)
+     110 % feedback, type 2, TONE  -50: sustains (2.793 V)
+     110 % feedback, type 2, TONE   +0: sustains (2.784 V)
+     110 % feedback, type 2, TONE  +50: sustains (2.776 V)
+     110 % feedback, type 2, TONE +100: sustains (2.668 V)
+     110 % feedback, type 3, TONE -100: sustains (2.282 V)
+     110 % feedback, type 3, TONE  -50: sustains (2.672 V)
+     110 % feedback, type 3, TONE   +0: sustains (2.949 V)
+     110 % feedback, type 3, TONE  +50: sustains (2.951 V)
+     110 % feedback, type 3, TONE +100: sustains (2.906 V)
+ALL PASS step 2 soak: 4588841702 assertions

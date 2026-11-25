@@ -5,6 +5,8 @@
 - **Erstellt von:** Agent `dsp-architect` (nur gelesen und in einem Wegwerf-Ordner ausprobiert, nichts im Projekt geändert)
 - **Status:** **Von Manfred am 25.11.2026 freigegeben.** Die Fragen 1 bis 4 sind beantwortet (siehe „Entscheidungen von Manfred“). Die Hörfragen (siehe „Noch offen“) werden nach dem Bau von Schritt 2 geklärt.
 
+- **Umsetzung:** Schritt 1 ist am Gerät bestätigt. Schritt 2 ist am 25.11.2026 umgesetzt und auf dem Mac getestet, noch nicht am NT. Was dabei vom Plan abweicht, steht am Ende unter „Step 2 as built“ und auf Deutsch in `docs/CHANGELOG.md`.
+
 Teil A ist die Erklärung für Manfred auf Deutsch. Teil B ist der vollständige technische Entwurf auf Englisch für die Umsetzung.
 
 ---
@@ -447,3 +449,24 @@ Original questions:
 ### Note on the prototype
 
 The prototype code, the trial API-14 build and the downloaded header lived in a temporary scratch folder and are **not** part of this repo. They may no longer exist. Everything needed to reproduce them is in this document: the official header is identified by tag `v1.19.0`, commit `6975a630cb5f86de6f8c709f5467f4666bbd4579` and sha256 `ec609acff01f5b4f2afcc09ee4af1ee45807f19324c98e503f31b51c2d7da411`; the prototype numbers must be re-measured on the real code by the tests in 2.8.
+
+---
+
+## Step 2 as built (2026-11-25)
+
+Implemented in commits 1f2c219..HEAD. Host tests: `sh Tests/run.sh`. Not yet on the device.
+
+Deviations from this design and measured results:
+
+- **Limiter:** hold is 25 ms (not 10 ms) and is re-armed while an over-level input sits within 3 % of the ceiling, so steady tones down to 20 Hz are not re-shaped each cycle (ripple 0.000 dB from 20 Hz to 1 kHz at 7 V). Legal input after an over returns to exact unity (0.1 dB after 579 ms, exact after about 960 ms). Input is passed through `safe()`. Known and accepted: with a hot one-sided transient the linked gain step can click on the other channel.
+- **Loop filter:** as designed. Measured loop-filter magnitude never above -0.003 dB (settled, mid-fade and during random jumps, 32-96 kHz). Soft hand-over threshold is 0.999. Type switches: no click (second difference at most 4 mV); a level transient of up to 1.7x the quieter type's own step occurs at the tap while the comb re-settles, above the 1.5x criterion of T6 but not a discontinuity.
+- **TONE:** dark side never pushes the low-pass closer than one octave above the high-pass and never raises what the owner set; bright side may raise the high-pass above its 2000 Hz parameter range, up to half the low-pass. With narrow settings (Lowpass 2500 / Highpass 200) and TONE at an extreme, echo 3 is about -29 to -33 dB below echo 1 (T11 asked for -30 dB at default cutoffs, which passes).
+- **Saturation:** as designed; drive lands exactly on its target, so Saturation 0 is bit-exact again after it was moved (2.4 said "about 1e-7"). Aliasing 4999 Hz, 3 V, Saturation 100: -26.9 dBc below 16 kHz, -18.8 dBc counting everything up to Nyquist (dominated by the fifth harmonic folding to 23 kHz).
+- **Feedback 110 %:** bounded as designed; sustained tap peak 2.7-3.2 V (Saturation 0), 1.2-1.4 V (50), 0.44-0.52 V (100). **It does not sustain in every setting:** only where the loop filter's peak gain exceeds 1/1.1. Soft dies at TONE -100/+100 and when Highpass is above about Lowpass/10; LP dies at TONE +100; BP always sustains. **Build-up is slower than 2.3 says:** 10-34 s to within 3 dB from a 1 V stab (20-150 s to within 1 dB), after an initial dip. 110 -> 90: -20 dB in 6.4-7.9 s. Fast delay-time changes (clock jitter above about 1 %, division changes every 2 s) kill the wash. Open design question for the owner: compensate feedback above 100 % by the filter's peak gain so that it always tips over, or keep and document.
+- **Filtered tap bound:** the LP/BP/HP tap is the filter output and may ring above the line content (measured up to 1.33x the saturator ceiling); it is bounded and passes the wet clip and the limiter.
+- **Bug found in 0.1.1 and fixed:** `DubDelay::process` read up to four floats past the delay buffer when the read position rounded up to exactly `capacity` (4-13 times in 30 minutes at default settings). The frozen reference in `Tests/ref011` carries the same one-line fix so the comparison stays exact.
+- **Hardening beyond 2.7:** non-finite control values fall back to defaults; non-finite or stalled smoothed coefficients are healed or landed in `hygiene()`; dying tails are written as true zero; the engine's MIX/DUB/DRIFT/WIDTH/speed/gate smoothers no longer idle in the denormal range.
+- **Memory:** `sizeof(Algorithm)` is 488 bytes on ARM (estimate was 496). DRAM unchanged.
+- **CPU (estimate only, T15):** host ratio against 0.1.1 is 1.29 at defaults and 1.52 worst case, above the 1.30 fail line of T15. By instruction count the device should be about 14.4 % at defaults and 16.1 % worst case; scaled from the host ratio 16-20 %. Expectation 14.5-16 % / 16-19 %; the 16.5 % target may be missed in the worst case. If the device confirms: update SVF coefficients every 8 samples and compute the saturator factors at control rate (2.6).
+- **Tests not automated:** T15 (CPU), the spectral part of T7 (measured once by the tester: at most -82.6 dBc at the frequencies T7 names; alternating jumps put their product at +-1 kHz instead, -55 to -90 dBc, which is modulation through the 20 ms smoother).
+- **Still to verify on the device:** preset load with 37 instead of 33 parameters, real CPU at defaults and worst case, display text widths ("NT DUB MACHINE 0.2 dev", "DELAY" next to "LIM").
