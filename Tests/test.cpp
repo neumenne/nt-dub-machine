@@ -1,0 +1,432 @@
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <distingnt/api.h>
+#include <limits>
+#include <vector>
+#include "../Source/Plugin.cpp"
+extern "C" {
+extern const _NT_globals NT_globals = {48000, 64, nullptr, 0, 0, 0};
+void NT_drawText(int, int, const char *, int, _NT_textAlignment, _NT_textSize) {}
+int NT_intToString(char *b, int32_t n) {
+    return std::snprintf(b, 24, "%d", n);
+}
+}
+static int checks = 0;
+#define CHECK(x)                                                                                   \
+    do {                                                                                           \
+        ++checks;                                                                                  \
+        if (!(x)) {                                                                                \
+            std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #x);                              \
+            std::exit(1);                                                                          \
+        }                                                                                          \
+    } while (0)
+using namespace dub;
+struct Fixture {
+    std::vector<float> mem;
+    Engine e;
+    Fixture(int sr = 48000, int seconds = 2) : mem((seconds + 6) * sr * 2 + 32, 12345.f) {
+        e.init(mem.data() + 16, seconds * sr, 6 * sr, sr);
+    }
+    void guards() {
+        for (int i = 0; i < 16; ++i) {
+            CHECK(mem[i] == 12345.f);
+            CHECK(mem[mem.size() - 1 - i] == 12345.f);
+        }
+    }
+};
+void loopTests() {
+    std::vector<float> mem(2048);
+    TapeLooper l;
+    l.init(mem.data(), 1024, 48000);
+    l.arm(512);
+    l.onGrid(false);
+    for (int i = 0; i < 512; ++i)
+        l.process({1, .3f}, false, false, false, 1);
+    CHECK(l.size() == 512);
+    CHECK(!l.isRecording());
+    for (int i = 0; i < 5000; ++i) {
+        Stereo y = l.process({}, true, true, false, 1);
+        CHECK(fabsf(y.l - 1) < .001f);
+        CHECK(fabsf(y.r - .3f) < .001f);
+    }
+    l.arm(99999);
+    l.onGrid(true);
+    CHECK(l.isArmed());
+    l.onGrid(false);
+    for (int i = 0; i < 1024; ++i)
+        l.process({.5f, 0}, false, false, false, 1);
+    CHECK(l.size() == 1024);
+    for (int i = 0; i < 10000; ++i) {
+        if (i % 173 == 0)
+            l.event(.93f, .015625f, true);
+        Stereo y = l.process({}, true, false, true, 4);
+        CHECK(isfinite(y.l));
+    }
+    l.clear();
+    CHECK(l.size() == 0);
+    Stereo live = l.process({.2f, .7f}, false, false, false, 1);
+    CHECK(live.r == .7f);
+    // Reverse reads a ramp in decreasing order away from the seam.
+    l.arm(1024);
+    l.onGrid(false);
+    for (int i = 0; i < 1024; ++i)
+        l.process({i * .001f, 0}, false, false, false, 1);
+    l.event(.5f, .5f, false);
+    for (int i = 0; i < 160; ++i)
+        l.process({}, true, false, true, 1);
+    Stereo a = l.process({}, true, false, true, 1), b = l.process({}, true, false, true, 1);
+    CHECK(b.l < a.l);
+    std::puts("PASS loop: capture, silence persistence, freeze, memory cap, reverse, short slices, "
+              "clear");
+}
+void delayTests() {
+    std::vector<float> m(96000 * 2, 77);
+    DubDelay d;
+    d.init(m.data(), 96000);
+    d.filters(48000, 4000, 100);
+    for (int i = 0; i < 48000; ++i)
+        d.process({}, 2400, 0, 0, 0, .01f);
+    float max = 0;
+    int peak = 0;
+    for (int i = 0; i < 5000; ++i) {
+        Stereo y = d.process({i == 0 ? 1.f : 0.f, 0}, 2400, 0, 0, 0, .01f);
+        CHECK(y.r == 0);
+        if (fabsf(y.l) > max) {
+            max = fabsf(y.l);
+            peak = i;
+        }
+    }
+    CHECK(abs(peak - 2400) <= 1);
+    CHECK(max > .8f);
+    d.clear();
+    for (int i = 0; i < 1000; ++i) {
+        Stereo y = d.process({}, 80, .94f, 1, 0, .01f);
+        CHECK(y.l == 0 && y.r == 0);
+    }
+    for (int i = 0; i < 480000; ++i) {
+        Stereo y = d.process({i < 1000 ? 20.f : 0.f, -20.f}, 10, .99f, 1, .007f, .01f);
+        CHECK(isfinite(y.l) && fabsf(y.l) <= 5.01f);
+        CHECK(isfinite(y.r) && fabsf(y.r) <= 5.01f);
+    }
+    std::puts("PASS delay: impulse at 2400 +/- 1 samples, stereo isolation, logical clear, "
+              "feedback bounds");
+}
+void rhythmTests() {
+    RhythmEngine a, b;
+    a.reset(123);
+    b.reset(123);
+    int active = 0, reverse = 0;
+    for (int i = 0; i < 10000; ++i) {
+        auto x = a.tick(.7f, .9f, 2, 3), y = b.tick(.7f, .9f, 2, 3);
+        CHECK(x.active == y.active && x.start == y.start && x.fraction == y.fraction &&
+              x.reverse == y.reverse);
+        active += x.active;
+        reverse += x.reverse;
+    }
+    CHECK(active > 6500 && active < 7500);
+    CHECK(reverse > 0);
+    a.reset(123);
+    for (int i = 0; i < 100; ++i)
+        CHECK(!a.tick(0, 1, 2, 3).active);
+    std::puts("PASS rhythm: fixed-seed determinism, zero probability, density/reverse activity");
+}
+void clockTests() {
+    Fixture f;
+    auto &e = f.e;
+    e.c.repeat = 0;
+    e.c.bpm = 120;
+    e.prepare();
+    for (int i = 0; i < 48000; ++i)
+        e.process({});
+    CHECK(e.ticks >= 8 && e.ticks <= 9);
+    e.c.external = true;
+    e.prepare();
+    auto t = e.ticks;
+    for (int i = 0; i < 24000; ++i)
+        e.process({});
+    CHECK(e.ticks == t);
+    for (int pp : {1, 4, 24}) {
+        e.c.ppqn = pp;
+        e.prepare();
+        for (int i = 0; i < 96000; ++i)
+            e.process({}, i % (24000 / pp) < 20 ? 5 : 0);
+        CHECK(e.clockLocked);
+        CHECK(fabsf(e.tempo() - 120) < .02f);
+        CHECK(e.ticks >= 15 && e.ticks <= 17);
+    }
+    for (int i = 0; i < 72000; ++i)
+        e.process({});
+    CHECK(!e.clockLocked);
+    e.c.external = false;
+    e.c.run = false;
+    e.prepare();
+    t = e.ticks;
+    for (int i = 0; i < 48000; ++i)
+        e.process({});
+    CHECK(e.ticks == t);
+    e.c.run = true;
+    e.prepare();
+    e.process({});
+    CHECK(e.ticks == 1);
+    f.guards();
+    std::puts(
+        "PASS clock: internal grid, external 1/4/24 PPQN, timeout, source switch, stop/start");
+}
+void engineTests() {
+    for (int sr : {32000, 44100, 48000, 88200, 96000}) {
+        Fixture f(sr);
+        auto &e = f.e;
+        e.c.repeat = 0;
+        e.c.dub = 0;
+        e.c.drift = 0;
+        e.c.mix = 1;
+        e.c.loop = 0;
+        e.c.record = true;
+        e.prepare();
+        for (int i = 0; i < sr; ++i)
+            e.process({1, 0});
+        CHECK(e.loop.size() > 0);
+        double energy = 0;
+        for (int i = 0; i < sr; ++i) {
+            auto y = e.process({});
+            energy += y.l * y.l;
+            CHECK(y.r == 0);
+        }
+        CHECK(energy > sr * .1);
+        uint32_t seed = 0x1234;
+        for (int i = 0; i < sr * 20; ++i) {
+            if (i % 127 == 0) {
+                seed = seed * 1664525 + 1013904223;
+                auto &c = e.c;
+                c.freeze = seed & 1;
+                c.overdub = seed & 2;
+                c.reverse = seed & 4;
+                c.speed = .25f + (seed % 176) * .01f;
+                c.dub = (seed % 101) * .01f;
+                c.feedback = .94f;
+                c.repeat = .85f;
+                c.chaos = .9f;
+                c.division = seed % 10;
+                c.loop = seed % 7;
+                c.record = seed & 8;
+                c.clear = (seed % 101) == 0;
+                c.run = (seed % 17) != 0;
+                c.external = (seed % 19) == 0;
+                c.lowpass = 200 + seed % 15801;
+                c.highpass = 10 + seed % 1991;
+                e.prepare();
+            }
+            auto y = e.process(
+                {i % 997 == 0 ? std::numeric_limits<float>::quiet_NaN() : sinf(i * .11f) * 20,
+                 cosf(i * .13f) * 20},
+                i % 6000 < 20 ? 5 : 0, i % 70001 < 2 ? 5 : 0);
+            CHECK(isfinite(y.l) && isfinite(y.r));
+            CHECK(fabsf(y.l) <= 20.01f && fabsf(y.r) <= 20.01f);
+        }
+        f.guards();
+        std::printf("PASS engine stress %d Hz (22 seconds)\n", sr);
+    }
+    Fixture a, b;
+    a.e.c.record = b.e.c.record = true;
+    a.e.prepare();
+    b.e.prepare();
+    for (int i = 0; i < 100000; ++i) {
+        Stereo in = {sinf(i * .01f), cosf(i * .03f)};
+        auto x = a.e.process(in), y = b.e.process(in);
+        CHECK(x.l == y.l && x.r == y.r);
+    }
+    std::puts("PASS whole-engine deterministic replay");
+}
+void quantizedTests() {
+    Fixture f;
+    auto &e = f.e;
+    e.c.repeat = 0;
+    e.c.drift = 0;
+    e.prepare();
+    for (int i = 0; i < 1000; ++i)
+        e.process({});
+    e.c.record = true;
+    e.c.loop = 0;
+    e.prepare();
+    CHECK(e.loop.isArmed());
+    e.process({1, 0});
+    CHECK(!e.loop.isRecording());
+    for (int i = 0; i < 6000; ++i)
+        e.process({1, 0});
+    CHECK(e.loop.isRecording());
+    for (int i = 0; i < 6000; ++i)
+        e.process({1, 0});
+    CHECK(e.loop.size() == 6000);
+    // Full requested four-bar capacity at the minimum tempo and highest supported sample rate.
+    Fixture large(96000, 32);
+    large.e.c.bpm = 40;
+    large.e.c.loop = 6;
+    large.e.c.record = true;
+    large.e.c.repeat = 0;
+    large.e.prepare();
+    for (int i = 0; i < 96000 * 25; ++i)
+        large.e.process({.2f, .1f});
+    CHECK(large.e.loop.size() == 96000 * 24);
+    CHECK(!large.e.limited);
+    large.guards();
+    // Seam joining for an intentionally discontinuous ramp.
+    std::vector<float> m(4096);
+    TapeLooper l;
+    l.init(m.data(), 2048, 48000);
+    l.arm(2048);
+    l.onGrid(false);
+    for (int i = 0; i < 2048; ++i)
+        l.process({i / 2048.f, 0}, false, false, false, 1);
+    float last = 0, maxJump = 0;
+    for (int i = 0; i < 10000; ++i) {
+        auto y = l.process({}, true, false, false, 1);
+        if (i > 200)
+            maxJump = fmaxf(maxJump, fabsf(y.l - last));
+        last = y.l;
+    }
+    CHECK(maxJump < .02f);
+    std::puts("PASS quantization, full four bars at 40 BPM/96kHz, seam jump <0.02 for unit ramp");
+}
+void longSlowTest() {
+    // At positions above 2^21 a float cannot reliably advance by 0.125 samples.
+    // A double read coordinate preserves the minimum allowed playback rate.
+    std::vector<float> memory(3000000 * 2);
+    TapeLooper l;
+    l.init(memory.data(), 3000000, 96000);
+    l.arm(3000000);
+    l.onGrid(false);
+    for (int i = 0; i < 3000000; ++i)
+        l.process({(i % 4096) / 4096.f, 0}, false, false, false, 1);
+    l.event(.9f, .05f, false);
+    for (int i = 0; i < 500; ++i)
+        l.process({}, true, false, false, .125f);
+    float a = l.process({}, true, false, false, .125f).l;
+    for (int i = 0; i < 1000; ++i)
+        l.process({}, true, false, false, .125f);
+    float b = l.process({}, true, false, false, .125f).l;
+    CHECK(b > a + .02f);
+    std::puts("PASS long-loop sub-sample playback beyond float position precision");
+}
+void adapterTests() {
+    // This was missing from the first release: metadata must match firmware 1.18.0.
+    CHECK(pluginEntry(kNT_selector_version, 0) == 13);
+    CHECK(pluginEntry(kNT_selector_version, 123) == 13);
+
+    auto *fac = (const _NT_factory *)pluginEntry(kNT_selector_factoryInfo, 0);
+    CHECK(fac);
+    CHECK(fac->guid == 0x3162444e);
+    CHECK(std::strcmp(fac->name, "NT Dub Machine") == 0);
+    CHECK(fac->numSpecifications == 1);
+    CHECK(fac->specifications[0].min == 8 && fac->specifications[0].max == 32);
+    CHECK(fac->specifications[0].def == 32);
+    CHECK(fac->calculateRequirements && fac->construct && fac->step && fac->draw);
+    CHECK(fac->tags == (kNT_tagEffect | kNT_tagDelay));
+    CHECK(!fac->initialise && !fac->calculateStaticRequirements);
+    CHECK(!fac->parameterString && !fac->serialise && !fac->deserialise);
+    std::puts("PASS API13 metadata, NDb1 identity, factory specification and callbacks");
+    CHECK(pluginEntry(kNT_selector_numFactories, 0) == 1);
+    CHECK(pluginEntry(kNT_selector_factoryInfo, 1) == 0);
+    int32_t spec = 8;
+    _NT_algorithmRequirements r{};
+    fac->calculateRequirements(r, &spec);
+    CHECK(r.dram == 14 * 48000 * 8);
+    CHECK(r.numParameters == pCount);
+    std::vector<uint64_t> s((r.sram + 7) / 8), m((r.dram + 7) / 8);
+    _NT_algorithmMemoryPtrs ptr{(uint8_t *)s.data(), (uint8_t *)m.data(), nullptr, nullptr};
+    auto *a = fac->construct(ptr, r, &spec);
+    std::vector<int16_t> v(pCount);
+    for (int i = 0; i < pCount; ++i)
+        v[i] = a->parameters[i].def;
+    a->v = v.data();
+    v[pMix] = 0;
+    for (int n : {4, 24, 32, 64}) {
+        std::vector<float> buses(kNT_lastBus * n);
+        for (int i = 0; i < n; ++i) {
+            buses[i] = .4f;
+            buses[n + i] = -.2f;
+        }
+        v[pOutputMode] = 1;
+        fac->step(a, buses.data(), n / 4);
+        for (int i = 0; i < n; ++i)
+            CHECK(isfinite(buses[12 * n + i]));
+        v[pOutL] = 2;
+        v[pOutR] = 1;
+        fac->step(a, buses.data(), n / 4);
+        v[pOutL] = 0;
+        v[pOutR] = 0;
+        fac->step(a, buses.data(), n / 4);
+        v[pInL] = 0;
+        v[pInR] = 64;
+        fac->step(a, buses.data(), n / 4);
+        v[pOutL] = 13;
+        v[pOutR] = 14;
+    }
+    // Establish true dry bypass after smoothing, then assert channel values under aliasing.
+    v[pInL] = 1;
+    v[pInR] = 2;
+    v[pOutL] = 2;
+    v[pOutR] = 1;
+    v[pOutputMode] = 1;
+    std::vector<float> z(kNT_lastBus * 24);
+    for (int k = 0; k < 1000; ++k) {
+        for (int i = 0; i < 24; ++i) {
+            z[i] = .4f;
+            z[24 + i] = -.2f;
+        }
+        fac->step(a, z.data(), 6);
+    }
+    CHECK(fabsf(z[0] + .2f) < 1e-5f);
+    CHECK(fabsf(z[24] - .4f) < 1e-5f);
+    v[pOutL] = 13;
+    v[pOutR] = 13;
+    v[pOutputMode] = 0;
+    for (int i = 0; i < 24; ++i) {
+        z[i] = .4f;
+        z[24 + i] = -.2f;
+        z[12 * 24 + i] = 1;
+    }
+    fac->step(a, z.data(), 6);
+    CHECK(fabsf(z[12 * 24] - 1.1f) < 1e-5f);
+    v[pInL] = 0;
+    v[pInR] = 0;
+    v[pOutputMode] = 1;
+    fac->step(a, z.data(), 6);
+    CHECK(fabsf(z[12 * 24]) < 1e-5f);
+    fac->draw(a);
+    std::printf("PASS adapter: factory, routing, blocks 4/24/32/64; state %u bytes on host; DRAM "
+                "%u bytes (8s loop)\n",
+                r.sram, r.dram);
+}
+void soak() {
+    Fixture f(32000);
+    f.e.c.repeat = .8f;
+    f.e.c.chaos = .8f;
+    f.e.c.record = true;
+    f.e.c.feedback = .94f;
+    f.e.prepare();
+    double sum = 0;
+    for (int i = 0; i < 32000 * 60 * 20; ++i) {
+        auto y = f.e.process({sinf(i * .01f) * 2, cosf(i * .013f) * 2});
+        CHECK(isfinite(y.l) && isfinite(y.r));
+        sum += fabsf(y.l);
+    }
+    f.guards();
+    CHECK(sum > 1);
+    std::puts("PASS soak: 20 simulated audio minutes at 32 kHz");
+}
+int main(int argc, char **) {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    loopTests();
+    delayTests();
+    rhythmTests();
+    clockTests();
+    engineTests();
+    quantizedTests();
+    longSlowTest();
+    adapterTests();
+    if (argc > 1)
+        soak();
+    std::printf("ALL PASS: %d assertions\n", checks);
+}

@@ -1,0 +1,47 @@
+# NT Dub Machine – Projektregeln für Claude Code
+
+Dub-Techno-Effekt-Plugin (C++) für den Expert Sleepers **disting NT**.
+Ziel: *Ein einfacher Chord rein, ein sich entwickelnder Dub-Chord raus.*
+Inspiriert von Fragments-artigem Granular-Processing, aber eigenständig (keine fremden Namen, kein fremder Code).
+
+Besitzer: Manfred Neumann (NEUMENNE). Er programmiert nicht selbst, testet aber am Gerät und hört.
+**Mit ihm auf Deutsch sprechen, einfach und ohne Fachjargon. Code, Kommentare, Parameter- und Preset-Namen auf Englisch.**
+
+## Aktueller Stand
+- Beta 0.1.1 (aus ChatGPT übernommen) läuft auf dem NT: Firmware 1.19.0, 13 % CPU, Audio, Delay, Looper, Freeze, Reverse, Speed, Overdub und externe Clock wurden am Gerät getestet (25.11.2026).
+- Noch ungetestet: CHAOS, REPEAT, Density, Complexity, Reset-CV, andere LOOP-Längen.
+- Nächstes Ziel: **Beta 0.2** laut `docs/PLAN_v0.2.md`.
+
+## Projektaufbau
+- `Source/` – DSP (namespace `dub`) und `main.cpp` (NT-Adapter: Parameter, Seiten, step, draw, customUi)
+- `Vendor/distingnt/api.h` – offizieller API-Header (MIT, expertsleepersltd/distingNT_API). Nur durch eine offizielle Version ersetzen, nie von Hand ändern.
+- `Build/` – Makefile, Build-Skript. Cross-Compiler auf dem Mac: `~/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-`
+- `Tests/` – Host-Tests (clang++, ASan/UBSan, Soak-Test). Ergebnis-WAVs nach `Tests/out/` (nicht einchecken)
+- `Plugin/NT_Dub_Machine.o` – gebautes Plugin
+- `docs/` – Pläne, Presets, Handbuch
+
+## Befehle
+- Bauen: `make -C Build CROSS=<toolchain-pfad>/arm-none-eabi-`
+- Objekt prüfen: `python3 Build/audit_object.py <toolchain-pfad>/arm-none-eabi-`
+- Tests: `sh Tests/run.sh`
+
+## Harte Regeln (Echtzeit und Gerät)
+1. **Keine Speicherreservierung, keine Systemaufrufe, keine Locks in `step()`.** Speicher kommt nur aus `calculateRequirements` (SRAM/DRAM/DTC/ITC).
+2. **API-Version:** Zielfirmware ist 1.19.0. Den passenden offiziellen Header (API 14) aus dem GitHub-Repo von Expert Sleepers holen (über Context7/GitHub prüfen), `ApiCompatibility.h` anpassen, Abwärtskompatibilität dokumentieren. Kein Raten.
+3. **Budgets:** CPU ≤ 35 % bei 48 kHz und 24 Frames; DRAM ≤ 12 MB im Standard-Spec; SRAM-Struktur klein halten.
+4. **Keine NaN, keine Denormals, keine Übersteuerung:** Feedback-Pfade mit Soft-Clipper/Limiter; Denormal-Schutz in Filtern und Hall.
+5. **Klickfrei:** alle Parameter glätten; Preset-Wechsel über kurze Überblendung; Loop-Grenzen mit Crossfade.
+6. **Kompatibilität der Presets:** GUID `NDb1` bleibt. Parameter nur **hinten anhängen** oder eine neue Version sauber per `serialise/deserialise` migrieren, damit alte Presets des Nutzers weiter laden.
+7. **Namen nur ASCII** (Display). Parameter-Namen ≤ 16 Zeichen, Preset-Namen ≤ 12 Zeichen.
+8. Build-Flags nicht ändern: `-std=c++11 -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -fno-rtti -fno-exceptions -Os -fPIC`.
+
+## Arbeitsweise
+- Größere Änderungen zuerst im **Plan-Modus** planen und von Manfred freigeben lassen.
+- Jedes neue DSP-Modul: erst Host-Test (Agent `dsp-tester`), dann Review (Agent `realtime-reviewer`), dann Gerät (Agent `nt-device-tester`).
+- Am Gerät **nie ein Preset speichern oder überschreiben** und keine Slots des Nutzers löschen. Nur temporär testen (`smoke_test_plugin`). Speichern nur, wenn Manfred es ausdrücklich sagt.
+- Vor der Installation auf dem NT immer: Build, Objekt-Audit und Host-Tests grün.
+- Nach jedem Meilenstein: committen (kleine Commits, englische Commit-Messages), `docs/CHANGELOG.md` auf Deutsch ergänzen.
+- Repo ist privat. Nichts veröffentlichen, keine Releases, keine E-Mails ohne Manfreds Auftrag.
+
+## Verbindung zum NT
+`.mcp.json` verbindet Claude Code mit dem nt_helper-MCP-Server (`http://127.0.0.1:3847/mcp`). nt_helper muss auf dem Mac laufen, der NT per USB verbunden sein und in nt_helper „Enable MCP Service“ aktiv sein. Falls die Verbindung fehlt: Port prüfen mit `lsof -nP -iTCP -sTCP:LISTEN | grep -i nt_helper`.

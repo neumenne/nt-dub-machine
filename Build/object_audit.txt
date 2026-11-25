@@ -1,0 +1,35 @@
+PASS ELF32 ARM EABI / Cortex-M7 Thumb-2 / FPv5 hard-float
+PASS pluginEntry global Thumb function in .text; version branch returns 13
+PASS factory size 92 bytes; GUID NDb1 (0x3162444e)
+PASS expected API13/runtime imports only
+SHA256 dfab7056e6d374bdf4b564961a882ddc147343da76e22bc8aad3612159d2bf53
+Size 14648 bytes
+
+Generated pluginEntry:
+    18d8:	2801      	cmp	r0, #1
+    18da:	d00d      	beq.n	18f8 <pluginEntry+0x20>
+    18dc:	2802      	cmp	r0, #2
+    18de:	d004      	beq.n	18ea <pluginEntry+0x12>
+    18e0:	2800      	cmp	r0, #0
+    18e2:	bf14      	ite	ne
+    18e4:	2000      	movne	r0, #0
+    18e6:	200d      	moveq	r0, #13
+    18e8:	4770      	bx	lr
+    18ea:	b921      	cbnz	r1, 18f6 <pluginEntry+0x1e>
+    18ec:	4803      	ldr	r0, [pc, #12]	@ (18fc <pluginEntry+0x24>)
+    18ee:	4478      	add	r0, pc
+    18f0:	f500 7006 	add.w	r0, r0, #536	@ 0x218
+    18f4:	4770      	bx	lr
+    18f6:	2000      	movs	r0, #0
+    18f8:	4770      	bx	lr
+    18fa:	bf00      	nop
+    18fc:	0000000a 	.word	0x0000000a
+			18fc: R_ARM_REL32	.data.rel.ro.local
+
+         U NT_drawText
+         U NT_globals
+         U NT_intToString
+         U _GLOBAL_OFFSET_TABLE_
+         U expf
+         U memset
+

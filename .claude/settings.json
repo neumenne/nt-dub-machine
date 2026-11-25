@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make -C Build:*)",
+      "Bash(sh Tests/run.sh)",
+      "Bash(python3 Build/audit_object.py:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "mcp__nt_helper__show_screen",
+      "mcp__nt_helper__show_preset",
+      "mcp__nt_helper__show_cpu",
+      "mcp__nt_helper__show_memory",
+      "mcp__nt_helper__list_sd_directory",
+      "mcp__nt_helper__smoke_test_plugin"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(rm -rf:*)",
+      "mcp__nt_helper__save",
+      "mcp__nt_helper__rename_preset"
+    ]
+  },
+  "enableAllProjectMcpServers": true
+}

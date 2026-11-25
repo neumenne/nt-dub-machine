@@ -1,0 +1,219 @@
+// Native disting NT adapter. DSP owns no heap memory; the host supplies all buffers.
+#include "Engine.h"
+#include "ApiCompatibility.h"
+#include <new>
+using namespace dub;
+enum Param {
+    pLoop,
+    pRepeat,
+    pDrift,
+    pDub,
+    pChaos,
+    pMix,
+    pRecord,
+    pFreeze,
+    pReverse,
+    pOverdub,
+    pSpeed,
+    pClear,
+    pBpm,
+    pClockSource,
+    pPpqn,
+    pRun,
+    pReset,
+    pFeedback,
+    pLowpass,
+    pHighpass,
+    pDivision,
+    pPing,
+    pWidth,
+    pDensity,
+    pComplexity,
+    pSeed,
+    pInL,
+    pInR,
+    pOutL,
+    pOutR,
+    pOutputMode,
+    pClock,
+    pResetCv,
+    pCount
+};
+static const char *const loopNames[] = {"1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars"};
+static const char *const delayNames[] = {"1/16",       "1/8 triplet", "1/16 dotted", "1/8",
+                                         "1/8 dotted", "1/4",         "1/4 dotted",  "1/2",
+                                         "1/2 dotted", "1 bar"};
+static const char *const offOn[] = {"Off", "On"};
+static const char *const clockNames[] = {"Internal", "External CV"};
+static const char *const ppqnNames[] = {"1", "4", "24"};
+static const char *const densityNames[] = {"Quarter", "Eighth", "Sixteenth"};
+static const _NT_parameter parameters[] = {
+    {"LOOP", 0, 6, 4, kNT_unitEnum, 0, loopNames},
+    {"REPEAT", 0, 100, 20, kNT_unitPercent, 0, nullptr},
+    {"DRIFT", 0, 100, 15, kNT_unitPercent, 0, nullptr},
+    {"DUB DELAY", 0, 100, 30, kNT_unitPercent, 0, nullptr},
+    {"CHAOS", 0, 100, 10, kNT_unitPercent, 0, nullptr},
+    {"MIX", 0, 100, 50, kNT_unitPercent, 0, nullptr},
+    {"Record arm", 0, 1, 0, kNT_unitEnum, 0, offOn},
+    {"Freeze", 0, 1, 0, kNT_unitEnum, 0, offOn},
+    {"Reverse", 0, 1, 0, kNT_unitEnum, 0, offOn},
+    {"Overdub", 0, 1, 0, kNT_unitEnum, 0, offOn},
+    {"Speed", 25, 200, 100, kNT_unitPercent, 0, nullptr},
+    {"Clear", 0, 1, 0, kNT_unitEnum, 0, offOn},
+    {"BPM", 40, 240, 120, kNT_unitBPM, 0, nullptr},
+    {"Clock source", 0, 1, 0, kNT_unitEnum, 0, clockNames},
+    {"Clock PPQN", 0, 2, 1, kNT_unitEnum, 0, ppqnNames},
+    {"Run", 0, 1, 1, kNT_unitEnum, 0, offOn},
+    {"Reset", 0, 1, 0, kNT_unitEnum, 0, offOn},
+    {"Feedback", 0, 94, 55, kNT_unitPercent, 0, nullptr},
+    {"Lowpass", 200, 16000, 4500, kNT_unitHz, 0, nullptr},
+    {"Highpass", 10, 2000, 100, kNT_unitHz, 0, nullptr},
+    {"Delay division", 0, 9, 4, kNT_unitEnum, 0, delayNames},
+    {"Ping pong", 0, 1, 1, kNT_unitEnum, 0, offOn},
+    {"Stereo width", 0, 150, 100, kNT_unitPercent, 0, nullptr},
+    {"Density", 0, 2, 1, kNT_unitEnum, 0, densityNames},
+    {"Complexity", 0, 3, 2, kNT_unitNone, 0, nullptr},
+    {"Seed", 1, 32767, 1, kNT_unitNone, 0, nullptr},
+    NT_PARAMETER_AUDIO_INPUT("Input L", 0, 1) NT_PARAMETER_AUDIO_INPUT("Input R", 0, 2)
+        NT_PARAMETER_AUDIO_OUTPUT("Output L", 0, 13) NT_PARAMETER_AUDIO_OUTPUT("Output R", 0, 14)
+            NT_PARAMETER_OUTPUT_MODE("Output mode") NT_PARAMETER_CV_INPUT("Clock", 0, 3)
+                NT_PARAMETER_CV_INPUT("Reset CV", 0, 4)};
+static const uint8_t performance[] = {pLoop, pRepeat, pDrift, pDub, pChaos, pMix};
+static const uint8_t looper[] = {pRecord, pFreeze, pReverse, pOverdub, pSpeed, pClear};
+static const uint8_t transport[] = {pBpm, pClockSource, pPpqn, pRun, pReset};
+static const uint8_t delayPage[] = {pFeedback, pLowpass, pHighpass, pDivision, pPing, pWidth};
+static const uint8_t randomPage[] = {pDensity, pComplexity, pSeed};
+static const uint8_t routing[] = {pInL, pInR, pOutL, pOutR, pOutputMode, pClock, pResetCv};
+#define PAGE(name, a) {.name = name, .numParams = ARRAY_SIZE(a), .params = a}
+static const _NT_parameterPage pages[] = {
+    {"Performance", 6, 0, {0, 0}, performance}, {"Looper", 6, 0, {0, 0}, looper},
+    {"Transport", 5, 0, {0, 0}, transport},     {"Dub Delay", 6, 0, {0, 0}, delayPage},
+    {"Rhythm", 3, 0, {0, 0}, randomPage},       {"Routing", 7, 0, {0, 0}, routing}};
+static const _NT_parameterPages parameterPages = {ARRAY_SIZE(pages), pages};
+static const _NT_specification specs[] = {{"Loop seconds", 8, 32, 32, kNT_typeSeconds}};
+struct Algorithm : _NT_algorithm {
+    Engine engine;
+};
+static uint32_t frames(const int32_t *s) {
+    return NT_globals.sampleRate * (uint32_t)clamp(s ? s[0] : 32, 8, 32);
+}
+static void requirements(_NT_algorithmRequirements &r, const int32_t *s) {
+    r.numParameters = pCount;
+    r.sram = sizeof(Algorithm);
+    r.dram = 2 * sizeof(float) * (frames(s) + NT_globals.sampleRate * 6);
+    r.dtc = r.itc = 0;
+}
+static _NT_algorithm *construct(const _NT_algorithmMemoryPtrs &p, const _NT_algorithmRequirements &,
+                                const int32_t *s) {
+    auto *a = new (p.sram) Algorithm();
+    a->parameters = parameters;
+    a->parameterPages = &parameterPages;
+    a->engine.init((float *)p.dram, frames(s), NT_globals.sampleRate * 6, NT_globals.sampleRate);
+    return a;
+}
+static void step(_NT_algorithm *self, float *buses, int by4) {
+    auto &a = *static_cast<Algorithm *>(self);
+    auto &c = a.engine.c;
+    const int16_t *v = a.v;
+    c.loop = v[pLoop];
+    c.repeat = v[pRepeat] * .01f;
+    c.drift = v[pDrift] * .01f;
+    c.dub = v[pDub] * .01f;
+    c.chaos = v[pChaos] * .01f;
+    c.mix = v[pMix] * .01f;
+    c.record = v[pRecord];
+    c.freeze = v[pFreeze];
+    c.reverse = v[pReverse];
+    c.overdub = v[pOverdub];
+    c.speed = v[pSpeed] * .01f;
+    c.clear = v[pClear];
+    c.bpm = v[pBpm];
+    c.external = v[pClockSource];
+    static const int ppqn[] = {1, 4, 24};
+    c.ppqn = ppqn[(int)clamp(v[pPpqn], 0, 2)];
+    c.run = v[pRun];
+    c.reset = v[pReset];
+    c.feedback = v[pFeedback] * .01f;
+    c.lowpass = v[pLowpass];
+    c.highpass = v[pHighpass];
+    c.division = v[pDivision];
+    c.ping = v[pPing];
+    c.width = v[pWidth] * .01f;
+    c.density = v[pDensity];
+    c.complexity = v[pComplexity];
+    c.seed = v[pSeed];
+    a.engine.prepare();
+    int n = by4 * 4;
+    auto read = [&](int route, int i) {
+        int b = v[route];
+        return b > 0 && b <= kNT_lastBus ? buses[(b - 1) * n + i] : 0.f;
+    };
+    // Read ALL inputs for the sample before either output write: safe in-place/cross routing.
+    for (int i = 0; i < n; ++i) {
+        Stereo in = {read(pInL, i), read(pInR, i)};
+        float clk = read(pClock, i), rst = read(pResetCv, i);
+        Stereo y = a.engine.process(in, clk, rst);
+        int l = v[pOutL], r = v[pOutR];
+        bool replace = v[pOutputMode];
+        if (l == r && l > 0 && l <= kNT_lastBus) {
+            float z = .5f * (y.l + y.r);
+            if (replace)
+                buses[(l - 1) * n + i] = z;
+            else
+                buses[(l - 1) * n + i] += z;
+        } else {
+            if (l > 0 && l <= kNT_lastBus) {
+                if (replace)
+                    buses[(l - 1) * n + i] = y.l;
+                else
+                    buses[(l - 1) * n + i] += y.l;
+            }
+            if (r > 0 && r <= kNT_lastBus) {
+                if (replace)
+                    buses[(r - 1) * n + i] = y.r;
+                else
+                    buses[(r - 1) * n + i] += y.r;
+            }
+        }
+    }
+}
+static bool draw(_NT_algorithm *self) {
+    auto &e = static_cast<Algorithm *>(self)->engine;
+    char text[24];
+    NT_drawText(4, 24, "NT DUB MACHINE 0.1.1");
+    NT_drawText(4, 36,
+                e.loop.isRecording()
+                    ? "REC"
+                    : (e.loop.isArmed() ? "ARMED" : (e.loop.size() ? "LOOP" : "LIVE")));
+    NT_intToString(text, (int)(e.tempo() + .5f));
+    NT_drawText(82, 36, text);
+    NT_drawText(115, 36, "BPM");
+    NT_drawText(160, 36, e.c.freeze ? "FREEZE" : "");
+    NT_drawText(4, 48, e.c.external ? (e.clockLocked ? "EXT LOCK" : "EXT WAIT") : "INTERNAL");
+    NT_drawText(105, 48, e.randomActive ? "RANDOM" : "");
+    NT_drawText(180, 48, e.c.dub > 0 ? "DELAY" : "");
+    NT_drawText(4, 60, e.limited ? "LOOP LENGTH LIMITED" : (e.c.run ? "RUN" : "STOP / TAILS"));
+    return false;
+}
+static const _NT_factory factory = {.guid = NT_MULTICHAR('N', 'D', 'b', '1'),
+                                    .name = "NT Dub Machine",
+                                    .description = "Stereo tape loop + generative dub delay",
+                                    .numSpecifications = ARRAY_SIZE(specs),
+                                    .specifications = specs,
+                                    .calculateRequirements = requirements,
+                                    .construct = construct,
+                                    .step = step,
+                                    .draw = draw,
+                                    .tags = kNT_tagEffect | kNT_tagDelay};
+// Match the official API13 example: ordinary .text, no later DRAM section annotation.
+uintptr_t pluginEntry(_NT_selector s, uint32_t data) {
+    switch (s) {
+    case kNT_selector_version:
+        return kNT_apiVersionCurrent;
+    case kNT_selector_numFactories:
+        return 1;
+    case kNT_selector_factoryInfo:
+        return data == 0 ? (uintptr_t)&factory : 0;
+    }
+    return 0;
+}

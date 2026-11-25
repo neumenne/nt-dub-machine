@@ -1,0 +1,9 @@
+PASS: deliberately compiling against the old package API14 header was rejected.
+In file included from outputs/NT_Dub_Machine_Beta_0.1.1/Source/main.cpp:3:
+outputs/NT_Dub_Machine_Beta_0.1.1/Source/ApiCompatibility.h:7:15: error: static assertion failed due to requirement 'kNT_apiVersionCurrent == kNT_apiVersion13': NT Dub Machine 0.1.1 requires the audited API13 SDK header
+    7 | static_assert(kNT_apiVersionCurrent == kNT_apiVersion13,
+      |               ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+outputs/NT_Dub_Machine_Beta_0.1.1/Source/ApiCompatibility.h:7:37: note: expression evaluates to '14 == 13'
+    7 | static_assert(kNT_apiVersionCurrent == kNT_apiVersion13,
+      |               ~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~
+1 error generated.

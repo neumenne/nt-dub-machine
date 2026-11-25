@@ -1,0 +1,31 @@
+PASS loop: capture, silence persistence, freeze, memory cap, reverse, short slices, clear
+PASS delay: impulse at 2400 +/- 1 samples, stereo isolation, logical clear, feedback bounds
+PASS rhythm: fixed-seed determinism, zero probability, density/reverse activity
+PASS clock: internal grid, external 1/4/24 PPQN, timeout, source switch, stop/start
+PASS engine stress 32000 Hz (22 seconds)
+PASS engine stress 44100 Hz (22 seconds)
+PASS engine stress 48000 Hz (22 seconds)
+PASS engine stress 88200 Hz (22 seconds)
+PASS engine stress 96000 Hz (22 seconds)
+PASS whole-engine deterministic replay
+PASS quantization, full four bars at 40 BPM/96kHz, seam jump <0.02 for unit ramp
+PASS long-loop sub-sample playback beyond float position precision
+PASS API13 metadata, NDb1 identity, factory specification and callbacks
+PASS adapter: factory, routing, blocks 4/24/32/64; state 392 bytes on host; DRAM 5376000 bytes (8s loop)
+ALL PASS: 13736811 assertions
+PASS loop: capture, silence persistence, freeze, memory cap, reverse, short slices, clear
+PASS delay: impulse at 2400 +/- 1 samples, stereo isolation, logical clear, feedback bounds
+PASS rhythm: fixed-seed determinism, zero probability, density/reverse activity
+PASS clock: internal grid, external 1/4/24 PPQN, timeout, source switch, stop/start
+PASS engine stress 32000 Hz (22 seconds)
+PASS engine stress 44100 Hz (22 seconds)
+PASS engine stress 48000 Hz (22 seconds)
+PASS engine stress 88200 Hz (22 seconds)
+PASS engine stress 96000 Hz (22 seconds)
+PASS whole-engine deterministic replay
+PASS quantization, full four bars at 40 BPM/96kHz, seam jump <0.02 for unit ramp
+PASS long-loop sub-sample playback beyond float position precision
+PASS API13 metadata, NDb1 identity, factory specification and callbacks
+PASS adapter: factory, routing, blocks 4/24/32/64; state 392 bytes on host; DRAM 5376000 bytes (8s loop)
+PASS soak: 20 simulated audio minutes at 32 kHz
+ALL PASS: 52136844 assertions
