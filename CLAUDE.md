@@ -12,7 +12,9 @@ Besitzer: Manfred Neumann (NEUMENNE). Er programmiert nicht selbst, testet aber 
 - Noch ungetestet: CHAOS, REPEAT, Density, Complexity, Reset-CV, andere LOOP-Längen.
 - Beta 0.2 in Arbeit laut `docs/PLAN_v0.2.md`. Schritt 1 (API 14, Startwert 16 Sekunden Loop-Speicher) ist auf dem NT installiert und von Manfred bestätigt (25.11.2026).
 - Schritt 2 (Begrenzer, Filterarten, TONE, Saturation, Feedback bis 110 %) mit **„Halten über 100 % Feedback“** ist seit 25.11.2026 auf dem NT installiert (`Plugin/NT_Dub_Machine.o`, 18.716 Byte, sha256 `fb6b9472…`); Manfred hat „Dub Machine Test“ danach neu geladen. Das alte Preset lädt sauber. Gemessen mit seinem Preset: Slot 18 % CPU, Kerne 18 % / 21 %, DRAM 8.448.016 Byte, SRAM 3.920 Byte (die Fassung ohne „Halten“ hatte dieselben Werte).
-- Kurztest am NT: mit 8 Sekunden Loop-Speicher bestanden (15 % CPU). Mit 16 und 32 Sekunden ließ sich neben dem geladenen Preset kein zweiter Slot anlegen (vermutlich Speicher); auf leerem Preset wiederholen. Manfreds Hörtest (25.11.2026): Soft und BP halten bei 110 %, **aber erst nach Aus- und Einschalten des NT**; vorher lief trotz neu geladenem Preset die alte Fassung (BP pfiff). **Nach jeder Installation den NT aus- und einschalten.** Die Messwerte oben stammen vermutlich noch von der alten Fassung; CPU, Speicher, Kurztests und härtester Fall der neuen Fassung sind offen. Offen außerdem: Manfreds Wunsch „ohne Clock weiterlaufen, Display EXT LOST“.
+- Kurztest am NT: mit 8 Sekunden Loop-Speicher bestanden (15 % CPU). Mit 16 und 32 Sekunden ließ sich neben dem geladenen Preset kein zweiter Slot anlegen (vermutlich Speicher); auf leerem Preset wiederholen. Manfreds Hörtest und Ablesung nach dem Neustart des NT (25.11.2026): Soft und BP halten bei 110 %, Slot 16,3 % CPU, gesamt 16,8 %. Die Werte davor in dieser Zeile stammen von der alten Fassung. Offen: Speicher, Kurztests und härtester Fall der neuen Fassung.
+- Fassung **b4** (Versionsangabe „NT DUB MACHINE 0.2 b4“ im Display, sonst wie b3) ist am Mac gebaut und getestet: `Build/b4/NT_Dub_Machine.o`, 18.716 Byte, sha256 `f85ccf51…`. Noch nicht auf dem NT, Manfreds Okay fehlt.
+- Nächste Aufgabe: Manfreds Wunsch „ohne Clock weiterlaufen, Display EXT LOST“.
 - Details und offene Punkte: `docs/CHANGELOG.md` und `docs/design/step1-2.md` („Step 2 as built“, „Hold above 100 %“).
 - Test-Preset am NT: „Dub Machine Test“ (nie überschreiben). Vor jeder Installation am NT Manfred fragen.
 
@@ -44,6 +46,8 @@ Besitzer: Manfred Neumann (NEUMENNE). Er programmiert nicht selbst, testet aber 
 - Jedes neue DSP-Modul: erst Host-Test (Agent `dsp-tester`), dann Review (Agent `realtime-reviewer`), dann Gerät (Agent `nt-device-tester`).
 - Am Gerät **nie ein Preset speichern oder überschreiben** und keine Slots des Nutzers löschen. Nur temporär testen (`smoke_test_plugin`). Speichern nur, wenn Manfred es ausdrücklich sagt.
 - Vor der Installation auf dem NT immer: Build, Objekt-Audit und Host-Tests grün.
+- **Nach jeder Installation muss der NT aus- und eingeschaltet werden** (Regel von Manfred, 25.11.2026). Preset neu laden reicht nicht; bis dahin rechnet die alte Fassung, und alle Messungen sind wertlos. Danach den NT in nt_helper neu verbinden, ohne nt_helper zu beenden.
+- **Bei jeder Fassung, die auf den NT geht, die Nummer in `Source/Version.h` erhöhen** (`DUB_BUILD_LABEL`, erste Displayzeile) und am Gerät ablesen lassen, welche Fassung läuft.
 - Nach jedem Meilenstein: committen (kleine Commits, englische Commit-Messages), `docs/CHANGELOG.md` auf Deutsch ergänzen.
 - Repo ist privat. Nichts veröffentlichen, keine Releases, keine E-Mails ohne Manfreds Auftrag.
 

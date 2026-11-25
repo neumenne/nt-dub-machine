@@ -1,6 +1,7 @@
 // Native disting NT adapter. DSP owns no heap memory; the host supplies all buffers.
 #include "Engine.h"
 #include "ApiCompatibility.h"
+#include "Version.h"
 #include <new>
 using namespace dub;
 enum Param {
@@ -205,7 +206,7 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
 static bool draw(_NT_algorithm *self) {
     auto &e = static_cast<Algorithm *>(self)->engine;
     char text[24];
-    NT_drawText(4, 24, "NT DUB MACHINE 0.2 dev");
+    NT_drawText(4, 24, DUB_BUILD_LABEL);
     NT_drawText(4, 36,
                 e.loop.isRecording()
                     ? "REC"
