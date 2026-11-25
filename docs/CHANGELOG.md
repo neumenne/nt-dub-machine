@@ -145,3 +145,12 @@ Nachtrag 25.11.2026, Fassung b5: ohne Clock weiterlaufen ("EXT LOST"):
   - In den ersten 2 Sekunden „EXT WAIT“ zeigt die BPM-Zahl noch das alte Tempo, erst bei „EXT LOST“ den BPM-Regler.
   - Schon vorher so (nicht neu): Wird Pam's nur ganz kurz angehalten (bei 1 Impuls pro Schlag 0,25 bis 1,5 Sekunden Pause), hält die Dub Machine die Pause für ein neues, langsames Tempo, und die Echozeit jault einen Schlag lang. Eigener Punkt für später.
 - Offen: Installation auf dem NT (nur mit Manfreds Okay), danach NT aus/an, „0.2 b5“ ablesen, Pam's stoppen und starten.
+
+Nachtrag 25.11.2026, b5 liegt auf dem NT, Kurztest:
+- **b5 ist installiert** (Freigabe von Manfred): `NT_Dub_Machine.o`, 18.892 Byte, von nt_helper geprüft, Karte danach gelesen (18.892 Byte, vorher b4 mit 18.716), `NDb1` erkannt. Nichts gespeichert. **b5 rechnet erst nach dem Aus- und Einschalten des NT**; bis dahin ist unklar, welche Fassung läuft, und die Messwerte unten sind nur vorläufig.
+- Die Installation lief über die direkte Abfrage von nt_helper (die Verbindung der Claude-App war wieder tot, „Upstream session is not connected“).
+- **Auffällig:** Vor der Installation meldete der NT das leere Preset „Init“ (keine Slots). Beim Kurztest direkt danach war „Dub Machine Test“ mit einem Slot geladen. nt_helper meldete bei der Installation „preset_reloaded: false“, und von hier aus wurde kein Preset geladen. Ursache ungeklärt.
+- **Kurztest 8 Sekunden: bestanden** (zweiter Slot neben „Dub Machine Test“): 38 Regler, Slot-CPU fünfmal 15 % (Grenze 25 %), Kern-Spitze 36 %. Test-Slot entfernt, Ausgangszustand bestätigt.
+- **Kurztest 16 und 32 Sekunden: nicht ausgeführt**, der NT hat den zweiten Slot nicht angelegt (`add_failed`), weil doch nicht das leere Preset geladen war. Frei waren 8.329.200 Byte, 16 Sekunden brauchen 8.448.016. Nichts wurde verändert.
+- Danach gemessen (ein Slot, „Dub Machine Test“): Slot 16 % CPU, Kerne 16 % / 20 %; DRAM 8.448.016 Byte, SRAM 3.936 Byte, DTC 80, ITC 0.
+- Offen: NT aus/an, „0.2 b5“ ablesen, Hörtest Clock-Ausfall; Kurztest 16 und 32 Sekunden auf wirklich leerem Preset.
