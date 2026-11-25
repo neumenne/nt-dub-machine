@@ -20,6 +20,6 @@ Objekt prüfen: `python3 Build/audit_object.py /path/arm-none-eabi-`.
 
 ## Grenzen
 
-Cross-Build, Objektprüfung, Sanitizer-Tests, simulierter 20-Minuten-Audiolauf und unabhängige Code-Prüfung bestanden. Der API14-Build wurde noch nicht auf dem Gerät ausgeführt; Lade- und Audiotest stehen aus. Loop-Audio bleibt flüchtig im RAM. Das Projekt ist privat und wird nicht veröffentlicht.
+Cross-Build, Objektprüfung, Sanitizer-Tests, simulierter 20-Minuten-Audiolauf und unabhängige Code-Prüfung bestanden. Kurztest am Gerät am 25.11.2026 bestanden (Firmware 1.19.0): Plug-in lädt, 34 Parameter (33 eigene plus „Bypass“ des NT), 13 % CPU bei 8 und bei 32 Sekunden Loop-Speicher. Der Hörtest mit dem eigenen Preset steht noch aus; der Speicherbedarf wurde am Gerät nicht gemessen. Loop-Audio bleibt flüchtig im RAM. Das Projekt ist privat und wird nicht veröffentlicht.
 
 Die Vorgeschichte der API-Korrektur von Beta 0.1 auf 0.1.1 steht in `Documentation/API_Korrektur_DE.md`.

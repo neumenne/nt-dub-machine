@@ -18,7 +18,8 @@
   "soak_audio_seconds": 1200,
   "wrong_header_negative_test": "passed: API13 and API16 headers rejected (Build/api_pin_negative_test.txt)",
   "dsp_sources_unchanged": true,
-  "new_build_hardware_tested": false,
+  "new_build_hardware_tested": true,
+  "hardware_smoke_test": "2026-11-25, firmware 1.19.0, 48 kHz / 24 frames: installed and verified on SD (14652 bytes), GUID NDb1 found, 34 parameters (33 own + host Bypass), slot CPU 13 % with spec 8 and spec 32. Not measured: memory per spec. Not yet done: owner's listening test with his preset",
   "published": false,
   "sent": false
 }
