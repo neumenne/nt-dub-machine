@@ -205,7 +205,7 @@ static const _NT_factory factory = {.guid = NT_MULTICHAR('N', 'D', 'b', '1'),
                                     .step = step,
                                     .draw = draw,
                                     .tags = kNT_tagEffect | kNT_tagDelay};
-// Match the official API13 example: ordinary .text, no later DRAM section annotation.
+// Deliberately kept in ordinary .text, as proven on the device; _NT_DRAM_SECTION is optional.
 uintptr_t pluginEntry(_NT_selector s, uint32_t data) {
     switch (s) {
     case kNT_selector_version:

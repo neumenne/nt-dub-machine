@@ -1,0 +1,12 @@
+Negative test for the API 14 pin (2026-11-25, Arm GNU Toolchain 14.3.Rel1, unchanged build flags).
+Source/ApiCompatibility.h must stop the build when a header other than the audited v1.19.0 one is used.
+
+PASS: official API13 header (tag v1.18.0, commit f440d20c) rejected, no object produced.
+Source/ApiCompatibility.h:8:40: error: 'kNT_apiVersion14' was not declared in this scope; did you mean 'kNT_apiVersion4'?
+Source/ApiCompatibility.h:10:15: error: 'kNT_apiVersion14' was not declared in this scope; did you mean 'kNT_apiVersion4'?
+Source/ApiCompatibility.h:30:35: error: static assertion failed: Factory must use the complete API14 layout
+Source/ApiCompatibility.h:37:37: error: 'struct _NT_factory' has no member named 'stringParameterBuffer'
+
+PASS: official main-branch header as of 2026-11-25 (API16) rejected, no object produced.
+Source/ApiCompatibility.h:8:37: error: static assertion failed: NT Dub Machine requires the audited API14 SDK header
+Source/ApiCompatibility.h:30:35: error: static assertion failed: Factory must use the complete API14 layout

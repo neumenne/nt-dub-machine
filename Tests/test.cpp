@@ -310,9 +310,9 @@ void longSlowTest() {
     std::puts("PASS long-loop sub-sample playback beyond float position precision");
 }
 void adapterTests() {
-    // This was missing from the first release: metadata must match firmware 1.18.0.
-    CHECK(pluginEntry(kNT_selector_version, 0) == 13);
-    CHECK(pluginEntry(kNT_selector_version, 123) == 13);
+    // Metadata must match firmware 1.19.0 (API 14).
+    CHECK(pluginEntry(kNT_selector_version, 0) == 14);
+    CHECK(pluginEntry(kNT_selector_version, 123) == 14);
 
     auto *fac = (const _NT_factory *)pluginEntry(kNT_selector_factoryInfo, 0);
     CHECK(fac);
@@ -325,7 +325,8 @@ void adapterTests() {
     CHECK(fac->tags == (kNT_tagEffect | kNT_tagDelay));
     CHECK(!fac->initialise && !fac->calculateStaticRequirements);
     CHECK(!fac->parameterString && !fac->serialise && !fac->deserialise);
-    std::puts("PASS API13 metadata, NDb1 identity, factory specification and callbacks");
+    CHECK(!fac->stringParameterBuffer);
+    std::puts("PASS API14 metadata, NDb1 identity, factory specification and callbacks");
     CHECK(pluginEntry(kNT_selector_numFactories, 0) == 1);
     CHECK(pluginEntry(kNT_selector_factoryInfo, 1) == 0);
     int32_t spec = 8;

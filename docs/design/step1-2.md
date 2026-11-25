@@ -3,7 +3,7 @@
 - **Datum:** 25.11.2026
 - **Bezug:** `docs/PLAN_v0.2.md`, Abschnitt 6, Schritt 1 (API-Update auf Firmware 1.19.0) und Schritt 2 (Feedback-Filter mit Sättigung im Delay, Limiter am Ausgang)
 - **Erstellt von:** Agent `dsp-architect` (nur gelesen und in einem Wegwerf-Ordner ausprobiert, nichts im Projekt geändert)
-- **Status:** Entwurf. **Noch nicht von Manfred freigegeben.** Die offenen Fragen unten sind noch nicht beantwortet. Bis zur Freigabe wird kein Code geändert.
+- **Status:** **Von Manfred am 25.11.2026 freigegeben.** Die Fragen 1 bis 4 sind beantwortet (siehe „Entscheidungen von Manfred“). Die Hörfragen (siehe „Noch offen“) werden nach dem Bau von Schritt 2 geklärt.
 
 Teil A ist die Erklärung für Manfred auf Deutsch. Teil B ist der vollständige technische Entwurf auf Englisch für die Umsetzung.
 
@@ -47,15 +47,21 @@ Es kommen vier neue Regler dazu, alle hinten angehängt:
 
 - **Alte Presets am NT:** Ob der NT ein altes Preset sauber lädt, wenn das Plugin mehr Regler hat, steht nirgends offiziell. Deshalb der frühe Test in Punkt 3.
 - **Rechenlast:** Die Zahlen sind Schätzungen, gemessen wird am Gerät.
-- **Speicher:** Das Plugin braucht in der Standard-Einstellung schon heute etwa 14,6 MB, die Projektregel sagt 12 MB. Das gehört nicht zu Schritt 1 und 2, sollte aber später entschieden werden.
+- **Speicher:** Das Plugin braucht in der Standard-Einstellung schon heute etwa 14,6 MB, die Projektregel sagt 12 MB. Entschieden am 25.11.2026: siehe Entscheidung 5 unten.
 
-## Offene Entscheidungen (Manfred)
+## Entscheidungen von Manfred (25.11.2026)
 
-1. **Firmware:** Darf das Plugin ab 0.2 nur noch ab Firmware 1.19.0 laufen? Empfehlung: ja.
-2. **Filter:** Soll "Soft" als vierte Wahl und Startwert bleiben? Empfehlung: ja, nur so klingen alte Presets gleich.
-3. **Feedback:** Ist Feedback per CV oder MIDI zugeordnet? Dann könnte sich diese Zuordnung durch die 110 % leicht verschieben.
-4. **Begrenzer:** Er würde auch ein sehr lautes Originalsignal über ±5 Volt abfangen. Empfehlung: so lassen.
-5. **Beim Hören nach dem Bau:** Ist die maximale Sättigung stark genug? Stimmt die Lautstärke bei Feedback 110? Soll bei LP/BP/HP schon das erste Echo gefiltert sein?
+1. **Firmware:** Ja. Das Plugin läuft ab 0.2 nur noch ab Firmware 1.19.0.
+2. **Filter:** Ja. "Soft" bleibt als vierte Wahl und ist der Startwert.
+3. **Feedback:** Nein, Feedback ist nicht per CV oder MIDI zugeordnet. Der Bereich darf also auf 110 % erweitert werden.
+4. **Begrenzer:** Ja, so lassen. Er fängt auch ein sehr lautes Originalsignal bei ±5 Volt ab.
+5. **Speicher:** Neue Instanzen starten mit 16 Sekunden Loop-Speicher statt 32. 32 Sekunden bleiben wählbar. Das sind bei 48 kHz etwa 8,4 MB statt 14,6 MB und liegt damit unter der 12-MB-Regel. Das wird als eigene kleine Änderung nach Schritt 1 umgesetzt, damit Schritt 1 nachweisbar nur die Schnittstelle ändert.
+
+## Noch offen (beim Hören nach dem Bau von Schritt 2)
+
+- Ist die maximale Sättigung stark genug?
+- Stimmt die Lautstärke bei Feedback 110?
+- Soll bei LP/BP/HP schon das erste Echo gefiltert sein?
 
 ---
 
@@ -415,7 +421,13 @@ Step 2:
 
 After 4, 6, 7 and 8: dsp-tester, then realtime-reviewer. Device and listening once after 9, plus the optional check after 5.
 
-### 2.10 Open questions for the owner
+### 2.10 Questions for the owner
+
+**Answered by the owner on 2026-11-25:** (1) yes, firmware ≥ 1.19.0 only; (2) yes, keep "Soft" as the default type; (3) no CV or MIDI mapping on Feedback, so the range is extended to 110 % as recommended in 2.4; (4) yes, keep the limiter on the full mix. Question 5 (listening checks) stays open until the listening test.
+
+**Additional decision (memory, see 2.5):** the default specification for new instances becomes 16 s (DRAM `8 × (768,000 + 288,000)` = 8,448,000 bytes at the 48 kHz sizing, within the 12 MB budget); 32 s stays selectable as the maximum. Implement as its own small commit after step 1 (`main.cpp:93`, the null-specification fallback `s ? s[0] : 32` in `main.cpp:98`, and the matching check in `Tests/test.cpp:323`), not inside the API pin, so the step 1 object diff stays limited to the version constant. [A] Presets store their specification, so existing presets should keep 32 s; confirm on the device.
+
+Original questions:
 
 1. From 0.2 on, the plugin only loads on firmware 1.19.0 or newer. Is that acceptable?
 2. Filter type: keep the old gentle filter as a fourth choice "Soft" (the default, so old presets sound the same) next to LP / BP / HP?
