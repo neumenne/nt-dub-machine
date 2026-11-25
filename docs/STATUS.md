@@ -1,15 +1,15 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 25.11.2026 (b6 mit Hall am Mac fertig und geprüft; wartet auf Manfreds Hörvergleich und Okay)
+Zuletzt geändert: 25.11.2026 (Manfred hat b6 freigegeben; Installation wartet, weil der NT nt_helper nicht antwortet)
 
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b5** („NT DUB MACHINE 0.2 b5“, 18.892 Byte, installiert 25.11.2026, von Manfred am Display abgelesen): ohne Clock weiterlaufen, Display „EXT LOST“. **Hörtest von Manfred bestanden.**
-- **b6 (Schritt 3: Plate Reverb mit Wash) ist am Mac fertig:** gebaut, getestet, unabhängig geprüft, committet (26.676 Byte). Vier neue Regler: SPACE, Reverb decay, Damping, Wash. Alte Presets klingen exakt gleich. Noch nicht auf dem NT.
+- **b6 (Schritt 3: Plate Reverb mit Wash) ist am Mac fertig** (26.676 Byte): gebaut, getestet, unabhängig geprüft. Vier neue Regler: SPACE, Reverb decay, Damping, Wash. Alte Presets klingen exakt gleich. **Manfred hat die Installation freigegeben** (Startwerte: Wash sanft, Echos treten bei SPACE 100 zurück; er entscheidet beides beim Hörtest am NT). **Noch nicht installiert:** Der NT antwortet nt_helper nicht (Zeitüberschreitung beim Lesen der Karte).
 
 ## 2. Wartet auf Manfred
-0. **Hörbeispiele für den Hall anhören** (`Tests/out/step3_*.wav`) und entscheiden: (a) Wash sanft (`step3_05_wash_100_space_000`) oder kräftig (`step3_07_strong_wash_100_space_000`; Vorsicht, `step3_10_drone_test_strong...` ist sehr laut); (b) SPACE 100 mit zurücktretenden Echos (`step3_08_..._direct_dip_060`) oder gleich lauten (`..._direct_dip_000`). Danach: Okay für die Installation von b6 geben.
-1. Für die CPU- und Speichermessung von b5: USB am NT neu einstecken, in nt_helper neu verbinden. Nicht dringend.
+0. **USB-Kabel am NT neu einstecken und in nt_helper neu verbinden** (nt_helper dabei nicht beenden), dann Bescheid geben. Danach wird b6 installiert. Kein Preset laden, solange die Installation läuft.
+1. Nach der Installation: NT aus- und einschalten, „NT DUB MACHINE 0.2 b6“ ablesen, „Dub Machine Test“ laden (soll klingen wie vorher), dann SPACE 60 und Wash 50: CPU ablesen. Hörtest: Wash sanft genug oder kräftiger? Echos bei SPACE 100 zurück oder gleich laut? Die jeweils andere Art braucht eine neue Fassung (b7). Nichts speichern.
 2. Entscheiden: Soll der Kurztest mit 16 und 32 Sekunden Loop-Speicher noch laufen? Dafür müsste am NT kurz ein leeres Preset geladen sein (nichts speichern). Nicht dringend.
 3. Freiwillig: härtesten Fall im eigenen Preset ablesen (Filter type BP, Resonance 100, Saturation 100, Feedback 110; danach zurück auf Soft, 0, 0, 70; nichts speichern).
 
@@ -24,4 +24,4 @@ Zuletzt geändert: 25.11.2026 (b6 mit Hall am Mac fertig und geprüft; wartet au
 - Offen: Kurztest mit 16 und 32 Sekunden; warum der Slot mal 16 %, mal 19 % zeigt.
 
 ## 4. Nächster Schritt laut Bauplan
-- Schritt 3 (Hall) am NT installieren, messen und hören. Danach Schritt 4 im Bauplan (`docs/PLAN_v0.2.md`): **EVOLVE**.
+- b6 (Hall) auf dem NT installieren, sobald er wieder antwortet; dann messen und hören. Danach Schritt 4 im Bauplan (`docs/PLAN_v0.2.md`): **EVOLVE**.
