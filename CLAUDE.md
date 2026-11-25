@@ -11,7 +11,9 @@ Besitzer: Manfred Neumann (NEUMENNE). Er programmiert nicht selbst, testet aber 
 - Beta 0.1.1 (aus ChatGPT übernommen) läuft auf dem NT: Firmware 1.19.0, 13 % CPU, Audio, Delay, Looper, Freeze, Reverse, Speed, Overdub und externe Clock wurden am Gerät getestet (25.11.2026).
 - Noch ungetestet: CHAOS, REPEAT, Density, Complexity, Reset-CV, andere LOOP-Längen.
 - Beta 0.2 in Arbeit laut `docs/PLAN_v0.2.md`. Schritt 1 (API 14, Startwert 16 Sekunden Loop-Speicher) ist auf dem NT installiert und von Manfred bestätigt (25.11.2026).
-- Schritt 2 (Begrenzer, Filterarten, TONE, Saturation, Feedback bis 110 %) ist auf dem Mac fertig und getestet, aber noch nicht auf dem NT. Details und offene Punkte: `docs/CHANGELOG.md` und `docs/design/step1-2.md` („Step 2 as built“).
+- Schritt 2 (Begrenzer, Filterarten, TONE, Saturation, Feedback bis 110 %) läuft seit 25.11.2026 auf dem NT, in der Fassung **ohne** „Halten“ (18.492 Byte). Das alte Preset lädt damit sauber. CPU und Speicher dieser Fassung sind am NT noch nicht abgelesen.
+- „Halten über 100 % Feedback“ (Manfreds Entscheidung nach dem Hören) ist auf dem Mac eingebaut, getestet und geprüft: `Plugin/NT_Dub_Machine.o`, 18.716 Byte, sha256 `fb6b9472…`. **Manfred hat der Installation am 25.11.2026 zugestimmt; sie steht noch aus**, weil die MCP-Verbindung zu nt_helper in der damaligen Sitzung getrennt war. Nach der Installation: „Dub Machine Test“ neu laden (erst dann läuft die neue Fassung), Kurztest, CPU und Speicher ablesen.
+- Details und offene Punkte: `docs/CHANGELOG.md` und `docs/design/step1-2.md` („Step 2 as built“, „Hold above 100 %“).
 - Test-Preset am NT: „Dub Machine Test“ (nie überschreiben). Vor jeder Installation am NT Manfred fragen.
 
 ## Projektaufbau
