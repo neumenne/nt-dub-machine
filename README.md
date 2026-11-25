@@ -1,18 +1,16 @@
-# NT Dub Machine Beta 0.1.1
+# NT Dub Machine Beta 0.2 (in Arbeit)
 
-**Korrigierter API13-Build für die bestätigte Firmware 1.18.0.**
+**Aktueller Stand: API14-Build für Firmware 1.19.0 oder neuer.** Der Klang ist noch der von Beta 0.1.1.
 
-Die alte Beta 0.1 meldete fälschlich API14 und wurde deshalb vom Gerät mit „Incompatible API version“ abgewiesen. Diese Version wurde gegen den vollständigen offiziellen API13-Header neu kompiliert. Versionskennung, Factory-Datenlayout, Zielarchitektur und verwendete Funktionen wurden geprüft. Der Audio-DSP ist unverändert.
+Seit dem 25.11.2026 wird das Plug-in gegen den offiziellen API14-Header gebaut (distingNT_API, Tag `v1.19.0`). Es lädt damit nicht mehr auf Firmware 1.18.0 und älter. Für ältere Firmware bleibt Beta 0.1.1 (API13) im Git-Verlauf erhalten, Commit `a646c29`.
 
 ## Direkt verwenden
 
-`Plugin/NT_Dub_Machine.o` ist die tatsächlich neu kompilierte ARM-Datei. Bei ausgeschaltetem Modul die alte Datei unter `/programs/plug-ins/` auf der MicroSD ersetzen. Keine zweite Kopie der alten Version behalten. Neu starten; in `Misc > Plug-ins > View info…` muss API13 erscheinen. Anschließend unter Add algorithm laden und hinzufügen. Die eigene Displayansicht zeigt 0.1.1.
-
-Die vollständige Analyse, Prüfnachweise und Installationsschritte stehen in `Documentation/API_Korrektur_DE.md`. Sie berichtigt insbesondere die falsche API14-Kompatibilitätsangabe aus den früheren PDFs; diese werden hier nicht als aktuelle Dokumentation erneut beigelegt.
+`Plugin/NT_Dub_Machine.o` ist die gebaute ARM-Datei. Sie ersetzt die alte Datei unter `/programs/plug-ins/` auf der MicroSD; keine zweite Kopie der alten Version behalten. In `Misc > Plug-ins > View info…` muss API14 erscheinen. Die eigene Displayansicht zeigt weiterhin 0.1.1, weil der Displaytext in diesem Schritt nicht geändert wurde.
 
 ## Inhalt
 
-Vollständiger Source, unveränderter offizieller API13-Header, ARM-.o, Build-Anleitung, Makefile, Compiler-Downloadhelfer, ABI-Sicherungen, Objektprüfskript, Hosttests und neue Testprotokolle.
+Vollständiger Source, unveränderter offizieller API14-Header, ARM-.o, Build-Anleitung, Makefile, Compiler-Downloadhelfer, ABI-Sicherungen, Objektprüfskript, Hosttests und Testprotokolle. Pläne stehen in `docs/`.
 
 Build: `sh Build/build_macos_arm64.sh` oder `make -C Build CROSS=/path/arm-none-eabi-`.
 
@@ -20,8 +18,8 @@ Tests: `sh Tests/run.sh`.
 
 Objekt prüfen: `python3 Build/audit_object.py /path/arm-none-eabi-`.
 
-Paket prüfen: `shasum -a 256 -c SHA256SUMS.txt` im entpackten Projektordner.
-
 ## Grenzen
 
-Cross-Build, ABI-Prüfung, Sanitizer-Tests und simulierter 20-Minuten-Audiolauf bestanden. Die neue Datei wurde noch nicht auf dem Gerät ausgeführt; erneuter Lade- und Audiotest steht aus. Loop-Audio bleibt flüchtig im RAM. Keine Veröffentlichung, keine Nachricht an Oz, kein Firmwareupdate.
+Cross-Build, Objektprüfung, Sanitizer-Tests, simulierter 20-Minuten-Audiolauf und unabhängige Code-Prüfung bestanden. Der API14-Build wurde noch nicht auf dem Gerät ausgeführt; Lade- und Audiotest stehen aus. Loop-Audio bleibt flüchtig im RAM. Das Projekt ist privat und wird nicht veröffentlicht.
+
+Die Vorgeschichte der API-Korrektur von Beta 0.1 auf 0.1.1 steht in `Documentation/API_Korrektur_DE.md`.

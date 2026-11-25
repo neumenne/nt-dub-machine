@@ -1,5 +1,7 @@
 # NT Dub Machine Beta 0.1.1 — Korrektur für Firmware 1.18.0
 
+> Hinweis vom 25.11.2026: Dieses Dokument ist ein historischer Bericht zu Beta 0.1.1. Ab Beta 0.2 wird bewusst gegen API 14 gebaut (Firmware 1.19.0 oder neuer), siehe `docs/design/step1-2.md` und `Vendor/SDK_PIN.txt`.
+
 Stand: 12.10.2026. Die installierte Firmware 1.18.0 wurde vom Nutzer bestätigt.
 
 ## Ursache

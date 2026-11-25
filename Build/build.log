@@ -1,5 +1,6 @@
-"/Users/manfredneumann/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-g++" -std=c++11 -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -fno-rtti -fno-exceptions -Os -fPIC -Wall -Wextra -Wno-missing-field-initializers -I../Vendor -c ../Source/Plugin.cpp -o ../Plugin/NT_Dub_Machine.o
-"/Users/manfredneumann/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-readelf" -h -A ../Plugin/NT_Dub_Machine.o
+Build of 2026-11-25, API 14 pin (commit ac4fb85 sources). Flags as in Build/Makefile.
+"~/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-g++" -std=c++11 -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb -fno-rtti -fno-exceptions -Os -fPIC -Wall -Wextra -Wno-missing-field-initializers -I../Vendor -c ../Source/Plugin.cpp -o ../Plugin/NT_Dub_Machine.o
+"~/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-readelf" -h -A ../Plugin/NT_Dub_Machine.o
 ELF Header:
   Magic:   7f 45 4c 46 01 01 01 00 00 00 00 00 00 00 00 00 
   Class:                             ELF32
@@ -12,7 +13,7 @@ ELF Header:
   Version:                           0x1
   Entry point address:               0x0
   Start of program headers:          0 (bytes into file)
-  Start of section headers:          13728 (bytes into file)
+  Start of section headers:          13732 (bytes into file)
   Flags:                             0x5000000, Version5 EABI
   Size of this header:               52 (bytes)
   Size of program headers:           0 (bytes)
@@ -37,7 +38,7 @@ File Attributes
   Tag_ABI_VFP_args: VFP registers
   Tag_ABI_optimization_goals: Aggressive Size
   Tag_CPU_unaligned_access: v6
-"/Users/manfredneumann/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-nm" -u ../Plugin/NT_Dub_Machine.o
+"~/Documents/Codex/2026-10-12/referenced-chatgpt-conversation-this-is-an/work/arm-gnu-toolchain-14.3.rel1-darwin-arm64-arm-none-eabi/bin/arm-none-eabi-nm" -u ../Plugin/NT_Dub_Machine.o
          U NT_drawText
          U NT_globals
          U NT_intToString
