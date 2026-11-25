@@ -22,11 +22,29 @@ inline float onePole(float sr, float hz) {
 inline float tidy(float x) {
     return (isfinite(x) && fabsf(x) >= 1e-15f) ? x : 0.f;
 }
+// clamp() that maps NaN to the lower bound (the plain one passes NaN through).
+inline float clampFinite(float x, float a, float b) {
+    return !(x >= a) ? a : (x > b ? b : x);
+}
+// A non-finite control value falls back to a harmless default instead of poisoning the filter.
+inline float finiteOr(float x, float fallback) {
+    return isfinite(x) ? x : fallback;
+}
+// Smoothed coefficient: heal if non-finite, land on the target once close enough (a one-pole
+// towards 0 would otherwise sit in the denormal range for good).
+inline float settle(float value, float target, float epsilon) {
+    return (isfinite(value) && fabsf(target - value) >= epsilon) ? value : target;
+}
 } // namespace
 
 void DubDelay::configure(float sr, float low, float high, float tone, int filterType,
                          float resonance, float saturation) {
-    saturation = clamp(saturation, 0.f, 1.f);
+    sr = clamp(finiteOr(sr, 48000.f), 8000.f, 192000.f);
+    low = finiteOr(low, 4500.f);
+    high = finiteOr(high, 100.f);
+    tone = finiteOr(tone, 0.f);
+    resonance = finiteOr(resonance, 0.f);
+    saturation = clamp(finiteOr(saturation, 0.f), 0.f, 1.f);
     driveTarget = 1.f + 5.f * saturation * saturation;
     // Effective cutoffs. With tone == 0 these are exactly the 0.1.1 values.
     float lowHz = clamp(low, 200.f, sr * .4f), highHz = clamp(high, 10.f, 2000.f);
@@ -89,18 +107,29 @@ void DubDelay::hygiene() {
     hp = {tidy(hp.l), tidy(hp.r)};
     ic1 = {tidy(ic1.l), tidy(ic1.r)};
     ic2 = {tidy(ic2.l), tidy(ic2.r)};
+    lpA = settle(lpA, lpTarget, 1e-9f);
+    hpA = settle(hpA, hpTarget, 1e-9f);
+    g = settle(g, gTarget, 1e-9f);
+    k = settle(k, kTarget, 1e-9f);
+    norm = settle(norm, normTarget, 1e-9f);
+    drive = settle(drive, driveTarget, 1e-9f);
+    for (int n = 0; n < 4; ++n)
+        w[n] = settle(w[n], n == type ? 1.f : 0.f, 1e-4f);
+    fb = isfinite(fb) ? (fb < 1e-15f ? 0.f : fb) : 0.f;
+    if (!isfinite(delay))
+        delay = 1.f;
 }
 
 Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, float drift,
                          float smooth) {
     lpA += smooth * (lpTarget - lpA);
     hpA += smooth * (hpTarget - hpA);
-    delay += smooth * (clamp(samples, 1.f, capacity - 2.f) - delay);
-    fb += smooth * (clamp(feedback, 0.f, maxFeedback()) - fb);
+    delay += smooth * (clampFinite(samples, 1.f, capacity - 2.f) - delay);
+    fb += smooth * (clampFinite(feedback, 0.f, maxFeedback()) - fb);
     drive += smooth * (driveTarget - drive);
     if (fabsf(driveTarget - drive) < 1e-4f * driveTarget)
         drive = driveTarget; // the one-pole stalls just short; land exactly (1 = 0.1.1 path)
-    float d = clamp(delay * (1.f + drift), 1.f, capacity - 2.f), q = write - d;
+    float d = clampFinite(delay * (1.f + drift), 1.f, capacity - 2.f), q = write - d;
     if (q < 0)
         q += capacity;
     // A tiny negative q rounds up to exactly capacity in float: wrap again, or the read below

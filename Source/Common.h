@@ -35,5 +35,10 @@ struct Smooth {
         value += a * (target - value);
         return value;
     }
+    // Control rate: a value fading towards 0 would otherwise stay in the denormal range.
+    void tidy() {
+        if (!(fabsf(value) >= 1e-15f))
+            value = 0;
+    }
 };
 } // namespace dub

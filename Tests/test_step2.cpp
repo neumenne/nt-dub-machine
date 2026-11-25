@@ -553,8 +553,9 @@ static void sweepTest() {
             for (int i = 0; i < sr * 20; ++i) {
                 if (i % 24 == 0) {
                     if (mode == 0) { // jumps
-                        c.tone = (rnd() & 1) ? 1.f : -1.f;
-                        c.resonance = (rnd() & 1) ? 1.f : 0.f;
+                        // High bits: the lowest bit of this generator just alternates.
+                        c.tone = ((rnd() >> 16) & 1) ? 1.f : -1.f;
+                        c.resonance = ((rnd() >> 16) & 1) ? 1.f : 0.f;
                     } else { // 2 s sweeps
                         double ph = (double)i / (sr * 2);
                         c.tone = (float)std::sin(2 * kPi * ph);
@@ -748,7 +749,7 @@ static void saturationSweepTest() {
             if (i % 24 == 0) {
                 if (run == 2)
                     c.saturation = i < sr * 10
-                                       ? ((rnd() & 1) ? 1.f : 0.f)
+                                       ? (((rnd() >> 16) & 1) ? 1.f : 0.f)
                                        : (float)(.5 + .5 * std::sin(2 * kPi * i / (sr * 2.0)));
                 r.e.prepare();
             }
@@ -787,6 +788,120 @@ static void saturationSweepTest() {
     }
 }
 
+// Tails die while every control jumps each block (time-varying loop, feedback 94 %).
+static void modulatedDecayTest() {
+    DelayRig r(48000);
+    rngState = 101;
+    double late = 0;
+    for (int i = 0; i < 48000 * 31; ++i) {
+        if (i % 24 == 0) {
+            r.d.configure(48000, 200 * powf(80.f, (rnd() >> 8) / 16777216.f),
+                          10 * powf(200.f, (rnd() >> 8) / 16777216.f),
+                          ((rnd() >> 16) & 1) ? 1.f : -1.f, (rnd() >> 16) % 4,
+                          ((rnd() >> 16) & 1) ? 1.f : 0.f, ((rnd() >> 16) & 1) ? 1.f : 0.f);
+            r.d.hygiene();
+            float sum = r.d.weight(0) + r.d.weight(1) + r.d.weight(2) + r.d.weight(3);
+            CHECK(fabsf(sum - 1.f) < 1e-4f); // the output weights stay convex
+        }
+        float y = r.run(i < 48000 ? noise() * 4.f : 0.f, 4800, .94f, 1).l;
+        CHECK(std::isfinite(y) && fabsf(y) <= 10.f);
+        if (i >= 48000 * 30)
+            late += (double)y * y;
+    }
+    CHECK(late < 1e-12);
+    std::puts("PASS tails die while all filter controls jump every block (feedback 94 %)");
+}
+// A bad control value must not poison the delay for good.
+static void badControlRecoveryTest() {
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    for (int which = 0; which < 6; ++which) {
+        DelayRig r(48000);
+        r.d.configure(which == 0 ? nan : 48000.f, which == 1 ? nan : 4500.f,
+                      which == 2 ? nan : 100.f, which == 3 ? nan : 0.f, 1,
+                      which == 4 ? nan : .5f, which == 5 ? nan : 0.f);
+        for (int i = 0; i < 4800; ++i) {
+            if (i % 24 == 0)
+                r.d.hygiene();
+            // Also non-finite per-sample arguments: delay time and feedback.
+            r.d.process({1, 1}, i == 100 ? nan : 100.f, i == 200 ? nan : .5f, 0, 0, r.smooth);
+        }
+        r.d.configure(48000, 4500, 100, 0, 1, .5f, 0);
+        double e = 0;
+        for (int i = 0; i < 48000; ++i) {
+            if (i % 24 == 0)
+                r.d.hygiene();
+            float y = r.run((float)std::sin(2 * kPi * 440 * i / 48000.0)).l;
+            if (i > 24000) {
+                CHECK(std::isfinite(y));
+                e += (double)y * y;
+            }
+        }
+        CHECK(e > 1000); // the echo is back
+    }
+    std::puts("PASS non-finite control values heal within a block");
+}
+// Smoothed weights and gains reach their targets exactly; nothing idles in the denormal range.
+static void weightDenormalTest() {
+    DelayRig r(48000);
+    r.d.configure(48000, 4500, 100, 0, dub::DubDelay::kLowpass, .5f, 0);
+    for (int i = 0; i < 48000 * 5; ++i) {
+        if (i % 24 == 0)
+            r.d.hygiene();
+        r.d.process({.1f, .1f}, 100, 0, 0, 0, r.smooth); // feedback 0 as well
+    }
+    for (int n = 0; n < 4; ++n)
+        CHECK(r.d.weight(n) == (n == dub::DubDelay::kLowpass ? 1.f : 0.f));
+    Rig<dub::Engine> e(48000);
+    e.e.c.mix = e.e.c.dub = e.e.c.drift = e.e.c.width = 0;
+    for (int i = 0; i < 48000 * 5; ++i) {
+        if (i % 24 == 0)
+            e.e.prepare();
+        dub::Stereo y = e.e.process({1, -1});
+        if (i > 48000 * 4)
+            CHECK(y.l == 1.f && y.r == -1.f); // MIX 0 is exactly dry
+    }
+    std::puts("PASS smoothed weights and gains land exactly on their targets");
+}
+// Type switching measured at the real delay tap, with a click detector (second difference).
+static void typeSwitchTapTest() {
+    const int sr = 48000;
+    for (float res : {0.f, .5f, 1.f}) {
+        float steadyStep = 0, steadyBend = 0;
+        for (int pass = 0; pass < 2; ++pass) { // 0: each type alone, 1: switching
+            for (int variant = 0; variant < (pass ? 8 : 4); ++variant) {
+                DelayRig r((float)sr);
+                int type = pass ? 0 : variant;
+                float p1 = 0, p2 = 0, worstStep = 0, worstBend = 0;
+                for (int i = 0; i < sr * 8; ++i) {
+                    if (pass && i >= sr * 3 && (i - variant * 24 * 37) % (sr / 4) == 0)
+                        type = (type + 1 + (i / (sr / 4)) % 3) % 4;
+                    if (i % 24 == 0) {
+                        r.d.configure((float)sr, 4500, 100, 0, type, res, 0);
+                        r.d.hygiene();
+                    }
+                    float x = chordSteady(i, sr);
+                    float y = r.d.process({x, x}, 9000, .7f, 1, 0, r.smooth).l;
+                    if (i > sr * 2) {
+                        worstStep = fmaxf(worstStep, fabsf(y - p1));
+                        worstBend = fmaxf(worstBend, fabsf(y - 2 * p1 + p2));
+                    }
+                    p2 = p1;
+                    p1 = y;
+                }
+                if (!pass) {
+                    steadyStep = fmaxf(steadyStep, worstStep);
+                    steadyBend = fmaxf(steadyBend, worstBend);
+                } else {
+                    // A level transient while the comb re-settles is fine (measured up to 1.7x
+                    // of the quieter type's own step). A click would bend the waveform sharply.
+                    CHECK(worstStep <= 2.f * steadyStep);
+                    CHECK(worstBend <= steadyBend + .01f);
+                }
+            }
+        }
+    }
+    std::puts("PASS T6 at the delay tap: no click on type switches at resonance 0/50/100 %");
+}
 // T4: just below 100 % every type still decays.
 static void decayTest() {
     for (int type = 0; type < 4; ++type)
@@ -956,6 +1071,10 @@ int main(int argc, char **) {
     toneTest();
     saturationTests();
     saturationSweepTest();
+    modulatedDecayTest();
+    badControlRecoveryTest();
+    weightDenormalTest();
+    typeSwitchTapTest();
     decayTest();
     tipOverTest();
     worstCaseTest(20);

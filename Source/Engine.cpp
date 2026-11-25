@@ -78,6 +78,12 @@ void Engine::prepare() {
         lastResonance = c.resonance;
     }
     delay.hygiene();
+    mixS.tidy();
+    driftS.tidy();
+    dubS.tidy();
+    widthS.tidy();
+    speedS.tidy();
+    wetGate.tidy();
     if (!c.external)
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
 }

@@ -60,6 +60,9 @@ class DubDelay {
     bool filterActive() const {
         return svfOn;
     }
+    float weight(int n) const {
+        return w[n & 3];
+    }
     float currentDrive() const {
         return drive;
     }
