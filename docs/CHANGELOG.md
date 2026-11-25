@@ -159,3 +159,7 @@ Nachtrag 25.11.2026, b5 läuft am NT:
 - **Von Manfred bestätigt:** Nach dem Aus- und Einschalten zeigt der NT „NT DUB MACHINE 0.2 b5“.
 - CPU und Speicher von b5 noch nicht gemessen: Der NT antwortet nt_helper seit dem Neustart nicht (CPU „could not retrieve“, Speicher Zeitüberschreitung; die Preset-Anzeige kommt aus dem Zwischenspeicher). Dafür USB neu einstecken und in nt_helper neu verbinden.
 - Offen: Manfreds Hörtest zum Clock-Ausfall; Kurztest mit 16 und 32 Sekunden auf leerem Preset.
+
+Nachtrag 25.11.2026, Hörtest b5 bestanden:
+- **Von Manfred am NT bestätigt:** Ohne Clock läuft das Echo weiter, das Display zeigt „EXT LOST“. Der Wunsch „Clock-Ausfall“ ist damit erledigt.
+- Noch offen (nicht dringend): CPU und Speicher von b5 messen (NT muss dafür in nt_helper neu verbunden sein); Kurztest mit 16 und 32 Sekunden auf leerem Preset; späterer Punkt „ganz kurze Clock-Pause wird als langsames Tempo gelesen“.
