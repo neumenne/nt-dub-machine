@@ -21,6 +21,8 @@ class DubDelay {
     float w[4] = {1, 0, 0, 0};
     int type = kSoft;
     bool svfOn = false;
+    // Write saturator drive D >= 1: y = (5/D) * sat(D * x / 5). D = 1 is the 0.1.1 soft clip.
+    float drive = 1, driveTarget = 1;
 
   public:
     void init(float *memory, uint32_t frames) {
@@ -35,10 +37,11 @@ class DubDelay {
         lp = hp = {};
         ic1 = ic2 = {};
     }
-    // Control rate. low/high in Hz, tone -1..1 (0 = neutral), resonance 0..1.
-    void configure(float sr, float low, float high, float tone, int filterType, float resonance);
+    // Control rate. low/high in Hz, tone -1..1 (0 = neutral), resonance and saturation 0..1.
+    void configure(float sr, float low, float high, float tone, int filterType, float resonance,
+                   float saturation);
     void filters(float sr, float low, float high) {
-        configure(sr, low, high, 0, kSoft, 0);
+        configure(sr, low, high, 0, kSoft, 0, 0);
     }
     // Once per block: flush denormal-range states and heal non-finite ones.
     void hygiene();
@@ -49,6 +52,9 @@ class DubDelay {
     // For tests and diagnostics.
     bool filterActive() const {
         return svfOn;
+    }
+    float currentDrive() const {
+        return drive;
     }
     float stateMagnitude(int n) const {
         const float s[8] = {lp.l, lp.r, hp.l, hp.r, ic1.l, ic1.r, ic2.l, ic2.r};

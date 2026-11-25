@@ -66,8 +66,11 @@ void Engine::prepare() {
     }
     oldRecord = c.record;
     if (lastLow != c.lowpass || lastHigh != c.highpass || lastTone != c.tone ||
-        lastType != c.filterType || lastResonance != c.resonance) {
-        delay.configure(sr, c.lowpass, c.highpass, c.tone, c.filterType, c.resonance);
+        lastType != c.filterType || lastResonance != c.resonance ||
+        lastSaturation != c.saturation) {
+        delay.configure(sr, c.lowpass, c.highpass, c.tone, c.filterType, c.resonance,
+                        c.saturation);
+        lastSaturation = c.saturation;
         lastLow = c.lowpass;
         lastHigh = c.highpass;
         lastTone = c.tone;

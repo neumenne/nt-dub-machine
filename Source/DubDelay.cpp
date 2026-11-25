@@ -25,7 +25,9 @@ inline float tidy(float x) {
 } // namespace
 
 void DubDelay::configure(float sr, float low, float high, float tone, int filterType,
-                         float resonance) {
+                         float resonance, float saturation) {
+    saturation = clamp(saturation, 0.f, 1.f);
+    driveTarget = 1.f + 5.f * saturation * saturation;
     // Effective cutoffs. With tone == 0 these are exactly the 0.1.1 values.
     float lowHz = clamp(low, 200.f, sr * .4f), highHz = clamp(high, 10.f, 2000.f);
     tone = clamp(tone, -1.f, 1.f);
@@ -94,6 +96,7 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     hpA += smooth * (hpTarget - hpA);
     delay += smooth * (clamp(samples, 1.f, capacity - 2.f) - delay);
     fb += smooth * (clamp(feedback, 0.f, .94f) - fb);
+    drive += smooth * (driveTarget - drive);
     float d = clamp(delay * (1.f + drift), 1.f, capacity - 2.f), q = write - d;
     if (q < 0)
         q += capacity;
@@ -146,8 +149,11 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     filtered = mix(filtered, {filtered.r, filtered.l}, ping);
     Stereo rec = in + filtered * fb;
     // tidy(): a dying tail is written as true zero, so the line never holds denormals.
-    data[2 * write] = 5.f * sat(tidy(safe(rec.l)) / 5.f);
-    data[2 * write + 1] = 5.f * sat(tidy(safe(rec.r)) / 5.f);
+    // Saturation: unity gain for small signals, ceiling 5/drive volts, odd-symmetric (no DC).
+    // With drive == 1 this is exactly the 0.1.1 expression 5 * sat(x / 5).
+    float ceilingV = drive > 1.f ? 5.f / drive : 5.f;
+    data[2 * write] = ceilingV * sat(drive * tidy(safe(rec.l)) / 5.f);
+    data[2 * write + 1] = ceilingV * sat(drive * tidy(safe(rec.r)) / 5.f);
     if (filled < capacity)
         ++filled;
     if (++write == capacity)

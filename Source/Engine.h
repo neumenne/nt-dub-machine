@@ -21,7 +21,7 @@ class Engine {
     bool clockHigh = false, resetHigh = false, seenClock = false, oldRecord = false,
          oldClear = false, oldReset = false, oldRun = true, oldExternal = false;
     int oldSeed = 1, oldPpqn = 4;
-    float lastLow = -1, lastHigh = -1, lastTone = 0, lastResonance = 0;
+    float lastLow = -1, lastHigh = -1, lastTone = 0, lastResonance = 0, lastSaturation = 0;
     int lastType = 0;
     Stereo lastSource;
     Smooth mixS, driftS, dubS, widthS, speedS, wetGate;

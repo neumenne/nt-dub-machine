@@ -296,7 +296,7 @@ static void filterResponseTests() {
                             : (type == DubDelay::kHighpass ? high : std::sqrt((double)low * high));
             for (int ri = 0; ri <= 10; ++ri) {
                 DelayRig r(48000);
-                r.d.configure(48000, low, high, 0, type, ri * .1f);
+                r.d.configure(48000, low, high, 0, type, ri * .1f, 0);
                 r.settle();
                 double maxGain = 0, peakHz = 0;
                 for (int k = 0; k <= 24; ++k) {
@@ -342,7 +342,7 @@ static void filterResponseTests() {
 // Soft type through the same measurement must still be the 0.1.1 response (raw first echo).
 static void softTapTest() {
     DelayRig r(48000);
-    r.d.configure(48000, 1000, 500, 0, dub::DubDelay::kSoft, 1);
+    r.d.configure(48000, 1000, 500, 0, dub::DubDelay::kSoft, 1, 0);
     r.settle();
     CHECK(!r.d.filterActive());
     for (double hz : {100.0, 1000.0, 8000.0})
@@ -353,7 +353,7 @@ static void softTapTest() {
 static void noSelfOscillationTest() {
     for (int type = dub::DubDelay::kLowpass; type <= dub::DubDelay::kHighpass; ++type) {
         DelayRig r(48000);
-        r.d.configure(48000, 2000, 300, 0, type, 1);
+        r.d.configure(48000, 2000, 300, 0, type, 1, 0);
         r.settle();
         double early = 0, late = 0;
         for (int i = 0; i < 48000 * 21; ++i) {
@@ -478,7 +478,7 @@ static void toneTest() {
         double last = -1;
         for (int step = -4; step <= 4; ++step) {
             DelayRig r(48000);
-            r.d.configure(48000, 4500, 100, step * .25f, type, 0);
+            r.d.configure(48000, 4500, 100, step * .25f, type, 0, 0);
             r.settle();
             rngState = 3;
             const int delaySamples = 12000;
@@ -535,17 +535,127 @@ static void denormalTest() {
     }
     std::puts("PASS T13 no denormals: states and delay line reach exact zero in silence");
 }
+// T9: saturation. Measured at the raw tap (type Soft, feedback 0): the echo is the written signal.
+static void saturationTests() {
+    const int sr = 48000, n = sr; // one second: every component falls on an exact 1 Hz bin
+    auto render = [&](float sat, double hz, float volts, std::vector<double> &y) {
+        DelayRig r((float)sr);
+        r.d.configure((float)sr, 16000, 10, 0, dub::DubDelay::kSoft, 0, sat);
+        r.settle();
+        y.resize(n);
+        for (int i = 0; i < sr + n; ++i) {
+            float v = r.run(volts * (float)std::sin(2 * kPi * hz * i / sr)).l;
+            if (i >= sr)
+                y[i - sr] = v;
+        }
+    };
+    auto bin = [&](const std::vector<double> &y, int hz) { // amplitude of one 1 Hz bin
+        double s = 0, c = 0;
+        for (int i = 0; i < n; ++i) {
+            s += y[i] * std::sin(2 * kPi * hz * i / (double)n);
+            c += y[i] * std::cos(2 * kPi * hz * i / (double)n);
+        }
+        return 2 * std::sqrt(s * s + c * c) / n;
+    };
+    std::vector<double> y;
+    for (float sat : {0.f, .5f, 1.f}) { // small-signal gain is unity at every setting
+        render(sat, 1000, .01f, y);
+        CHECK(std::fabs(dB(bin(y, 1000) / .01)) <= .1);
+    }
+    { // odd-symmetric: no DC and no even harmonics
+        render(1, 220, 1, y);
+        double mean = 0, fund = bin(y, 220);
+        for (double v : y)
+            mean += v;
+        CHECK(std::fabs(mean / n) <= 1e-3);
+        for (int h : {440, 880, 1320})
+            CHECK(dB(bin(y, h) / fund) <= -80);
+        CHECK(dB(bin(y, 660) / fund) > -40); // it does saturate: third harmonic is there
+    }
+    for (float sat : {0.f, .5f, 1.f}) { // ceiling 5/D for any input
+        DelayRig r((float)sr);
+        r.d.configure((float)sr, 16000, 10, 0, dub::DubDelay::kSoft, 0, sat);
+        r.settle();
+        rngState = 11;
+        float peak = 0, limit = 5.f / (1.f + 5.f * sat * sat);
+        for (int i = 0; i < sr * 2; ++i)
+            peak = fmaxf(peak, fabsf(r.run(noise() * 20.f).l));
+        CHECK(peak <= limit * 1.0001f && peak > limit * .98f);
+    }
+    for (double hz : {997.0, 4999.0})
+        for (float sat : {.5f, 1.f}) { // aliasing: everything that is not an odd harmonic
+            render(sat, hz, 3, y);
+            double total = 0, harmonics = 0, fund = bin(y, (int)hz);
+            for (double v : y)
+                total += v * v;
+            total = total / n * 2; // squared amplitude scale
+            for (int k = 1; k * hz < sr / 2; k += 2) {
+                double a = bin(y, (int)(k * hz));
+                harmonics += a * a;
+            }
+            double rest = total - harmonics, restDb = dB(std::sqrt(rest > 0 ? rest : 0) / fund);
+            // The same, but only folded harmonics that land below 16 kHz (the audible ones).
+            double audible = 0;
+            for (int k = 1; k < 400; k += 2) {
+                double f = k * hz;
+                if (f < sr / 2)
+                    continue;
+                f = std::fmod(f, (double)sr);
+                if (f > sr / 2)
+                    f = sr - f;
+                if (f < 16000) {
+                    double a = bin(y, (int)(f + .5));
+                    audible += a * a;
+                }
+            }
+            double audibleDb = dB(std::sqrt(audible) / fund);
+            std::printf("     aliasing %g Hz 3 V, Saturation %.0f %%: %.1f dBc below 16 kHz, %.1f dBc "
+                        "in total\n",
+                        hz, sat * 100, audibleDb, restDb);
+            CHECK(audibleDb <= (hz < 1000 ? -60 : -20));
+            CHECK(restDb <= (hz < 1000 ? -60 : -10));
+        }
+    std::puts("PASS T9 saturation: unity small-signal gain, no DC or even harmonics, ceiling 5/D");
+}
+// Moving Saturation must not click or raise the level (no make-up gain).
+static void saturationSweepTest() {
+    const int sr = 48000;
+    Rig<dub::Engine> r(sr);
+    auto &c = r.e.c;
+    c.mix = 1;
+    c.dub = 1;
+    c.feedback = .9f;
+    rngState = 23;
+    float peak = 0;
+    for (int i = 0; i < sr * 20; ++i) {
+        if (i % 24 == 0) {
+            c.saturation = i < sr * 10 ? ((rnd() & 1) ? 1.f : 0.f)
+                                       : (float)(.5 + .5 * std::sin(2 * kPi * i / (sr * 2.0)));
+            r.e.prepare();
+        }
+        float x = 2.f * (float)std::sin(2 * kPi * 997 * i / sr);
+        auto y = r.e.process({x, x});
+        CHECK(std::isfinite(y.l) && std::isfinite(y.r));
+        peak = fmaxf(peak, fabsf(y.l));
+    }
+    CHECK(peak <= 5.f);
+    CHECK(r.e.delay.currentDrive() >= 1.f && r.e.delay.currentDrive() <= 6.f);
+    std::puts("PASS T7 Saturation jumps and sweeps: finite, bounded");
+}
+
 // The regression test must be able to fail: any new control away from its default is audible.
 static void regressionSensitivityTest() {
-    for (int which = 0; which < 2; ++which) {
+    for (int which = 0; which < 3; ++which) {
         Rig<ref011::Engine> a(48000);
         Rig<dub::Engine> b(48000);
         a.e.c.dub = b.e.c.dub = .8f;
         a.e.c.feedback = b.e.c.feedback = .7f;
         if (which == 0)
             b.e.c.tone = -.5f;
-        else
+        else if (which == 1)
             b.e.c.filterType = 1;
+        else
+            b.e.c.saturation = .5f;
         float worst = 0;
         double wet = 0;
         for (int i = 0; i < 48000 * 4; ++i) {
@@ -562,7 +672,7 @@ static void regressionSensitivityTest() {
         CHECK(wet > 100);
         CHECK(worst > .01f);
     }
-    std::puts("PASS regression harness is sensitive to TONE and Filter type");
+    std::puts("PASS regression harness is sensitive to TONE, Filter type and Saturation");
 }
 
 int main() {
@@ -577,6 +687,8 @@ int main() {
     typeSwitchTest();
     sweepTest();
     toneTest();
+    saturationTests();
+    saturationSweepTest();
     denormalTest();
     std::printf("ALL PASS step 2: %ld assertions\n", checks);
 }
