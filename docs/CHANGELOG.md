@@ -185,3 +185,11 @@ Nachtrag 25.11.2026, b6 liegt auf dem NT, Kurztest:
 - **Kurztest 8, 16 und 32 Sekunden: alle bestanden** (Test-Slot auf dem leeren Preset, Standardwerte, also Hall aus): jeweils 42 Regler (41 + Bypass), Slot-CPU 16 % (bei 32 Sekunden 16 bis 17 %, Grenze 35 %), Kern 19 %. Test-Slot jedes Mal entfernt, Ausgangszustand bestätigt. Damit ist auch der seit b5 offene Kurztest mit 16 und 32 Sekunden erledigt.
 - 42 Regler zeigen, dass im Test-Slot die neue Fassung gerechnet hat. Trotzdem gilt Manfreds Regel: **b6 zählt erst nach dem Aus- und Einschalten des NT als laufend**, die Werte oben sind bis dahin vorläufig.
 - Offen: NT aus/an, „0.2 b6“ ablesen, „Dub Machine Test“ klingt wie vorher, CPU mit SPACE 60 / Wash 50, Speicher, Manfreds Hörtest (Wash sanft oder kräftig, Echos zurück oder gleich laut).
+
+Nachtrag 25.11.2026, Manfreds Hörtest b6 am NT (nichts gespeichert):
+- **Hall zu hell**, auch bei Damping 100. Wunsch: deutlich dunkler, Höhen eher bis 3 bis 5 kHz statt 9 kHz, Damping 100 wirklich dumpf.
+- **SPACE 60 und Reverb decay 60 zu mächtig.** Gut: SPACE 35, Reverb decay 40, Feedback 55.
+- **Wash sanft ist richtig** (bei 50 schön wolkig) und bleibt. **Bei SPACE 100 verschwimmen die Echos im Hall**, passt für Flächen und bleibt. Damit sind die zwei offenen Geschmacksfragen entschieden.
+- **CPU am NT mit Hall** (SPACE 60 und 35, Wash 50): Slot 22 %, gesamt 24 % (Grenze 35 %). Der Hall kostet also etwa 6 Punkte, wie geschätzt.
+- **Neue Regel von Manfred:** Plugins nur installieren, wenn am NT das leere Preset „Init“ geladen ist; danach kein Aus-/Einschalten, Preset einfach neu laden. Steht in `CLAUDE.md`.
+- Daraus entsteht Fassung b7.
