@@ -20,7 +20,8 @@
       "Bash(git push --force:*)",
       "Bash(rm -rf:*)",
       "mcp__nt_helper__save",
-      "mcp__nt_helper__rename_preset"
+      "mcp__nt_helper__rename_preset",
+      "mcp__nt_helper__edit_preset"
     ]
   },
   "enableAllProjectMcpServers": true
