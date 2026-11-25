@@ -28,6 +28,11 @@ class Engine {
     float recordedBeatSamples = 24000;
     bool eventHeld = false;
     uint32_t loopCapacity = 0;
+    // Clock-loss fallback (external clock only). noClock counts samples since the last clock
+    // edge and is NOT cleared by Reset or Run, so those restart at once during a fallback.
+    // measured: beatSamples holds a tempo measured from the external clock.
+    uint32_t noClock = 0, lostAfter = 96000;
+    bool measured = false;
     void resetClock();
 
   public:
@@ -38,6 +43,9 @@ class Engine {
     TapeCharacter tape;
     Limiter limiter;
     bool clockLocked = false, randomActive = false, limited = false;
+    // True while the source is external and no clock edge arrived for 2 s: the engine then
+    // free-runs at the last measured tempo, or at the BPM parameter if none was ever measured.
+    bool clockLost = false;
     uint32_t ticks = 0;
     void init(float *memory, uint32_t loopFrames, uint32_t delayFrames, float sampleRate);
     void prepare();

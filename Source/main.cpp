@@ -215,7 +215,10 @@ static bool draw(_NT_algorithm *self) {
     NT_drawText(82, 36, text);
     NT_drawText(115, 36, "BPM");
     NT_drawText(160, 36, e.c.freeze ? "FREEZE" : "");
-    NT_drawText(4, 48, e.c.external ? (e.clockLocked ? "EXT LOCK" : "EXT WAIT") : "INTERNAL");
+    NT_drawText(4, 48,
+                e.c.external
+                    ? (e.clockLost ? "EXT LOST" : (e.clockLocked ? "EXT LOCK" : "EXT WAIT"))
+                    : "INTERNAL");
     NT_drawText(105, 48, e.randomActive ? "RANDOM" : "");
     NT_drawText(180, 48, e.c.dub > 0 ? "DELAY" : "");
     NT_drawText(226, 48, e.limiter.working() ? "LIM" : "");

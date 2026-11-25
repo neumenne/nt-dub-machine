@@ -4,5 +4,5 @@
 // (the NT keeps running the old code until it is power-cycled).
 // ASCII only; keep the whole line at 22 characters or fewer.
 // History: b1 step 1 (API 14, 16 s), b2 step 2, b3 hold above 100 % (all three showed
-// "0.2 dev"), b4 first build with this label.
-#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b4"
+// "0.2 dev"), b4 first build with this label, b5 clock-loss fallback ("EXT LOST").
+#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b5"

@@ -129,3 +129,19 @@ Nachtrag 25.11.2026, b4 läuft am NT, Kurztest und härtester Fall gemessen:
 - Danach: Test-Slot entfernt, Preset „Dub Machine Test“ hat wieder einen Slot, alle 38 Werte verglichen und unverändert, nichts gespeichert.
 - Nicht gemessen: Kurztest mit 16 und 32 Sekunden (passt neben dem geladenen Preset nicht in den Speicher; ginge nur auf einem leeren Preset).
 - **Hinweis von Manfred:** Nach dem Aus- und Einschalten des NT muss oft das USB-Kabel neu eingesteckt werden, sonst antwortet der NT nt_helper nicht.
+
+Nachtrag 25.11.2026, Fassung b5: ohne Clock weiterlaufen ("EXT LOST"):
+- **Manfreds Wunsch ist gebaut (Plan von ihm freigegeben), aber noch nicht auf dem NT.** Datei: `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b5/NT_Dub_Machine.o`, 18.892 Byte (b4: 18.716), sha256 `f248f490…`. Erste Displayzeile: „NT DUB MACHINE 0.2 b5“.
+- **Ursache des alten Verhaltens:** Ohne Clock hielt die Dub Machine ihr Laufwerk an und drehte dabei den Weg vom Eingang zum Echo zu. Deshalb kam bei „EXT WAIT“ gar kein Echo.
+- **Neu, Clock bleibt weg (Pam's gestoppt):** Die Dub Machine läuft ohne Lücke im zuletzt gemessenen Tempo weiter. 2 Sekunden nach dem letzten Impuls wechselt das Display von „EXT LOCK“ auf „EXT LOST“. Pam's stoppen hält die Dub Machine also nicht mehr an; dafür gibt es „Run“.
+- **Neu, nie eine Clock da gewesen:** 2 Sekunden „EXT WAIT“ und still wie bisher, danach blendet sie weich ein und läuft mit dem BPM-Regler („EXT LOST“). Der BPM-Regler wirkt dann direkt.
+- **Clock kommt zurück:** Der erste Impuls ist die neue Eins, ab dem zweiten steht „EXT LOCK“. Der Loop wird nicht angefasst, die Echozeit gleitet wie beim Drehen am BPM-Regler. Kein Knacken.
+- **Reset (Regler und CV) und Run bei „EXT LOST“:** sofortiger Neustart im gleichen Tempo, ohne neue Wartezeit.
+- Kein neuer Regler, alte Presets laden unverändert. Mit Clock und im internen Betrieb klingt alles wie vorher (Vergleich mit 0.1.1 weiter exakt 0 V Unterschied). Am Echo-Filter und Begrenzer wurde nichts geändert.
+- **Tests am Mac grün** (`sh Tests/run.sh`), neu: Clock-Verlust bei 32 bis 96 kHz und 1/4/24 Impulsen pro Schlag, kein Loch (in 20-ms-Fenstern gemessen), kein Knack bei Rückkehr, einzelner Störimpuls, Reset/Run, langsamste Clock (40 BPM) löst keinen Fehlalarm aus. Objektprüfung bestanden.
+- **Unabhängige Prüfung: kein schwerer Fehler.** Der Prüfer hat alt gegen neu mit Clock verglichen (bytegleich) und viele Sonderfälle durchgespielt. Bekannte Eigenheiten, bewusst so gelassen:
+  - Reset oder Run aus/an in den 2 Sekunden **zwischen** letztem Impuls und „EXT LOST“: Die Dub Machine wird still und startet erst, wenn „EXT LOST“ erscheint (höchstens 2 Sekunden). Grund: Mit Clock wartet ein Reset schon immer auf den nächsten Impuls; das zu ändern würde den Betrieb mit Clock verändern.
+  - Nach der Rückkehr der Clock steht bis zum zweiten Impuls kurz „EXT WAIT“, obwohl der Ton weiterläuft.
+  - In den ersten 2 Sekunden „EXT WAIT“ zeigt die BPM-Zahl noch das alte Tempo, erst bei „EXT LOST“ den BPM-Regler.
+  - Schon vorher so (nicht neu): Wird Pam's nur ganz kurz angehalten (bei 1 Impuls pro Schlag 0,25 bis 1,5 Sekunden Pause), hält die Dub Machine die Pause für ein neues, langsames Tempo, und die Echozeit jault einen Schlag lang. Eigener Punkt für später.
+- Offen: Installation auf dem NT (nur mit Manfreds Okay), danach NT aus/an, „0.2 b5“ ablesen, Pam's stoppen und starten.

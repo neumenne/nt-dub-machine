@@ -12,6 +12,7 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate) {
     sr = rate;
     loopCapacity = lf;
     smooth = 1.f - expf(-1.f / (sr * .02f));
+    lostAfter = (uint32_t)(sr * 2.f);
     loop.init(m, lf, sr);
     delay.init(m + lf * 2, df);
     limiter.init(sr);
@@ -35,11 +36,16 @@ void Engine::resetClock() {
     loop.event(0, 1, false);
 }
 void Engine::prepare() {
-    if (!c.external)
+    if (!c.external || (clockLost && !measured))
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
     if (c.seed != oldSeed) {
         rhythm.reset(c.seed);
         oldSeed = c.seed;
+    }
+    if (c.external != oldExternal) {
+        // A new source starts from scratch: wait 2 s for a clock before falling back.
+        noClock = 0;
+        measured = clockLost = false;
     }
     if (c.external != oldExternal || c.ppqn != oldPpqn) {
         resetClock();
@@ -84,7 +90,7 @@ void Engine::prepare() {
     widthS.tidy();
     speedS.tidy();
     wetGate.tidy();
-    if (!c.external)
+    if (!c.external || (clockLost && !measured))
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
 }
 Stereo Engine::process(Stereo in, float clk, float rst) {
@@ -108,12 +114,32 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
         ++pulseAge;
     if (sinceTick < 0x7fffffff)
         ++sinceTick;
+    if (c.external) {
+        if (edge)
+            noClock = 0;
+        else if (noClock < 0x7fffffff)
+            ++noClock;
+    }
+    bool lost = c.external && noClock >= lostAfter;
+    if (lost && !clockLost) {
+        // Clock lost. After a lock the grid simply keeps running. If no pulse was ever seen
+        // the engine was waiting: start the grid now (age == 1 gives the first tick below).
+        clockLocked = false;
+        if (!seenClock) {
+            phase = 0;
+            age = 1;
+        }
+    } else if (!lost && clockLost) {
+        // Clock is back: this edge counts as a first pulse (new downbeat, no tempo from the gap).
+        seenClock = false;
+    }
+    clockLost = lost;
     if (c.external && edge && c.run) {
         if (seenClock) {
-            float measured = (float)pulseAge * c.ppqn;
-            if (measured >= sr * .25f && measured <= sr * 1.5f) {
-                beatSamples = measured;
-                clockLocked = true;
+            float period = (float)pulseAge * c.ppqn;
+            if (period >= sr * .25f && period <= sr * 1.5f) {
+                beatSamples = period;
+                clockLocked = measured = true;
             }
         } else {
             seenClock = true;
@@ -126,12 +152,13 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
                 tick = true;
         }
     }
-    bool running =
-        c.run && (!c.external || (seenClock && pulseAge < (uint32_t)(beatSamples * 2.f)));
+    // External: run from the first pulse on and keep running when pulses stop (the grid
+    // free-runs at beatSamples); with no pulse at all, wait until the fallback sets in.
+    bool running = c.run && (!c.external || seenClock || clockLost);
     if (c.external && !running)
         clockLocked = false;
     if (running) {
-        if (!c.external && age == 1)
+        if ((!c.external || clockLost) && age == 1)
             tick = true;
         phase += 1.f / beatSamples;
         if (phase >= .25f) {

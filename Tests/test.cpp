@@ -156,9 +156,15 @@ void clockTests() {
         CHECK(fabsf(e.tempo() - 120) < .02f);
         CHECK(e.ticks >= 15 && e.ticks <= 17);
     }
-    for (int i = 0; i < 72000; ++i)
+    // Clock stops: still locked and running shortly before 2 s, lost (and still running) after.
+    t = e.ticks;
+    for (int i = 0; i < 91200; ++i)
         e.process({});
-    CHECK(!e.clockLocked);
+    CHECK(e.clockLocked && !e.clockLost);
+    for (int i = 0; i < 9600; ++i)
+        e.process({});
+    CHECK(!e.clockLocked && e.clockLost);
+    CHECK(e.ticks >= t + 16 && e.ticks <= t + 17);
     e.c.external = false;
     e.c.run = false;
     e.prepare();
@@ -173,6 +179,221 @@ void clockTests() {
     f.guards();
     std::puts(
         "PASS clock: internal grid, external 1/4/24 PPQN, timeout, source switch, stop/start");
+}
+// Clock-loss fallback. Wet only, no random events, no drift, so the output is deterministic.
+struct ClockRig {
+    Fixture f;
+    Engine &e;
+    int sr;
+    long n = 0;
+    float prev = 0, prevR = 0, maxStep = 0;
+    double energy = 0;
+    explicit ClockRig(int rate) : f(rate), e(f.e), sr(rate) {
+        e.c.repeat = e.c.drift = e.c.chaos = 0;
+        e.c.mix = 1;
+        e.c.dub = .5f;
+        e.c.feedback = .5f;
+        e.c.bpm = 120;
+        e.c.external = true;
+    }
+    void mark() {
+        maxStep = 0;
+        energy = 0;
+    }
+    // period: clock pulse spacing in samples, 0 = no clock. reset: 5 V pulse at the start.
+    void run(double seconds, int period = 0, int offset = 0, bool reset = false) {
+        int count = (int)(seconds * sr);
+        for (int i = 0; i < count; ++i, ++n) {
+            // As on the device: a control change is always seen by prepare() first.
+            if (i == 0 || n % 24 == 0)
+                e.prepare();
+            float x = sinf(6.2831853f * 110.f * (float)(n % sr) / sr);
+            float clk = period && ((i + offset) % period) < 20 ? 5.f : 0.f;
+            Stereo y = e.process({x, x}, clk, reset && i < 20 ? 5.f : 0.f);
+            CHECK(std::isfinite(y.l) && std::isfinite(y.r));
+            CHECK(fabsf(y.l) <= 5.f && fabsf(y.r) <= 5.f);
+            float d = fmaxf(fabsf(y.l - prev), fabsf(y.r - prevR));
+            if (d > maxStep)
+                maxStep = d;
+            prev = y.l;
+            prevR = y.r;
+            energy += (double)y.l * y.l;
+        }
+    }
+    double rms(double seconds) const {
+        return sqrt(energy / (seconds * sr));
+    }
+};
+void clockLossTests() {
+    { // No clock ever: silent wait for 2 s, then run at the BPM parameter.
+        ClockRig r(48000);
+        r.e.c.bpm = 90;
+        r.run(.5);
+        r.mark();
+        r.run(1.4);
+        CHECK(r.e.ticks == 0 && !r.e.clockLost && !r.e.clockLocked);
+        CHECK(r.rms(1.4) < 1e-4);
+        r.run(.2);
+        CHECK(r.e.clockLost && !r.e.clockLocked);
+        CHECK(r.e.ticks >= 1);
+        float fadeIn = r.maxStep;
+        r.run(2);
+        r.mark();
+        auto t = r.e.ticks;
+        r.run(2);
+        CHECK(r.rms(2) > .2);
+        CHECK(fadeIn <= r.maxStep * 1.05f + 1e-4f);
+        CHECK(fabsf(r.e.tempo() - 90) < .01f);
+        CHECK(r.e.ticks >= t + 11 && r.e.ticks <= t + 13);
+        r.e.c.bpm = 120; // nothing was ever measured, so the BPM parameter is live
+        r.run(.1);
+        CHECK(fabsf(r.e.tempo() - 120) < .01f && r.e.clockLost);
+        // A clock arrives for the first time: lock to it.
+        r.run(3, 48000 * 60 / 100 / 4);
+        CHECK(r.e.clockLocked && !r.e.clockLost && fabsf(r.e.tempo() - 100) < .05f);
+        r.f.guards();
+    }
+    for (int sr : {32000, 44100, 48000, 88200, 96000})
+        for (int pp : {1, 4, 24}) {
+            ClockRig r(sr);
+            r.e.c.ppqn = pp;
+            int p100 = sr * 60 / 100 / pp, p125 = sr * 60 / 125 / pp;
+            r.run(6, p100);
+            CHECK(r.e.clockLocked && !r.e.clockLost && fabsf(r.e.tempo() - 100) < .5f);
+            float bpm = r.e.tempo();
+            r.mark();
+            r.run(3, p100);
+            float steadyStep = r.maxStep * 1.05f + 1e-4f;
+            double steadyRms = r.rms(3);
+            CHECK(steadyRms > .2);
+            // Clock stops. No hole, no click, same tempo; "lost" after 2 s and not before.
+            r.mark();
+            r.run(1.95 - (double)p100 / sr); // the last pulse was up to one period ago
+            CHECK(r.e.clockLocked && !r.e.clockLost);
+            r.run(.1 + (double)p100 / sr);
+            CHECK(!r.e.clockLocked && r.e.clockLost);
+            auto t = r.e.ticks;
+            for (int k = 0; k < 150; ++k) { // 20 ms windows: even a short dip would show
+                double before = r.energy;
+                r.run(.02);
+                CHECK(sqrt((r.energy - before) / (.02 * sr)) > .7 * steadyRms);
+            }
+            CHECK(r.e.ticks >= t + 19 && r.e.ticks <= t + 21); // 5 beats, 4 grid ticks each
+            CHECK(r.maxStep <= steadyStep);
+            CHECK(r.e.tempo() == bpm);
+            r.e.c.bpm = 140; // a measured tempo wins over the BPM parameter
+            r.run(.1);
+            CHECK(r.e.tempo() == bpm);
+            // Reset CV, Reset parameter and Run during the fallback: restart at once.
+            r.mark();
+            r.run(.05, 0, 0, true);
+            CHECK(r.e.ticks == 1 && r.e.clockLost);
+            r.run(.5);
+            CHECK(r.e.ticks >= 3 && r.e.ticks <= 5);
+            r.e.c.reset = true;
+            r.run(.05);
+            r.e.c.reset = false;
+            CHECK(r.e.ticks == 1 && r.e.clockLost);
+            r.run(.5);
+            CHECK(r.rms(1.1) > .5 * steadyRms);
+            CHECK(r.maxStep <= steadyStep);
+            r.e.c.run = false;
+            r.run(1);
+            t = r.e.ticks;
+            r.run(1);
+            CHECK(r.e.ticks == t && r.e.clockLost);
+            r.e.c.run = true;
+            r.run(.05);
+            CHECK(r.e.ticks == 1 && r.e.clockLost && r.e.tempo() == bpm);
+            r.run(2);
+            // One stray pulse: no click, tempo kept, "lost" again 2 s later.
+            r.mark();
+            r.run(.05, 1 << 30);
+            CHECK(!r.e.clockLost);
+            r.run(2.1);
+            CHECK(r.e.clockLost && r.e.tempo() == bpm);
+            CHECK(r.maxStep <= steadyStep);
+            CHECK(r.rms(2.15) > .7 * steadyRms);
+            // Clock returns while Run is off: nothing runs; Run on then waits for the clock.
+            r.e.c.run = false;
+            r.run(1, p100);
+            CHECK(!r.e.clockLost);
+            r.e.c.run = true;
+            r.run(3, p100);
+            CHECK(r.e.clockLocked && fabsf(r.e.tempo() - bpm) < .01f);
+            r.run(3);
+            CHECK(r.e.clockLost);
+            // Clock returns at the same tempo but another phase: no click, lock on pulse two.
+            r.mark();
+            r.run((double)(p100 - p100 / 3 + 30) / sr, p100, p100 / 3);
+            CHECK(!r.e.clockLost && !r.e.clockLocked);
+            r.run(3, p100, 30);
+            CHECK(r.e.clockLocked && !r.e.clockLost && fabsf(r.e.tempo() - bpm) < .01f);
+            CHECK(r.maxStep <= steadyStep);
+            CHECK(r.rms(3 + (double)(p100 - p100 / 3 + 30) / sr) > .5 * steadyRms);
+            // Lost again, then back at another tempo: the delay time glides as it does for a
+            // BPM change in internal mode (measured below), nothing harder than that.
+            r.run(3);
+            CHECK(r.e.clockLost);
+            r.mark();
+            r.run(4, p125);
+            CHECK(r.e.clockLocked && !r.e.clockLost && fabsf(r.e.tempo() - 125) < .7f);
+            float relock = r.maxStep;
+            ClockRig q(sr);
+            q.e.c.external = false;
+            q.e.c.bpm = 100;
+            q.run(6);
+            q.mark();
+            q.e.c.bpm = 125;
+            q.run(4);
+            CHECK(relock <= q.maxStep * 1.5f + 1e-3f);
+            r.f.guards();
+        }
+    { // Slowest accepted clock, 40 BPM at 1 PPQN (1.5 s between pulses): never "lost".
+        ClockRig r(48000);
+        r.e.c.ppqn = 1;
+        for (int k = 0; k < 200; ++k) {
+            r.run(.1, 72000, (int)((long)k * 4800 % 72000));
+            CHECK(!r.e.clockLost);
+        }
+        CHECK(r.e.clockLocked && fabsf(r.e.tempo() - 40) < .01f);
+    }
+    { // With a recorded loop: loss and return leave the loop position alone (no click).
+        ClockRig r(48000);
+        int p = 48000 * 60 / 100 / 4;
+        r.e.c.loop = 3; // 2 beats = 1.2 s
+        r.run(4, p);
+        r.e.c.record = true;
+        r.run(.1, p, (int)(4 * 48000 % p));
+        r.e.c.record = false;
+        r.run(3.9, p, (int)((long)(4.1 * 48000) % p));
+        CHECK(r.e.loop.size() == 57600 && !r.e.loop.isRecording());
+        r.mark();
+        r.run(6, p);
+        float steadyStep = r.maxStep * 1.05f + 1e-4f;
+        double steadyRms = r.rms(6);
+        CHECK(steadyRms > .2);
+        r.mark();
+        r.run(5);
+        CHECK(r.e.clockLost);
+        r.run(4, p, p / 2);
+        CHECK(r.e.clockLocked && !r.e.clockLost);
+        CHECK(r.maxStep <= steadyStep);
+        CHECK(r.rms(9) > .7 * steadyRms);
+        r.mark();
+        r.run(3);
+        r.run(.05, 0, 0, true); // reset in the fallback restarts the loop with its cross-fade
+        r.run(2);
+        CHECK(r.e.clockLost);
+        // The reset jumps to the loop start through the looper's 3 ms cross-fade, exactly as
+        // with a clock present. Fading between two phases of the tone is steeper than the tone
+        // itself; an unfaded jump would be 20 to 100 times the steady step.
+        std::printf("     reset in fallback with loop: max step %.4f V, steady %.4f V\n", r.maxStep,
+                    steadyStep);
+        CHECK(r.maxStep <= steadyStep * 3);
+        r.f.guards();
+    }
+    std::puts("PASS clock loss: 2 s wait, fallback tempo, no gap, reset/run, click-free re-lock");
 }
 void engineTests() {
     for (int sr : {32000, 44100, 48000, 88200, 96000}) {
@@ -494,6 +715,7 @@ int main(int argc, char **) {
     delayTests();
     rhythmTests();
     clockTests();
+    clockLossTests();
     engineTests();
     quantizedTests();
     longSlowTest();
