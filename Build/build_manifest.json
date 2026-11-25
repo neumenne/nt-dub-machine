@@ -25,9 +25,9 @@
   "wrong_header_negative_test": "passed: API13 and API16 headers rejected (Build/api_pin_negative_test.txt)",
   "dsp_sources_unchanged": false,
   "regression_vs_0_1_1": "exactly 0 V difference at 44.1/48/96 kHz with the new parameters at default and input up to 5 V",
-  "cpu_estimate_percent": "not measured; estimated 14.5-16 at defaults, 16-19 worst case (0.1.1 measured 13)",
-  "new_build_hardware_tested": false,
-  "hardware_smoke_test": "This build (with hold) has not been installed. On the device since 2026-11-25: the step 2 build without hold (sha256 2c06eff0..., 18492 bytes); the owner's preset 'Dub Machine Test' (saved with 33 own parameters) loads with it, all old values intact, TONE 0, Filter type Soft, Resonance 0, Saturation 0, Feedback range up to 110. CPU and memory of that build not yet read.",
+  "cpu_estimate_percent": "measured on device 2026-11-25: slot 18 at the owner's preset (defaults for the new parameters), cores 18/21; worst case not yet read (0.1.1 measured 13)",
+  "new_build_hardware_tested": true,
+  "hardware_smoke_test": "Installed 2026-11-25 (18716 bytes on SD, verified by nt_helper, GUID NDb1 found); the owner then reloaded his preset 'Dub Machine Test': 38 parameters (37 + host Bypass), all values unchanged, specification [16]. Slot CPU 18 %, cores 18/21 %, DRAM 8448016, SRAM 3920, DTC 80, ITC 0 (identical to the step 2 build without hold measured just before). smoke_test_plugin next to the loaded preset: specification [8] passed (38 parameters, slot CPU 15/15/15, core peak 38, test slot removed); default [16] and [32] not executed - add_failed, the device did not create the second slot (probably DRAM: 8329200 free vs 8448016 needed; unconfirmed); repeat on an empty preset. Not verifiable by tools: that slot 0 runs the new code (same parameter count and readings as the old build). Owner's listening test and worst-case CPU still open. Nothing saved on the device.",
   "published": false,
   "sent": false
 }
