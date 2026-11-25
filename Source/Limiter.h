@@ -21,6 +21,10 @@ class Limiter {
     bool active() const {
         return gain < 1.f;
     }
+    // For the display: only reductions worth showing (a rounding-sized one is not).
+    bool working() const {
+        return gain < .99f;
+    }
     float currentGain() const {
         return gain;
     }
@@ -40,7 +44,9 @@ class Limiter {
             if (gain > 1.f)
                 gain = 1.f;
         }
-        if (!(gain < 1.f))
+        // Untouched only if nothing is over: in the sample where the release snaps back to unity
+        // the input may already be above the ceiling again, so that case goes through the clamp.
+        if (!(gain < 1.f) && !(peak > ceiling))
             return x;
         return {clamp(x.l * gain, -ceiling, ceiling), clamp(x.r * gain, -ceiling, ceiling)};
     }

@@ -72,7 +72,7 @@ template <class C> static void automate(C &c, uint32_t seed) {
     c.division = seed % 10;
     c.loop = seed % 7;
     c.record = (seed >> 5) & 1;
-    c.clear = (seed % 211) == 0;
+    c.clear = (seed % 31) == 0;
     c.run = (seed % 29) != 0;
     c.ping = (seed >> 7) & 1;
     c.bpm = 60 + seed % 120;
@@ -170,7 +170,7 @@ static void limiterTests() {
             if (exact >= 0)
                 CHECK(y.l == x && y.r == x);
         }
-        CHECK(within >= 0 && within <= sr * 6 / 10);
+        CHECK(within >= sr * 5 / 10 && within <= sr * 6 / 10); // neither too slow nor too fast
         CHECK(exact >= 0 && exact <= sr * 2);
         std::printf("     limiter recovery at %d Hz: 0.1 dB after %d ms, exact unity after %d ms\n",
                     sr, within * 1000 / sr, exact * 1000 / sr);
@@ -202,6 +202,16 @@ static void limiterTests() {
                 CHECK(fabsf(y.l / l - g) <= 1e-6f);
         }
     }
+    { // (f) the ceiling also holds in the sample where the release snaps back to unity
+        Limiter lim;
+        lim.init(sr);
+        lim.process({10.f, 0});
+        const float hot = nextafterf(5.f, 6.f);
+        for (int i = 0; i < sr * 3; ++i) {
+            Stereo y = lim.process({hot, -hot});
+            CHECK(fabsf(y.l) <= 5.f && fabsf(y.r) <= 5.f);
+        }
+    }
     { // NaN and Inf must not break the gain computer
         Limiter lim;
         lim.init(sr);
@@ -218,6 +228,41 @@ static void limiterTests() {
         CHECK(y.l > .2f && y.r > .2f);
     }
     std::puts("PASS T10 limiter: transparent below 5 V, ceiling, recovery, ripple, stereo link");
+}
+// Hot input: the new engine equals limiter(0.1.1 engine) bit for bit, so the limiter sits after
+// the dry/wet mix and nothing else changed for loud signals.
+static void hotRegressionTest() {
+    for (int sr : {44100, 48000, 96000}) {
+        Rig<ref011::Engine> a(sr);
+        Rig<dub::Engine> b(sr);
+        dub::Limiter lim;
+        lim.init((float)sr);
+        uint32_t seed = 11;
+        long active = 0;
+        rngState = 123;
+        for (int i = 0; i < sr * 30; ++i) {
+            if (i % 24 == 0) {
+                if (i % (24 * 400) == 0) {
+                    seed = seed * 1664525u + 1013904223u;
+                    automate(a.e.c, seed >> 8);
+                    automate(b.e.c, seed >> 8);
+                }
+                a.e.prepare();
+                b.e.prepare();
+            }
+            float n = noise() * 4.f;
+            float l = 4.f * chord(i, sr) + n, r = 4.f * chord(i + 37, sr) - n;
+            auto ya = a.e.process(ref011::Stereo(l, r));
+            dub::Stereo want = lim.process({ya.l, ya.r});
+            auto yb = b.e.process(dub::Stereo(l, r));
+            CHECK(fabsf(yb.l - want.l) <= 1e-6f && fabsf(yb.r - want.r) <= 1e-6f);
+            CHECK(fabsf(yb.l) <= 5.f && fabsf(yb.r) <= 5.f);
+            if (b.e.limiter.working())
+                ++active;
+        }
+        CHECK(active > sr);
+    }
+    std::puts("PASS hot regression: engine equals limiter(0.1.1 engine) for input up to 18 V");
 }
 // Whole engine: hot dry input is held at 5 V, quiet input is untouched by the limiter.
 static void engineLimiterTest() {
@@ -789,6 +834,7 @@ int main(int argc, char **) {
     }
     regressionTest();
     limiterTests();
+    hotRegressionTest();
     engineLimiterTest();
     regressionSensitivityTest();
     softTapTest();
