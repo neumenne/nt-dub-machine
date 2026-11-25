@@ -14,6 +14,7 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate) {
     smooth = 1.f - expf(-1.f / (sr * .02f));
     loop.init(m, lf, sr);
     delay.init(m + lf * 2, df);
+    limiter.init(sr);
     beatSamples = sr * .5f;
     rhythm.reset(c.seed);
     mixS.value = c.mix;
@@ -156,6 +157,7 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
     float width = widthS.tick(c.width, smooth), mid = (wet.l + wet.r) * .5f,
           side = (wet.l - wet.r) * .5f * width;
     wet = {5.f * sat((mid + side) / 5.f), 5.f * sat((mid - side) / 5.f)};
-    return mix(in, wet, mixS.tick(c.mix, smooth));
+    // Last stage: hold the mix at +-5 V. Transparent while the peak stays below the ceiling.
+    return limiter.process(mix(in, wet, mixS.tick(c.mix, smooth)));
 }
 } // namespace dub

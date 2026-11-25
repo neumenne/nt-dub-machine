@@ -1,5 +1,6 @@
 #pragma once
 #include "DubDelay.h"
+#include "Limiter.h"
 #include "RhythmEngine.h"
 #include "TapeCharacter.h"
 #include "TapeLooper.h"
@@ -31,6 +32,7 @@ class Engine {
     DubDelay delay;
     RhythmEngine rhythm;
     TapeCharacter tape;
+    Limiter limiter;
     bool clockLocked = false, randomActive = false, limited = false;
     uint32_t ticks = 0;
     void init(float *memory, uint32_t loopFrames, uint32_t delayFrames, float sampleRate);

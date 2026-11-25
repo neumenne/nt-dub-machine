@@ -196,6 +196,7 @@ static bool draw(_NT_algorithm *self) {
     NT_drawText(4, 48, e.c.external ? (e.clockLocked ? "EXT LOCK" : "EXT WAIT") : "INTERNAL");
     NT_drawText(105, 48, e.randomActive ? "RANDOM" : "");
     NT_drawText(180, 48, e.c.dub > 0 ? "DELAY" : "");
+    NT_drawText(226, 48, e.limiter.active() ? "LIM" : "");
     NT_drawText(4, 60, e.limited ? "LOOP LENGTH LIMITED" : (e.c.run ? "RUN" : "STOP / TAILS"));
     return false;
 }

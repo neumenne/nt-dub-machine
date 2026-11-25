@@ -1,0 +1,45 @@
+#pragma once
+#include "DubDelay.h"
+#include "RhythmEngine.h"
+#include "TapeCharacter.h"
+#include "TapeLooper.h"
+namespace ref011 {
+struct Controls {
+    int loop = 4, division = 4, density = 1, complexity = 2, seed = 1, ppqn = 4;
+    float repeat = .2f, drift = .15f, dub = .3f, chaos = .1f, mix = .5f, bpm = 120, feedback = .55f,
+          lowpass = 4500, highpass = 100, speed = 1, width = 1;
+    bool freeze = false, reverse = false, overdub = false, record = false, clear = false,
+         run = true, reset = false, external = false, ping = true;
+};
+class Engine {
+    float sr = 48000, smooth = .001f, phase = 0, beatSamples = 24000;
+    uint32_t age = 0, pulseAge = 0, pulses = 0, sinceTick = 0;
+    bool clockHigh = false, resetHigh = false, seenClock = false, oldRecord = false,
+         oldClear = false, oldReset = false, oldRun = true, oldExternal = false;
+    int oldSeed = 1, oldPpqn = 4;
+    float lastLow = -1, lastHigh = -1;
+    Stereo lastSource;
+    Smooth mixS, driftS, dubS, widthS, speedS, wetGate;
+    float recordedBeatSamples = 24000;
+    bool eventHeld = false;
+    uint32_t loopCapacity = 0;
+    void resetClock();
+
+  public:
+    Controls c;
+    TapeLooper loop;
+    DubDelay delay;
+    RhythmEngine rhythm;
+    TapeCharacter tape;
+    bool clockLocked = false, randomActive = false, limited = false;
+    uint32_t ticks = 0;
+    void init(float *memory, uint32_t loopFrames, uint32_t delayFrames, float sampleRate);
+    void prepare();
+    Stereo process(Stereo in, float clock = 0, float reset = 0);
+    float tempo() const {
+        return 60.f * sr / beatSamples;
+    }
+    static float loopBeats(int n);
+    static float delayBeats(int n);
+};
+} // namespace ref011
