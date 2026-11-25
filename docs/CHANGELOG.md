@@ -216,3 +216,4 @@ Nachtrag 25.11.2026, b7 läuft auf dem NT (neue Arbeitsweise zum ersten Mal):
 - **CPU am NT mit „Dub Machine Test“:** Hall aus: Slot 16 %, gesamt 18 %. Mit Hall (SPACE 35, Feedback 55): Slot 22 %, Kerne 23 % / 25 %, gesamt 24 % (Grenze 35 %). Gleich wie b6; der dunklere Filter kostet am Gerät nichts Messbares.
 - Für den Hörtest stehen am NT jetzt (nicht gespeichert): SPACE 35, Reverb decay 40, Damping 30, Feedback 55 (im Preset 70).
 - **Hörtest b7 (Manfred, geführt in Claude Code):** Damping 30 noch zu hell, Damping 60 passt (Höhen bis etwa 1,4 kHz), bei SPACE 35, Reverb decay 40, Feedback 55.
+- Hörtest b7, weiter: Damping 100 passt als dunkelstes Ende (Höhen bis etwa 600 Hz).

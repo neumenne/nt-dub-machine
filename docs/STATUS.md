@@ -5,10 +5,10 @@ Zuletzt geändert: 25.11.2026, 20:41 (b7 läuft auf dem NT; Hörtest mit Manfred
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b7** („NT DUB MACHINE 0.2 b7“, 26.888 Byte, installiert 25.11.2026 etwa 20:41 Uhr, ohne Aus-/Einschalten): Hall deutlich dunkler. Damping setzt eine feste Decke für die Höhen: 5 kHz bei 0, etwa 2,6 kHz bei 30, 1,4 kHz bei 60, 600 Hz bei 100. Startwerte: Reverb decay 40, Damping 30, SPACE 0.
-- „Dub Machine Test“ ist neu geladen. Für den Hörtest stehen (nicht gespeichert): SPACE 35, Reverb decay 40, Damping 100, Feedback 55.
+- „Dub Machine Test“ ist neu geladen. Für den Hörtest stehen (nicht gespeichert): SPACE 35, Reverb decay 40, Damping 0, Feedback 55.
 
 ## 2. Wartet auf Manfred
-0. **Hörtest b7, Schritt 3:** Damping 30 war zu hell, **Damping 60 passt** (Höhen bis etwa 1,4 kHz). Jetzt steht Damping 100 (bis etwa 600 Hz): Ist das als dunkelstes Ende richtig, oder zu dumpf? Danach Damping 0 (hellstes Ende).
+0. **Hörtest b7, Schritt 4:** Damping 60 passt, Damping 100 passt als dunkelstes Ende, 30 war zu hell. Jetzt steht Damping 0 (Höhen bis etwa 5 kHz): Soll das helle Ende so bleiben, oder soll der Regler schon dunkler anfangen?
 1. Bitte einmal die erste Displayzeile im Plugin ablesen: „NT DUB MACHINE 0.2 b7“.
 2. **Neue Arbeitsweise (ab jetzt):** Claude installiert, lädt „Init“ und „Dub Machine Test“ selbst über das nt_helper-Fenster, stellt beim Hörtest die Regler ein und misst; Manfred sagt nur, was er hört. Dafür: Claude-App nicht im Vollbild, nt_helper auf demselben Schreibtisch offen, nt_helper nie beenden.
 3. In `.claude/settings.json` die Erlaubnis-Zeilen für nt_helper selbst eintragen oder bei der ersten Nachfrage „immer erlauben“ wählen (Claude darf seine eigenen Erlaubnisse nicht lockern; die Sperre für `edit_preset` ist eingetragen).
