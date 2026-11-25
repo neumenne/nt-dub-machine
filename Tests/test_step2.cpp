@@ -902,6 +902,77 @@ static void typeSwitchTapTest() {
     }
     std::puts("PASS T6 at the delay tap: no click on type switches at resonance 0/50/100 %");
 }
+// Hold keeps a chord a chord: after a minute at 110 % all four notes are still there in about
+// the same balance, in every filter type, and nothing has become louder. (With loop gain above 1
+// the band-pass loop collapsed to a single growing tone within 15 s.)
+static void holdKeepsChordTest() {
+    const int sr = 48000, delaySamples = 9600; // 200 ms: every chord note fits whole periods
+    static const double f[4] = {110, 165, 220, 330};
+    double worstFade = 1;
+    for (int type = 0; type < 4; ++type)
+        for (float tone : {-1.f, 0.f, 1.f}) {
+            DelayRig r((float)sr);
+            r.d.configure((float)sr, 2500, 200, tone, type, type ? .5f : 0.f, 0);
+            r.settle();
+            double early[4], late[4], rmsEarly = 0, rmsLate = 0;
+            double sn[4] = {0, 0, 0, 0}, cs[4] = {0, 0, 0, 0};
+            for (int i = 0; i < sr * 61; ++i) {
+                if (i % 24 == 0)
+                    r.d.hygiene();
+                double x = 0;
+                if (i < delaySamples)
+                    for (int k = 0; k < 4; ++k)
+                        x += .1 * std::sin(2 * kPi * f[k] * i / sr); // quiet: far below the saturator
+                float y = r.d.process({(float)x, (float)x}, (float)delaySamples, 1.10f, 1, 0,
+                                      r.smooth).l;
+                CHECK(std::isfinite(y));
+                bool a = i >= sr * 9 && i < sr * 10, b = i >= sr * 60;
+                if (a || b) {
+                    for (int k = 0; k < 4; ++k) {
+                        sn[k] += y * std::sin(2 * kPi * f[k] * i / sr);
+                        cs[k] += y * std::cos(2 * kPi * f[k] * i / sr);
+                    }
+                    (a ? rmsEarly : rmsLate) += (double)y * y;
+                }
+                if (i == sr * 10 - 1 || i == sr * 61 - 1)
+                    for (int k = 0; k < 4; ++k) {
+                        (i < sr * 11 ? early : late)[k] = std::sqrt(sn[k] * sn[k] + cs[k] * cs[k]);
+                        sn[k] = cs[k] = 0;
+                    }
+            }
+            CHECK(rmsEarly > 0);
+            CHECK(rmsLate <= rmsEarly * 1.02); // never louder
+            // Still clearly there. It does fade slowly: each pass goes through the soft saturator,
+            // the read interpolation and the 2 Hz DC blocker (about a third per minute at 200 ms).
+            CHECK(rmsLate >= rmsEarly * .4);
+            worstFade = std::fmin(worstFade, rmsLate / rmsEarly);
+            for (int k = 0; k < 4; ++k) {
+                CHECK(early[k] > 0);
+                double ratio = late[k] / early[k];
+                CHECK(ratio > .3 && ratio < 1.1); // every note survives in about the same balance
+            }
+        }
+    std::printf("PASS hold at 110 %%: after 60 s the chord is still a chord in every type and TONE "
+                "(level keeps at least %.0f %%)\n",
+                100 * std::sqrt(worstFade));
+}
+// Hold does not let DC pile up in the line (unity loop gain would integrate an offset).
+static void holdDcTest() {
+    DelayRig r(48000);
+    r.d.configure(48000, 4500, 100, 0, 0, 0, 0);
+    r.settle();
+    float worst = 0;
+    for (int i = 0; i < 48000 * 60; ++i) {
+        if (i % 24 == 0)
+            r.d.hygiene();
+        float y = r.d.process({.5f, .5f}, 4800, 1.10f, 0, 0, r.smooth).l; // constant 0.5 V in
+        if (i > 48000 * 30)
+            worst = fmaxf(worst, fabsf(y));
+    }
+    CHECK(worst < 2.5f); // far below the 5 V ceiling an integrating loop would sit at
+    std::printf("PASS hold at 110 %% with a 0.5 V offset at the input: line settles at %.2f V\n",
+                worst);
+}
 // T4: just below 100 % every type still decays.
 static void decayTest() {
     for (int type = 0; type < 4; ++type)
@@ -923,7 +994,7 @@ static void decayTest() {
         }
     std::puts("PASS T4 feedback 99 %: every filter type decays");
 }
-// T3: at 110 % the loop tips over into a sustained wash at a fixed, bounded level.
+// T3: at 110 % the delay holds its content: it never dies, never grows, stays bounded.
 static void tipOverTest() {
     for (float sat : {0.f, .5f, 1.f})
         for (int variant = 0; variant < 7; ++variant) {
@@ -951,11 +1022,11 @@ static void tipOverTest() {
             std::printf("     110 %% feedback, Saturation %3.0f %%, type %d, resonance %3.0f %%: "
                         "sustained peak %.2f V (60 s: %.2f V)\n",
                         sat * 100, type, res * 100, last, mid);
-            CHECK(last > .2f);          // it sustains
+            CHECK(last > .005f);        // it is held (hot content settles through the saturator)
             CHECK(last <= mid * 1.05f); // and no longer grows
             CHECK(last <= (sat == 0.f ? 3.3f : (sat == 1.f ? .6f : 1.5f))); // design 2.8, T3
         }
-    std::puts("PASS T3 feedback 110 %: sustains at a fixed level below the saturator ceiling");
+    std::puts("PASS T3 feedback 110 %: held, never growing, below the saturator ceiling");
 }
 // T2: worst case through the whole engine. Short form here; --soak runs five minutes each.
 static void worstCaseTest(int seconds) {
@@ -1054,6 +1125,13 @@ static void regressionSensitivityTest() {
 
 int main(int argc, char **) {
     setvbuf(stdout, nullptr, _IONBF, 0);
+    if (argc > 2) { // --soak --moves: only the move tests (for quick checks)
+        slowSineMoveTest();
+        saturationReleaseTest();
+        feedbackReleaseTest();
+        sustainReport();
+        return 0;
+    }
     if (argc > 1) { // --soak: the long version of T2 only
         worstCaseTest(300);
         slowSineMoveTest();
@@ -1083,6 +1161,8 @@ int main(int argc, char **) {
     badControlRecoveryTest();
     weightDenormalTest();
     typeSwitchTapTest();
+    holdKeepsChordTest();
+    holdDcTest();
     decayTest();
     tipOverTest();
     worstCaseTest(20);

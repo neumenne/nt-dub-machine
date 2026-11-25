@@ -470,3 +470,14 @@ Deviations from this design and measured results:
 - **CPU (estimate only, T15):** host ratio against 0.1.1 is 1.29 at defaults and 1.52 worst case, above the 1.30 fail line of T15. By instruction count the device should be about 14.4 % at defaults and 16.1 % worst case; scaled from the host ratio 16-20 %. Expectation 14.5-16 % / 16-19 %; the 16.5 % target may be missed in the worst case. If the device confirms: update SVF coefficients every 8 samples and compute the saturator factors at control rate (2.6).
 - **Tests not automated:** T15 (CPU), the spectral part of T7 (measured once by the tester: at most -82.6 dBc at the frequencies T7 names; alternating jumps put their product at +-1 kHz instead, -55 to -90 dBc, which is modulation through the 20 ms smoother).
 - **Still to verify on the device:** preset load with 37 instead of 33 parameters, real CPU at defaults and worst case, display text widths ("NT DUB MACHINE 0.2 dev", "DELAY" next to "LIM").
+
+### Hold above 100 % (2026-11-25, replaces the 110 % tip-over)
+
+The owner rejected the tip-over by ear: the band-pass wash collapsed to a single growing tone (about 660 Hz) within 15 s. Chosen replacement, built after he approved the rendered prototype:
+
+- Feedback 0..1 is the loop gain as before. Above 1 the loop gain stays at exactly 1 and the recirculated signal cross-fades (smoothstep over 100..110 %) from the filtered loop to the raw line; at 110 % only a 2 Hz DC blocker is left in the loop. The echo output (tap) is unchanged, so LP/BP/HP still shape what is heard, once.
+- No loop gain above 1 anywhere, so sections "Guarantee for FEEDBACK above 100 %" (behaviour, level, sound) and the tip-over figures above no longer apply; the structural bound (write saturator) does.
+- Measured: at 110 % every type and every TONE holds; a quiet four-note chord keeps all notes within the same balance after 60 s and at least 71 % of its level; hot content settles faster through the saturator (20 V noise burst: 0.47 V peak at 60 s, 0.33 V at 120 s); a 0.5 V input offset settles at 0.51 V in the line instead of integrating; 110 -> 90 still decays by 20 dB within 12 s. Intermediate values (103, 105 %) give very long tails but do not hold.
+- Moving Feedback quickly across 100 %: a slope corner in the cross-fade gave a 16 mV second-difference kink; the smoothstep reduces it to 2.5 mV (tested).
+- Held content fades slowly because every pass still goes through the soft saturator, the read interpolation and the DC blocker. A cleaner hold (bypassing the saturator while holding) is possible later if the owner wants it.
+

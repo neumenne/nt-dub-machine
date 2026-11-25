@@ -11,7 +11,7 @@ PASS whole-engine deterministic replay
 PASS quantization, full four bars at 40 BPM/96kHz, seam jump <0.02 for unit ramp
 PASS long-loop sub-sample playback beyond float position precision
 PASS API14 metadata, NDb1 identity, factory specification and callbacks
-PASS adapter: factory, routing, blocks 4/24/32/64; state 512 bytes on host; DRAM 5376000 bytes (8s loop)
+PASS adapter: factory, routing, blocks 4/24/32/64; state 520 bytes on host; DRAM 5376000 bytes (8s loop)
 ALL PASS: 13737348 assertions
 PASS loop: capture, silence persistence, freeze, memory cap, reverse, short slices, clear
 PASS delay: impulse at 2400 +/- 1 samples, stereo isolation, logical clear, feedback bounds
@@ -26,7 +26,7 @@ PASS whole-engine deterministic replay
 PASS quantization, full four bars at 40 BPM/96kHz, seam jump <0.02 for unit ramp
 PASS long-loop sub-sample playback beyond float position precision
 PASS API14 metadata, NDb1 identity, factory specification and callbacks
-PASS adapter: factory, routing, blocks 4/24/32/64; state 512 bytes on host; DRAM 5376000 bytes (8s loop)
+PASS adapter: factory, routing, blocks 4/24/32/64; state 520 bytes on host; DRAM 5376000 bytes (8s loop)
 PASS soak: 20 simulated audio minutes at 32 kHz
 ALL PASS: 52137381 assertions
 PASS T1 regression vs 0.1.1 at 44100 Hz: max difference 0 V over 30 s
@@ -63,34 +63,52 @@ PASS tails die while all filter controls jump every block (feedback 94 %)
 PASS non-finite control values heal within a block
 PASS smoothed weights and gains land exactly on their targets
 PASS T6 at the delay tap: no click on type switches at resonance 0/50/100 %
+PASS hold at 110 %: after 60 s the chord is still a chord in every type and TONE (level keeps at least 81 %)
+PASS hold at 110 % with a 0.5 V offset at the input: line settles at 0.51 V
 PASS T4 feedback 99 %: every filter type decays
-     110 % feedback, Saturation   0 %, type 0, resonance   0 %: sustained peak 2.73 V (60 s: 2.83 V)
-     110 % feedback, Saturation   0 %, type 1, resonance  30 %: sustained peak 2.68 V (60 s: 2.74 V)
-     110 % feedback, Saturation   0 %, type 2, resonance  30 %: sustained peak 3.08 V (60 s: 3.09 V)
-     110 % feedback, Saturation   0 %, type 3, resonance  30 %: sustained peak 3.19 V (60 s: 3.15 V)
-     110 % feedback, Saturation   0 %, type 1, resonance 100 %: sustained peak 2.11 V (60 s: 2.11 V)
-     110 % feedback, Saturation   0 %, type 2, resonance 100 %: sustained peak 3.06 V (60 s: 3.06 V)
-     110 % feedback, Saturation   0 %, type 3, resonance 100 %: sustained peak 2.98 V (60 s: 2.98 V)
-     110 % feedback, Saturation  50 %, type 0, resonance   0 %: sustained peak 1.21 V (60 s: 1.28 V)
-     110 % feedback, Saturation  50 %, type 1, resonance  30 %: sustained peak 1.20 V (60 s: 1.21 V)
-     110 % feedback, Saturation  50 %, type 2, resonance  30 %: sustained peak 1.36 V (60 s: 1.37 V)
-     110 % feedback, Saturation  50 %, type 3, resonance  30 %: sustained peak 1.41 V (60 s: 1.40 V)
-     110 % feedback, Saturation  50 %, type 1, resonance 100 %: sustained peak 0.94 V (60 s: 0.94 V)
-     110 % feedback, Saturation  50 %, type 2, resonance 100 %: sustained peak 1.35 V (60 s: 1.36 V)
-     110 % feedback, Saturation  50 %, type 3, resonance 100 %: sustained peak 1.33 V (60 s: 1.33 V)
-     110 % feedback, Saturation 100 %, type 0, resonance   0 %: sustained peak 0.45 V (60 s: 0.46 V)
-     110 % feedback, Saturation 100 %, type 1, resonance  30 %: sustained peak 0.44 V (60 s: 0.45 V)
-     110 % feedback, Saturation 100 %, type 2, resonance  30 %: sustained peak 0.51 V (60 s: 0.51 V)
-     110 % feedback, Saturation 100 %, type 3, resonance  30 %: sustained peak 0.52 V (60 s: 0.52 V)
-     110 % feedback, Saturation 100 %, type 1, resonance 100 %: sustained peak 0.35 V (60 s: 0.35 V)
-     110 % feedback, Saturation 100 %, type 2, resonance 100 %: sustained peak 0.51 V (60 s: 0.51 V)
-     110 % feedback, Saturation 100 %, type 3, resonance 100 %: sustained peak 0.50 V (60 s: 0.50 V)
-PASS T3 feedback 110 %: sustains at a fixed level below the saturator ceiling
+     110 % feedback, Saturation   0 %, type 0, resonance   0 %: sustained peak 0.34 V (60 s: 0.48 V)
+     110 % feedback, Saturation   0 %, type 1, resonance  30 %: sustained peak 0.25 V (60 s: 0.40 V)
+     110 % feedback, Saturation   0 %, type 2, resonance  30 %: sustained peak 0.20 V (60 s: 0.34 V)
+     110 % feedback, Saturation   0 %, type 3, resonance  30 %: sustained peak 0.32 V (60 s: 0.43 V)
+     110 % feedback, Saturation   0 %, type 1, resonance 100 %: sustained peak 0.07 V (60 s: 0.11 V)
+     110 % feedback, Saturation   0 %, type 2, resonance 100 %: sustained peak 0.14 V (60 s: 0.23 V)
+     110 % feedback, Saturation   0 %, type 3, resonance 100 %: sustained peak 0.12 V (60 s: 0.18 V)
+     110 % feedback, Saturation  50 %, type 0, resonance   0 %: sustained peak 0.14 V (60 s: 0.21 V)
+     110 % feedback, Saturation  50 %, type 1, resonance  30 %: sustained peak 0.12 V (60 s: 0.18 V)
+     110 % feedback, Saturation  50 %, type 2, resonance  30 %: sustained peak 0.09 V (60 s: 0.15 V)
+     110 % feedback, Saturation  50 %, type 3, resonance  30 %: sustained peak 0.13 V (60 s: 0.19 V)
+     110 % feedback, Saturation  50 %, type 1, resonance 100 %: sustained peak 0.03 V (60 s: 0.05 V)
+     110 % feedback, Saturation  50 %, type 2, resonance 100 %: sustained peak 0.06 V (60 s: 0.10 V)
+     110 % feedback, Saturation  50 %, type 3, resonance 100 %: sustained peak 0.06 V (60 s: 0.08 V)
+     110 % feedback, Saturation 100 %, type 0, resonance   0 %: sustained peak 0.05 V (60 s: 0.08 V)
+     110 % feedback, Saturation 100 %, type 1, resonance  30 %: sustained peak 0.04 V (60 s: 0.07 V)
+     110 % feedback, Saturation 100 %, type 2, resonance  30 %: sustained peak 0.03 V (60 s: 0.06 V)
+     110 % feedback, Saturation 100 %, type 3, resonance  30 %: sustained peak 0.05 V (60 s: 0.08 V)
+     110 % feedback, Saturation 100 %, type 1, resonance 100 %: sustained peak 0.01 V (60 s: 0.02 V)
+     110 % feedback, Saturation 100 %, type 2, resonance 100 %: sustained peak 0.02 V (60 s: 0.04 V)
+     110 % feedback, Saturation 100 %, type 3, resonance 100 %: sustained peak 0.02 V (60 s: 0.03 V)
+PASS T3 feedback 110 %: held, never growing, below the saturator ceiling
 PASS T2 worst case (20 s per setting): finite, output, states and line bounded, no DC
 PASS T13 no denormals: states and delay line reach exact zero in silence
-ALL PASS step 2: 1116755768 assertions
+ALL PASS step 2: 1151891901 assertions
 PASS T2 worst case (300 s per setting): finite, output, states and line bounded, no DC
-PASS T7 Saturation and Feedback moves on a 55 Hz sine: no step above 1.5 x steady
+     moves on 55 Hz, Saturation, type 0: step 0.0139 V (steady 0.0134), bend 0.00091 V (steady 0.00020)
+     moves on 55 Hz, Saturation, type 1: step 0.0136 V (steady 0.0136), bend 0.00030 V (steady 0.00011)
+     moves on 55 Hz, Saturation, type 2: step 0.0143 V (steady 0.0142), bend 0.00017 V (steady 0.00013)
+     moves on 55 Hz, Saturation, type 3: step 0.0179 V (steady 0.0171), bend 0.00047 V (steady 0.00018)
+     moves on 55 Hz, Feedback, type 0: step 0.0271 V (steady 0.0112), bend 0.00246 V (steady 0.00009)
+     moves on 55 Hz, Feedback, type 1: step 0.0180 V (steady 0.0136), bend 0.00080 V (steady 0.00011)
+     moves on 55 Hz, Feedback, type 2: step 0.0157 V (steady 0.0146), bend 0.00044 V (steady 0.00009)
+     moves on 55 Hz, Feedback, type 3: step 0.0221 V (steady 0.0179), bend 0.00166 V (steady 0.00012)
+PASS T7 Saturation and Feedback moves on a 55 Hz sine: no click
+     Saturation 100 -> 0 on a held wash, type 0: 0.1106 V before, 0.1053 V after 60 s
+     Saturation 0 -> 100 on a held wash, type 0: peak at most 1.010 x before
+     Saturation 100 -> 0 on a held wash, type 1: 0.0978 V before, 0.0996 V after 60 s
+     Saturation 0 -> 100 on a held wash, type 1: peak at most 1.067 x before
+     Saturation 100 -> 0 on a held wash, type 2: 0.0586 V before, 0.0738 V after 60 s
+     Saturation 0 -> 100 on a held wash, type 2: peak at most 0.999 x before
+     Saturation 100 -> 0 on a held wash, type 3: 0.1259 V before, 0.1348 V after 60 s
+     Saturation 0 -> 100 on a held wash, type 3: peak at most 1.012 x before
 PASS Saturation moved on a 110 % wash: no burst when lowered, no rise when raised
 PASS Feedback 110 -> 90: the wash falls by 20 dB within 12 s for every type
      dry chord 5 V, MIX 40 %: largest gain reduction 0.00 dB
@@ -98,24 +116,24 @@ PASS Feedback 110 -> 90: the wash falls by 20 dB within 12 s for every type
      dry chord 10 V, MIX 40 %: largest gain reduction -4.07 dB
 PASS hot dry input: limiter gain is the only change against 0.1.1
 PASS random controls every block at 32/48/96 kHz: line <= 5 V, filter states bounded
-     110 % feedback, type 0, TONE -100: dies (0.000 V)
-     110 % feedback, type 0, TONE  -50: sustains (1.933 V)
-     110 % feedback, type 0, TONE   +0: sustains (2.456 V)
-     110 % feedback, type 0, TONE  +50: sustains (1.210 V)
-     110 % feedback, type 0, TONE +100: dies (0.000 V)
-     110 % feedback, type 1, TONE -100: sustains (1.993 V)
-     110 % feedback, type 1, TONE  -50: sustains (2.656 V)
-     110 % feedback, type 1, TONE   +0: sustains (2.692 V)
-     110 % feedback, type 1, TONE  +50: sustains (2.114 V)
-     110 % feedback, type 1, TONE +100: dies (0.000 V)
-     110 % feedback, type 2, TONE -100: sustains (2.589 V)
-     110 % feedback, type 2, TONE  -50: sustains (2.793 V)
-     110 % feedback, type 2, TONE   +0: sustains (2.784 V)
-     110 % feedback, type 2, TONE  +50: sustains (2.776 V)
-     110 % feedback, type 2, TONE +100: sustains (2.668 V)
-     110 % feedback, type 3, TONE -100: sustains (2.282 V)
-     110 % feedback, type 3, TONE  -50: sustains (2.672 V)
-     110 % feedback, type 3, TONE   +0: sustains (2.949 V)
-     110 % feedback, type 3, TONE  +50: sustains (2.951 V)
-     110 % feedback, type 3, TONE +100: sustains (2.906 V)
-ALL PASS step 2 soak: 4588841702 assertions
+     110 % feedback, type 0, TONE -100: sustains (0.491 V)
+     110 % feedback, type 0, TONE  -50: sustains (0.491 V)
+     110 % feedback, type 0, TONE   +0: sustains (0.491 V)
+     110 % feedback, type 0, TONE  +50: sustains (0.491 V)
+     110 % feedback, type 0, TONE +100: sustains (0.491 V)
+     110 % feedback, type 1, TONE -100: sustains (0.431 V)
+     110 % feedback, type 1, TONE  -50: sustains (0.463 V)
+     110 % feedback, type 1, TONE   +0: sustains (0.437 V)
+     110 % feedback, type 1, TONE  +50: sustains (0.213 V)
+     110 % feedback, type 1, TONE +100: sustains (0.055 V)
+     110 % feedback, type 2, TONE -100: sustains (0.412 V)
+     110 % feedback, type 2, TONE  -50: sustains (0.362 V)
+     110 % feedback, type 2, TONE   +0: sustains (0.177 V)
+     110 % feedback, type 2, TONE  +50: sustains (0.067 V)
+     110 % feedback, type 2, TONE +100: sustains (0.027 V)
+     110 % feedback, type 3, TONE -100: sustains (0.418 V)
+     110 % feedback, type 3, TONE  -50: sustains (0.548 V)
+     110 % feedback, type 3, TONE   +0: sustains (0.551 V)
+     110 % feedback, type 3, TONE  +50: sustains (0.217 V)
+     110 % feedback, type 3, TONE +100: sustains (0.024 V)
+ALL PASS step 2 soak: 4588841730 assertions

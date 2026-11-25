@@ -1,6 +1,6 @@
 # NT Dub Machine Beta 0.2 (in Arbeit)
 
-**Aktueller Stand: Schritt 2 von Beta 0.2 ist auf dem Mac fertig und getestet, aber noch nicht auf dem NT installiert.** Neu: vier Regler (TONE, Filter type, Resonance, Saturation), Feedback bis 110 % und ein Begrenzer am Ausgang. Mit den Standardwerten der neuen Regler klingt alles wie Beta 0.1.1.
+**Aktueller Stand: Schritt 2 von Beta 0.2 läuft auf dem NT (ohne „Halten“); die Fassung mit „Halten über 100 %“ ist auf dem Mac fertig und getestet, aber noch nicht installiert.** Neu: vier Regler (TONE, Filter type, Resonance, Saturation), Feedback bis 110 % und ein Begrenzer am Ausgang. Über 100 % Feedback wird das Echo gehalten statt aufgeschaukelt. Mit den Standardwerten der neuen Regler klingt alles wie Beta 0.1.1.
 
 Seit dem 25.11.2026 wird das Plug-in gegen den offiziellen API14-Header gebaut (distingNT_API, Tag `v1.19.0`). Es lädt damit nicht mehr auf Firmware 1.18.0 und älter. Für ältere Firmware bleibt Beta 0.1.1 (API13) im Git-Verlauf erhalten, Commit `a646c29`.
 

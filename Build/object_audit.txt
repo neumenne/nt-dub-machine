@@ -3,29 +3,29 @@ PASS ELF32 ARM EABI / Cortex-M7 Thumb-2 / FPv5 hard-float
 PASS pluginEntry global Thumb function in .text; version branch returns 14
 PASS factory size 96 bytes; GUID NDb1 (0x3162444e)
 PASS expected API14/runtime imports only
-SHA256 2c06eff0dda829631c24da164a7048285dc92afbbb65f89e8079924a2e3ad25b
-Size 18492 bytes
+SHA256 b3de13cbdb127c77af8fb960a050d71bf537fa504728a7b16c458b66ac515101
+Size 18716 bytes
 
 Generated pluginEntry:
-    23a8:	2801      	cmp	r0, #1
-    23aa:	d00d      	beq.n	23c8 <pluginEntry+0x20>
-    23ac:	2802      	cmp	r0, #2
-    23ae:	d004      	beq.n	23ba <pluginEntry+0x12>
-    23b0:	2800      	cmp	r0, #0
-    23b2:	bf14      	ite	ne
-    23b4:	2000      	movne	r0, #0
-    23b6:	200e      	moveq	r0, #14
-    23b8:	4770      	bx	lr
-    23ba:	b921      	cbnz	r1, 23c6 <pluginEntry+0x1e>
-    23bc:	4803      	ldr	r0, [pc, #12]	@ (23cc <pluginEntry+0x24>)
-    23be:	4478      	add	r0, pc
-    23c0:	f500 7016 	add.w	r0, r0, #600	@ 0x258
-    23c4:	4770      	bx	lr
-    23c6:	2000      	movs	r0, #0
-    23c8:	4770      	bx	lr
-    23ca:	bf00      	nop
-    23cc:	0000000a 	.word	0x0000000a
-			23cc: R_ARM_REL32	.data.rel.ro.local
+    2488:	2801      	cmp	r0, #1
+    248a:	d00d      	beq.n	24a8 <pluginEntry+0x20>
+    248c:	2802      	cmp	r0, #2
+    248e:	d004      	beq.n	249a <pluginEntry+0x12>
+    2490:	2800      	cmp	r0, #0
+    2492:	bf14      	ite	ne
+    2494:	2000      	movne	r0, #0
+    2496:	200e      	moveq	r0, #14
+    2498:	4770      	bx	lr
+    249a:	b921      	cbnz	r1, 24a6 <pluginEntry+0x1e>
+    249c:	4803      	ldr	r0, [pc, #12]	@ (24ac <pluginEntry+0x24>)
+    249e:	4478      	add	r0, pc
+    24a0:	f500 7016 	add.w	r0, r0, #600	@ 0x258
+    24a4:	4770      	bx	lr
+    24a6:	2000      	movs	r0, #0
+    24a8:	4770      	bx	lr
+    24aa:	bf00      	nop
+    24ac:	0000000a 	.word	0x0000000a
+			24ac: R_ARM_REL32	.data.rel.ro.local
 
          U NT_drawText
          U NT_globals

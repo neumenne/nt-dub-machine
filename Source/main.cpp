@@ -54,7 +54,7 @@ static const char *const ppqnNames[] = {"1", "4", "24"};
 static const char *const densityNames[] = {"Quarter", "Eighth", "Sixteenth"};
 static const char *const filterNames[] = {"Soft", "LP", "BP", "HP"};
 // Feedback maximum in percent (was 94 in Beta 0.1.1). 0..94 keep their meaning; above 100 the
-// echoes sustain at a level set by the saturator.
+// echoes are held: 110 holds what is in the delay, without filtering it again on every pass.
 enum { kFeedbackMaxPercent = 110 };
 static const _NT_parameter parameters[] = {
     {"LOOP", 0, 6, 4, kNT_unitEnum, 0, loopNames},

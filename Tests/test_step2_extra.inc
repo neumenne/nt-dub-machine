@@ -18,7 +18,7 @@ static void slowSineMoveTest() {
             c.filterType = type;
             c.resonance = type ? .5f : 0.f;
             const float lo = which ? .94f : 0.f, hi = which ? 1.10f : 1.f;
-            float prev = 0, steady = 0, moving = 0;
+            float prev = 0, prev2 = 0, steady = 0, moving = 0, bendSteady = 0, bendMoving = 0;
             for (int i = 0; i < sr * 64; ++i) {
                 int phase = i / (sr * 8); // 0,1 steady at lo/hi; 2..7 moving
                 if (i % 24 == 0) {
@@ -42,17 +42,36 @@ static void slowSineMoveTest() {
                 float x = 2.f * (float)std::sin(2 * kPi * 55 * (i % sr) / sr);
                 auto y = r.e.process({x, x});
                 CHECK(std::isfinite(y.l));
-                float step = fabsf(y.l - prev);
+                // Step: first difference. Bend: second difference, which a click raises sharply
+                // while a mere change of level does not.
+                float step = fabsf(y.l - prev), bend = fabsf(y.l - 2.f * prev + prev2);
+                prev2 = prev;
                 prev = y.l;
-                if (phase < 2 && i % (sr * 8) > sr * 5)
+                if (phase < 2 && i % (sr * 8) > sr * 5) {
                     steady = fmaxf(steady, step);
-                if (phase >= 2)
+                    bendSteady = fmaxf(bendSteady, bend);
+                }
+                if (phase >= 2) {
                     moving = fmaxf(moving, step);
+                    bendMoving = fmaxf(bendMoving, bend);
+                }
             }
+            std::printf("     moves on 55 Hz, %s, type %d: step %.4f V (steady %.4f), bend %.5f V "
+                        "(steady %.5f)\n",
+                        which ? "Feedback" : "Saturation", type, moving, steady, bendMoving,
+                        bendSteady);
             CHECK(steady > .005f);
-            CHECK(moving <= 1.5f * steady); // measured: at most 1.15
+            // Saturation never raises the level, so the step itself is the criterion. Feedback
+            // above 100 % holds and piles up a continuous tone, so the level (and with it the
+            // step) legitimately rises up to the 5 V output clip (0.036 V per sample at 55 Hz);
+            // there the click detector is the bend.
+            if (which == 0)
+                CHECK(moving <= 1.5f * steady);
+            else
+                CHECK(moving <= .045f);
+            CHECK(bendMoving <= bendSteady + .004f); // a corner in the hold cross-fade gave 0.016
         }
-    std::puts("PASS T7 Saturation and Feedback moves on a 55 Hz sine: no step above 1.5 x steady");
+    std::puts("PASS T7 Saturation and Feedback moves on a 55 Hz sine: no click");
 }
 
 // Peak of the engine output per repeat (dotted eighth at 120 BPM = 18000 samples).
@@ -94,21 +113,31 @@ static void saturationReleaseTest() {
         WashRig w(type);
         w.r.e.c.saturation = 1;
         float before = w.run(240); // 90 s: settled wash at Saturation 100
-        CHECK(before > .2f && before < .7f);
+        CHECK(before > .02f && before < .9f); // a held wash at Saturation 100
         w.r.e.c.saturation = 0;
         float prev = before;
         for (int k = 0; k < 160; ++k) {
             float p = w.repeatPeak();
-            CHECK(p <= prev * 1.20f); // measured: at most +1.0 dB per repeat (loop gain is +0.83 dB)
+            CHECK(p <= prev * 1.05f); // hold has unity loop gain: no rise when Saturation is lowered
             prev = p;
         }
-        CHECK(prev > 2.f && prev < 3.5f);
+        std::printf("     Saturation 100 -> 0 on a held wash, type %d: %.4f V before, %.4f V after 60 s\n", type,
+                    before, prev);
+        // Peak, not level: with the tap behind a filter the peak drifts as the partials' phases
+        // move (measured up to 1.26 x). That the level never rises is checked by RMS in
+        // holdKeepsChordTest and by T3.
+        CHECK(prev > .003f && prev <= before * 1.5f);
         w.r.e.c.saturation = 1;
-        float high = prev;
+        float high = prev, worst = 0;
         for (int k = 0; k < 160; ++k) {
             float p = w.repeatPeak();
-            CHECK(p <= high * 1.01f); // never louder than before the move
+            worst = fmaxf(worst, p / high);
+            // The peak may wobble a little while the wave shape changes (new odd harmonics pass
+            // the tap filter with shifted phase); the level itself must not go up.
+            CHECK(p <= high * 1.5f);
         }
+        std::printf("     Saturation 0 -> 100 on a held wash, type %d: peak at most %.3f x before\n", type,
+                    worst);
     }
     std::puts("PASS Saturation moved on a 110 % wash: no burst when lowered, no rise when raised");
 }
@@ -119,7 +148,7 @@ static void feedbackReleaseTest() {
             WashRig w(type);
             w.r.e.c.resonance = type ? res : 0.f;
             float before = w.run(240);
-            CHECK(before > 1.5f);
+            CHECK(before > .02f);
             w.r.e.c.feedback = .90f;
             float after = w.run(32); // 12 s; measured -20 dB after 6.4 to 7.9 s
             CHECK(after < .1f * before);
@@ -212,6 +241,7 @@ static void sustainReport() {
             w.r.e.c.tone = tone;
             float level = w.run(320); // 120 s
             std::printf("     110 %% feedback, type %d, TONE %+4.0f: %s (%.3f V)\n", type, tone * 100,
-                        level > .05f ? "sustains" : "dies", level);
+                        level > .01f ? "sustains" : "dies", level);
+            CHECK(level > .01f); // hold: 110 % sustains in every type and at every TONE
         }
 }

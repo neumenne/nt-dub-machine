@@ -45,6 +45,7 @@ void DubDelay::configure(float sr, float low, float high, float tone, int filter
     tone = finiteOr(tone, 0.f);
     resonance = finiteOr(resonance, 0.f);
     saturation = clamp(finiteOr(saturation, 0.f), 0.f, 1.f);
+    dcA = onePole(sr, 2.f);
     driveTarget = 1.f + 5.f * saturation * saturation;
     // Effective cutoffs. With tone == 0 these are exactly the 0.1.1 values.
     float lowHz = clamp(low, 200.f, sr * .4f), highHz = clamp(high, 10.f, 2000.f);
@@ -107,6 +108,7 @@ void DubDelay::hygiene() {
     hp = {tidy(hp.l), tidy(hp.r)};
     ic1 = {tidy(ic1.l), tidy(ic1.r)};
     ic2 = {tidy(ic2.l), tidy(ic2.r)};
+    holdDc = {tidy(holdDc.l), tidy(holdDc.r)};
     lpA = settle(lpA, lpTarget, 1e-9f);
     hpA = settle(hpA, hpTarget, 1e-9f);
     g = settle(g, gTarget, 1e-9f);
@@ -186,8 +188,17 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     Stereo filtered = lp + hp * (-1.f);
     // LP/BP/HP are heard from the first echo on; Soft returns the raw tap as in 0.1.1.
     Stereo tap = svfOn ? mix(wet, filtered, 1.f - w[kSoft]) : wet;
+    float loopGain = fb;
+    if (fb > 1.f) {
+        // Hold: unity loop gain, cross-fading from the filtered loop to the raw line.
+        loopGain = 1.f;
+        holdDc = holdDc + (wet + holdDc * (-1.f)) * dcA;
+        // Smoothstep weight: no corner at 100 % when Feedback is moved quickly (no tick).
+        float u = clamp((fb - 1.f) * 10.f, 0.f, 1.f);
+        filtered = mix(filtered, wet + holdDc * (-1.f), u * u * (3.f - 2.f * u));
+    }
     filtered = mix(filtered, {filtered.r, filtered.l}, ping);
-    Stereo rec = in + filtered * fb;
+    Stereo rec = in + filtered * loopGain;
     // tidy(): a dying tail is written as true zero, so the line never holds denormals.
     // Saturation: unity gain for small signals, ceiling 5/drive volts, odd-symmetric (no DC).
     // With drive == 1 this is exactly the 0.1.1 expression 5 * sat(x / 5).

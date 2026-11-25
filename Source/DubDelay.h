@@ -9,10 +9,12 @@ namespace dub {
 class DubDelay {
   public:
     enum Type { kSoft, kLowpass, kBandpass, kHighpass };
-    // Above 1.0 the tail no longer dies: it grows until the write saturator balances the loop,
-    // then holds a fixed level. Every sample written passes that saturator, so the line content
-    // is bounded by the saturator ceiling at the time of writing (5/drive, at most 5 V) whatever
-    // the feedback, resonance or modulation.
+    // Feedback 0..1 is the loop gain. Above 1 the gain stays at exactly 1 ("hold") and the
+    // recirculated signal cross-fades from the filtered loop to the raw line, reaching the raw
+    // line alone at 1.10. A held chord is then no longer re-filtered on every pass, so it stays a
+    // chord instead of collapsing to the filter's favourite frequency. Nothing in the loop has
+    // gain above 1, and every sample written passes the write saturator, so the line content is
+    // bounded by the saturator ceiling at the time of writing (5/drive, at most 5 V).
     static float maxFeedback() {
         return 1.10f;
     }
@@ -24,6 +26,9 @@ class DubDelay {
     Stereo lp, hp;
     // State-variable filter. w[] are the output weights dry/low/band/high; they always sum to 1.
     Stereo ic1, ic2;
+    // Hold path (feedback above 1): a 2 Hz DC blocker is the only filter left in the loop.
+    Stereo holdDc;
+    float dcA = .00026f;
     float g = .3f, k = 2, norm = 1, gTarget = .3f, kTarget = 2, normTarget = 1;
     float w[4] = {1, 0, 0, 0};
     int type = kSoft;
@@ -43,6 +48,7 @@ class DubDelay {
         fb = 0;
         lp = hp = {};
         ic1 = ic2 = {};
+        holdDc = {};
     }
     // Control rate. low/high in Hz, tone -1..1 (0 = neutral), resonance and saturation 0..1.
     void configure(float sr, float low, float high, float tone, int filterType, float resonance,
