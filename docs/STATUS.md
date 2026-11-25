@@ -1,14 +1,13 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 25.11.2026 (b5 auf dem NT installiert, wartet auf Aus/Ein)
+Zuletzt geändert: 25.11.2026 (b5 läuft am NT, Hörtest offen)
 
 ## 1. Stand jetzt
-- **Auf dem NT läuft b4** („NT DUB MACHINE 0.2 b4“, 18.716 Byte, installiert 25.11.2026 um 14:45 Uhr, von Manfred am Display abgelesen).
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
-- **b5 („ohne Clock weiterlaufen“, Display „EXT LOST“) liegt seit 25.11.2026 auf der Karte des NT** (18.892 Byte). Sie rechnet erst nach dem Aus- und Einschalten.
+- **Auf dem NT läuft b5** („NT DUB MACHINE 0.2 b5“, 18.892 Byte, installiert 25.11.2026, von Manfred am Display abgelesen): ohne Clock weiterlaufen, Display „EXT LOST“.
 
 ## 2. Wartet auf Manfred
-1. NT aus- und einschalten (USB eventuell neu einstecken), „Dub Machine Test“ laden, „0.2 b5“ ablesen. Dann hören: Clock source „External CV“, Pam's stoppen (nach 2 Sekunden „EXT LOST“, Echo läuft weiter), Pam's starten („EXT LOCK“, kein Knacken).
+1. Hörtest b5 mit „Dub Machine Test“, Clock source „External CV“: Pam's stoppen (nach 2 Sekunden „EXT LOST“, Echo läuft weiter), Pam's starten („EXT LOCK“, kein Knacken). Für CPU- und Speichermessung: USB neu einstecken, in nt_helper neu verbinden.
 2. Entscheiden: Soll der Kurztest mit 16 und 32 Sekunden Loop-Speicher noch laufen? Dafür müsste am NT kurz ein leeres Preset geladen sein (nichts speichern). Nicht dringend.
 3. Freiwillig: härtesten Fall im eigenen Preset ablesen (Filter type BP, Resonance 100, Saturation 100, Feedback 110; danach zurück auf Soft, 0, 0, 70; nichts speichern).
 

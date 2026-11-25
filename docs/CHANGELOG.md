@@ -154,3 +154,8 @@ Nachtrag 25.11.2026, b5 liegt auf dem NT, Kurztest:
 - **Kurztest 16 und 32 Sekunden: nicht ausgeführt**, der NT hat den zweiten Slot nicht angelegt (`add_failed`), weil doch nicht das leere Preset geladen war. Frei waren 8.329.200 Byte, 16 Sekunden brauchen 8.448.016. Nichts wurde verändert.
 - Danach gemessen (ein Slot, „Dub Machine Test“): Slot 16 % CPU, Kerne 16 % / 20 %; DRAM 8.448.016 Byte, SRAM 3.936 Byte, DTC 80, ITC 0.
 - Offen: NT aus/an, „0.2 b5“ ablesen, Hörtest Clock-Ausfall; Kurztest 16 und 32 Sekunden auf wirklich leerem Preset.
+
+Nachtrag 25.11.2026, b5 läuft am NT:
+- **Von Manfred bestätigt:** Nach dem Aus- und Einschalten zeigt der NT „NT DUB MACHINE 0.2 b5“.
+- CPU und Speicher von b5 noch nicht gemessen: Der NT antwortet nt_helper seit dem Neustart nicht (CPU „could not retrieve“, Speicher Zeitüberschreitung; die Preset-Anzeige kommt aus dem Zwischenspeicher). Dafür USB neu einstecken und in nt_helper neu verbinden.
+- Offen: Manfreds Hörtest zum Clock-Ausfall; Kurztest mit 16 und 32 Sekunden auf leerem Preset.
