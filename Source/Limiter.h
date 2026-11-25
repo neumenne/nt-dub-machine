@@ -2,8 +2,8 @@
 #include "Common.h"
 namespace dub {
 // Stereo-linked feed-forward peak limiter without lookahead (zero latency).
-// Attack is instantaneous, then a hold and a one-pole release. The hold is re-armed while the
-// output is close to the ceiling, so steady tones down to 20 Hz are not re-shaped every cycle.
+// Attack is instantaneous, then a hold and a one-pole release. The hold is re-armed while an
+// over-level input sits close to the ceiling, so steady tones down to 20 Hz are not re-shaped every cycle.
 // While the input peak stays at or below the ceiling the signal is returned untouched.
 class Limiter {
     float gain = 1, release = .0001f;
@@ -34,7 +34,9 @@ class Limiter {
         if (peak * gain > ceiling) {
             gain = ceiling / peak;
             hold = holdSamples;
-        } else if (peak * gain > .97f * ceiling) {
+        } else if (peak > ceiling && peak * gain > .97f * ceiling) {
+            // Still over and close to the ceiling: keep holding. Legal input never re-arms, so
+            // after an over the gain always returns to exact unity.
             hold = holdSamples;
         } else if (hold) {
             --hold;

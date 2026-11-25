@@ -44,6 +44,7 @@ void DubDelay::configure(float sr, float low, float high, float tone, int filter
         lowHz = clamp(lowHz, 40.f, sr * .4f);
     } else if (tone > 0.f) {
         // Brighter: high-pass up by up to four octaves, low-pass up by up to 1.5.
+        // The high-pass may leave its 2000 Hz parameter range here, up to half the low-pass.
         lowHz = clamp(lowHz * expf(1.0397208f * tone), 200.f, sr * .4f);
         float h = highHz * expf(2.7725887f * tone);
         if (h > .5f * lowHz)
@@ -108,6 +109,10 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     };
     Stereo wet = mix(get(i), get(j), t);
     Stereo x = wet;
+    // Silence from the line: flush decaying filter states now instead of waiting for the next
+    // block, so they never pass through the denormal range.
+    if (wet.l == 0.f && wet.r == 0.f)
+        hygiene();
     if (type != kSoft && !svfOn) {
         // Start the filter silently: zero state, weight still fully on the dry path.
         svfOn = true;
@@ -134,7 +139,7 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
         ic1.r = 2.f * v1 - ic1.r;
         ic2.r = 2.f * v2 - ic2.r;
         x.r = w[kSoft] * wet.r + wLow * v2 + wBand * v1 + wHigh * (wet.r - k * v1 - v2);
-        if (type == kSoft && w[kSoft] > .9999f) {
+        if (type == kSoft && w[kSoft] > .999f) {
             // Fully faded back to Soft: switch the filter off and return to the exact 0.1.1 path.
             svfOn = false;
             w[kSoft] = 1.f;

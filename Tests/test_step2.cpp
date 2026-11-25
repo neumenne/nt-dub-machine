@@ -56,6 +56,20 @@ static float chord(int i, int sr) {
     return (float)(s * .9 * env);
 }
 
+// The limiter sanitises and clamps the output, so "finite and below 5 V" at the output cannot
+// reveal a fault inside the delay. These look at the delay itself: filter states and line.
+static void checkInternals(dub::Engine &e, const std::vector<float> &mem, int loopFrames, int sr,
+                           long i) {
+    for (int n = 0; n < 8; ++n) {
+        float m = e.delay.stateMagnitude(n);
+        CHECK(std::isfinite(m) && m <= 40.f);
+    }
+    if (i % 4801 == 0) {
+        const float *line = mem.data() + 16 + 2 * loopFrames;
+        for (int k = 0; k < 6 * sr * 2; k += 53)
+            CHECK(std::isfinite(line[k]) && fabsf(line[k]) <= 5.0001f);
+    }
+}
 // T1: with the new parameters at their defaults the engine must equal Beta 0.1.1.
 template <class C> static void automate(C &c, uint32_t seed) {
     c.freeze = (seed % 23) == 0;
@@ -200,6 +214,20 @@ static void limiterTests() {
             CHECK(fabsf(y.r - r * g) <= 1e-6f);
             if (fabsf(l) > 1.f && fabsf(y.l) < 4.999f)
                 CHECK(fabsf(y.l / l - g) <= 1e-6f);
+        }
+    }
+    for (float volts : {5.f, 4.95f, 4.9f}) { // (g) after an over, legal input releases fully
+        Limiter lim;
+        lim.init(sr);
+        for (int i = 0; i < sr; ++i)
+            lim.process({10.f * (float)std::sin(2 * kPi * 100 * i / sr), 0});
+        for (int i = 0; i < sr * 4; ++i) {
+            float x = volts * (float)std::sin(2 * kPi * 100 * i / sr);
+            Stereo y = lim.process({x, x});
+            if (i > sr * 2) {
+                CHECK(!lim.active());
+                CHECK(y.l == x && y.r == x);
+            }
         }
     }
     { // (f) the ceiling also holds in the sample where the release snaps back to unity
@@ -476,6 +504,7 @@ static void typeSwitchTest() {
         prev = y;
         prevTap = tap;
         CHECK(std::isfinite(y.l) && fabsf(y.l) <= 5.f);
+        checkInternals(r.e, r.mem, 4 * sr, sr, i);
     }
     CHECK(worstOut <= 1.5f * steadyOut);
     CHECK(worstTap <= 1.5f * steadyTap);
@@ -485,6 +514,7 @@ static void typeSwitchTest() {
 // T7 (part): full-range jumps of TONE and Resonance every block, and slow sweeps.
 static void sweepTest() {
     const int sr = 48000;
+    float worstStep[2] = {0, 0};
     for (int mode = 0; mode < 2; ++mode) {
         for (int type = 0; type < 4; ++type) {
             Rig<dub::Engine> r(sr);
@@ -494,7 +524,7 @@ static void sweepTest() {
             c.feedback = .9f;
             c.filterType = type;
             rngState = 17 + type;
-            float peak = 0;
+            float peak = 0, step = 0, prevL = 0;
             for (int i = 0; i < sr * 20; ++i) {
                 if (i % 24 == 0) {
                     if (mode == 0) { // jumps
@@ -510,12 +540,21 @@ static void sweepTest() {
                 auto y = r.e.process({2.f * (float)std::sin(2 * kPi * 997 * i / sr),
                                       2.f * (float)std::sin(2 * kPi * 997 * i / sr)});
                 CHECK(std::isfinite(y.l) && std::isfinite(y.r));
+                checkInternals(r.e, r.mem, 4 * sr, sr, i);
+                CHECK(!r.e.limiter.active()); // 2 V in: the output stage never has to step in
                 peak = fmaxf(peak, fmaxf(fabsf(y.l), fabsf(y.r)));
+                if (i > sr)
+                    step = fmaxf(step, fabsf(y.l - prevL));
+                prevL = y.l;
             }
             CHECK(peak <= 5.f);
+            worstStep[mode] = fmaxf(worstStep[mode], step);
         }
     }
-    std::puts("PASS T7 TONE and Resonance jumps and sweeps: finite, bounded at 5 V");
+    // A 997 Hz sine at the peak level seen has a largest step of 2*pi*997/sr per volt.
+    std::printf("PASS T7 TONE and Resonance: states and line bounded; largest output step %.3f V "
+                "(jumps), %.3f V (sweeps)\n",
+                worstStep[0], worstStep[1]);
 }
 // T11: TONE moves the echoes monotonically from dark to bright and never silences them.
 static void toneTest() {
@@ -552,7 +591,8 @@ static void toneTest() {
 // T13: after the tail has died there are no denormals in filter states or in the delay line.
 static void denormalTest() {
     const int sr = 48000;
-    for (int type = 0; type < 4; ++type) {
+    for (int variant = 0; variant < 8; ++variant) {
+        int type = variant & 3, block = variant < 4 ? 24 : 128;
         Rig<dub::Engine> r(sr, 2);
         auto &c = r.e.c;
         c.mix = 1;
@@ -560,15 +600,19 @@ static void denormalTest() {
         c.feedback = .5f;
         c.filterType = type;
         c.resonance = .8f;
+        if (variant >= 4) { // widest low-pass: the fastest decay towards zero
+            c.lowpass = 16000;
+            c.tone = 1;
+        }
         for (int i = 0; i < sr * 62; ++i) {
-            if (i % 24 == 0)
+            if (i % block == 0)
                 r.e.prepare();
             float x = i < sr * 2 ? chordSteady(i, sr) : 0.f;
             r.e.process({x, x});
-            if (i > sr * 2 && i % 7 == 0)
+            if (i > sr * 2)
                 for (int n = 0; n < 8; ++n) {
                     float m = r.e.delay.stateMagnitude(n);
-                    CHECK(m == 0.f || m >= 1e-30f);
+                    CHECK(m == 0.f || m >= 1e-30f); // subnormals start at 1.2e-38
                 }
         }
         r.e.prepare();
@@ -681,6 +725,7 @@ static void saturationSweepTest() {
         float x = 2.f * (float)std::sin(2 * kPi * 997 * i / sr);
         auto y = r.e.process({x, x});
         CHECK(std::isfinite(y.l) && std::isfinite(y.r));
+        checkInternals(r.e, r.mem, 4 * sr, sr, i);
         peak = fmaxf(peak, fabsf(y.l));
     }
     CHECK(peak <= 5.f);
@@ -773,6 +818,10 @@ static void worstCaseTest(int seconds) {
                     auto y = r.e.process({x, -x});
                     CHECK(std::isfinite(y.l) && std::isfinite(y.r));
                     CHECK(fabsf(y.l) <= 5.f && fabsf(y.r) <= 5.f);
+                    for (int n = 0; n < 8; ++n) {
+                        float sm = r.e.delay.stateMagnitude(n);
+                        CHECK(std::isfinite(sm) && sm <= 40.f);
+                    }
                     float m = fmaxf(fabsf(y.l), fabsf(y.r));
                     if (i >= total * 2 / 5 && i < total * 3 / 5)
                         early = fmaxf(early, m);

@@ -393,11 +393,17 @@ void adapterTests() {
             CHECK(*ch >= 32 && *ch < 127);
     }
     int onPages = 0;
-    for (uint32_t pg = 0; pg < parameterPages.numPages; ++pg)
+    bool seen[pCount] = {};
+    for (uint32_t pg = 0; pg < parameterPages.numPages; ++pg) {
+        CHECK(std::strlen(parameterPages.pages[pg].name) <= 16);
         for (int k = 0; k < parameterPages.pages[pg].numParams; ++k) {
-            CHECK(parameterPages.pages[pg].params[k] < pCount);
+            int index = parameterPages.pages[pg].params[k];
+            CHECK(index < pCount);
+            CHECK(!seen[index]);
+            seen[index] = true;
             ++onPages;
         }
+    }
     CHECK(onPages == pCount); // every parameter is reachable exactly once
     std::vector<uint64_t> s((r.sram + 7) / 8), m((r.dram + 7) / 8);
     _NT_algorithmMemoryPtrs ptr{(uint8_t *)s.data(), (uint8_t *)m.data(), nullptr, nullptr};
