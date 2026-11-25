@@ -14,7 +14,7 @@ struct Controls {
     int filterType = 0; // DubDelay::Type
     float tone = 0, resonance = 0, saturation = 0;
     // Appended in Beta 0.2 step 3. space == 0 and wash == 0 switch the reverb off entirely.
-    float space = 0, reverbDecay = .4f, damping = .3f, wash = 0;
+    float space = 0, reverbDecay = .4f, damping = .6f, wash = 0;
     bool freeze = false, reverse = false, overdub = false, record = false, clear = false,
          run = true, reset = false, external = false, ping = true;
 };

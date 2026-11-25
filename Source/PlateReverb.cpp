@@ -90,7 +90,7 @@ void PlateReverb::init(float *memory, float sampleRate) {
         depth = room;
     lfoE1 = 6.2831853f * .43f / fsI;
     lfoE2 = 6.2831853f * .67f / fsI;
-    configure(.4f, .3f);
+    configure(.4f, .6f);
     kd = kdT;
     gIn = gInT;
     nW = nWT;
@@ -100,7 +100,7 @@ void PlateReverb::init(float *memory, float sampleRate) {
 }
 void PlateReverb::configure(float decay, float damping) {
     decay = clamp(finiteOr(decay, .4f), 0.f, 1.f);
-    damping = clamp(finiteOr(damping, .3f), 0.f, 1.f);
+    damping = clamp(finiteOr(damping, .6f), 0.f, 1.f);
     // RT60 = 1.5 * 40^decay seconds; one gain per tank half (0.43588 s).
     float rt60 = 1.5f * expf(3.6888795f * decay);
     kdT = clamp(expf(-6.9078f * .43588f / rt60), 0.f, .96f);

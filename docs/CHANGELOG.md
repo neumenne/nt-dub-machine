@@ -217,3 +217,10 @@ Nachtrag 25.11.2026, b7 läuft auf dem NT (neue Arbeitsweise zum ersten Mal):
 - Für den Hörtest stehen am NT jetzt (nicht gespeichert): SPACE 35, Reverb decay 40, Damping 30, Feedback 55 (im Preset 70).
 - **Hörtest b7 (Manfred, geführt in Claude Code):** Damping 30 noch zu hell, Damping 60 passt (Höhen bis etwa 1,4 kHz), bei SPACE 35, Reverb decay 40, Feedback 55.
 - Hörtest b7, weiter: Damping 100 passt als dunkelstes Ende (Höhen bis etwa 600 Hz).
+- Hörtest b7, Ergebnis: helles Ende (Damping 0, Höhen bis etwa 5 kHz) bleibt. Der Regelbereich bleibt also, nur der Startwert ändert sich.
+
+Nachtrag 25.11.2026, Fassung b8: Startwert Damping 60 (am Mac fertig, noch nicht auf dem NT):
+- **Einzige Änderung gegenüber b7:** Damping startet bei 60 statt 30 (Höhen im Hall bis etwa 1,4 kHz). Das ist der Klang, der Manfred im Hörtest gepasst hat. Regelbereich (0 = 5 kHz, 100 = 600 Hz), Reverb decay 40 und SPACE 0 bleiben.
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b8/NT_Dub_Machine.o`, 26.892 Byte, sha256 `46415132…`. Erste Displayzeile „NT DUB MACHINE 0.2 b8“.
+- **Tests am Mac:** `sh Tests/run.sh` vollständig grün, Objektprüfung bestanden. Kein eigenes Review, weil nur ein Startwert und die Versionszeile geändert sind.
+- **Offen:** Manfreds Okay für den NT.

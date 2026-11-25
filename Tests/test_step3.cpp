@@ -683,7 +683,7 @@ static void darknessTest() {
             EXPECT(high[k] < high[k - 1]);     // and the treble dies faster
         }
     }
-    EXPECT(high[1] <= .5 * low[1]); // default Damping: 4 kHz lasts at most half as long as 500 Hz
+    EXPECT(high[2] <= .5 * low[2]); // default Damping: 4 kHz lasts at most half as long as 500 Hz
     // (d) The owner's tuning request after hearing b6 on the device ("too bright even at
     // Damping 100"): with a sustained signal the reverb has a real ceiling. Steady white noise
     // in, output spectrum as density per Hz relative to the 500 Hz octave. b6 measured -3 / -6 dB
@@ -716,12 +716,12 @@ static void darknessTest() {
             EXPECT(level[2] >= -6);
             EXPECT(level[3] <= -15);
         }
-        if (k == 1) { // default: treble up to about 3 kHz
+        if (k == 1) { // Damping 30: treble up to about 3 kHz
             EXPECT(level[1] >= -4);
             EXPECT(level[2] <= -10);
             EXPECT(level[3] <= -35);
         }
-        if (k == 2) { // Damping 60
+        if (k == 2) { // default (the owner chose 60 by ear on b7): treble up to about 1.4 kHz
             EXPECT(level[1] <= -8);
             EXPECT(level[2] <= -30);
         }

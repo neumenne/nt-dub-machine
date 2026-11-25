@@ -48,9 +48,10 @@ looper -> wetGate -> tape "colored" --------------------------------.
   600 Hz at 0 / 30 / 60 / 100 %, at most 0.4 x internal rate. The one-pole low-pass in each
   tank half sits at the same corner. Fixed input high-pass at 140 Hz.
   b6 had only one-pole filters (tank 8000 * 10^(-d) Hz, input at twice that): with a sustained
-  signal that left 4 / 8 kHz at -10 / -16 dB at Damping 100. b7 measures -15 / -47 dB at the
-  default (30) and -38 / -65 dB (2 / 4 kHz) at Damping 100 (steady white noise, relative to
-  the 500 Hz octave). Damping also shortens the low mids a little more than in b6: RT60 at
+  signal that left 4 / 8 kHz at -10 / -16 dB at Damping 100. b7 measures -15 / -47 dB at
+  Damping 30, -12 / -38 dB (2 / 4 kHz) at the default 60 (b8; the owner found 30 still too
+  bright on the device and 60 right) and -38 / -65 dB (2 / 4 kHz) at Damping 100 (steady
+  white noise, relative to the 500 Hz octave). Damping also shortens the low mids a little more than in b6: RT60 at
   500 Hz with Reverb decay 60 is 13.7 / 12.9 / 11.0 / 7.2 s at Damping 0 / 30 / 60 / 100.
   The ceiling also removes the fold-back of very bright input (13 kHz tone: -93 dB, b6 -14 dB).
   Cost: two float divisions per tank sample (g is smoothed per sample), SRAM +16 bytes.
@@ -93,7 +94,7 @@ parameter forces the same fade and flush.
 |---|---|---|---|---|
 | 37 | `SPACE` | 0-100 % | 0 (bypass) | return gR = 1.2 s sqrt(s); direct dG = 1 - 0.6 s^2 |
 | 38 | `Reverb decay` | 0-100 % | 40 (b6: 60) | RT60 = 1.5 * 40^d s (6.6 s at 40) |
-| 39 | `Damping` | 0-100 % | 30 (b6: 60) | ceiling 5000 * 0.12^d Hz |
+| 39 | `Damping` | 0-100 % | 60 (b7: 30) | ceiling 5000 * 0.12^d Hz |
 | 40 | `Wash` | 0-100 % | 0 | see above |
 
 ## Memory and CPU

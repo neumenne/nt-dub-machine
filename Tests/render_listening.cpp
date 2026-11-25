@@ -193,7 +193,7 @@ static float stab2(int i, double until) {
     return (float)(s * env * .6);
 }
 struct Reverb {
-    float space = 0, decay = .4f, damping = .3f, wash = 0, feedback = .7f, directDip = .6f;
+    float space = 0, decay = .4f, damping = .6f, wash = 0, feedback = .7f, directDip = .6f;
     bool strongWash = false;
     double seconds = 40, inputUntil = 20;
     // The rest of the setting; the defaults are the typical dub setting described below.

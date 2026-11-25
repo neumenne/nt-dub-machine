@@ -609,7 +609,7 @@ void adapterTests() {
         {"TONE", -100, 100, 0, kNT_unitPercent},      {"Filter type", 0, 3, 0, kNT_unitEnum},
         {"Resonance", 0, 100, 0, kNT_unitPercent},    {"Saturation", 0, 100, 0, kNT_unitPercent},
         {"SPACE", 0, 100, 0, kNT_unitPercent},        {"Reverb decay", 0, 100, 40, kNT_unitPercent},
-        {"Damping", 0, 100, 30, kNT_unitPercent},     {"Wash", 0, 100, 0, kNT_unitPercent}};
+        {"Damping", 0, 100, 60, kNT_unitPercent},     {"Wash", 0, 100, 0, kNT_unitPercent}};
     CHECK(pTone == 33 && pFilterType == 34 && pResonance == 35 && pSaturation == 36);
     CHECK(pSpace == 37 && pReverbDecay == 38 && pDamping == 39 && pWash == 40);
     for (int i = 0; i < 8; ++i) {
