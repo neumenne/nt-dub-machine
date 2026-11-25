@@ -49,6 +49,7 @@ Besitzer: Manfred Neumann (NEUMENNE). Er programmiert nicht selbst, testet aber 
 - **Nach jeder Installation muss der NT aus- und eingeschaltet werden** (Regel von Manfred, 25.11.2026). Preset neu laden reicht nicht; bis dahin rechnet die alte Fassung, und alle Messungen sind wertlos. Danach den NT in nt_helper neu verbinden, ohne nt_helper zu beenden.
 - **Bei jeder Fassung, die auf den NT geht, die Nummer in `Source/Version.h` erhöhen** (`DUB_BUILD_LABEL`, erste Displayzeile) und am Gerät ablesen lassen, welche Fassung läuft.
 - Nach jedem Meilenstein: committen (kleine Commits, englische Commit-Messages), `docs/CHANGELOG.md` auf Deutsch ergänzen.
+- **`docs/STATUS.md` pflegen** (Regel von Manfred, 25.11.2026; Deutsch, einfach, höchstens 40 Zeilen) mit vier Teilen: (1) Stand jetzt in 1–3 Sätzen: woran gearbeitet wird und welche Fassung auf dem NT läuft (Version, Dateigröße, Uhrzeit der Installation); (2) Wartet auf Manfred: was er tun oder entscheiden soll (Hörtest, Freigabe, NT aus/ein usw.), mit genauen Reglerwerten; (3) Letzte Testergebnisse: Mac-Tests, Review, NT-Kurztest, CPU, Speicher; (4) Nächster Schritt laut Bauplan. **STATUS.md nach jedem Teilschritt aktualisieren, committen und pushen, und immer, bevor Manfred etwas gefragt wird.** So kann der Claude-Chat den Stand über GitHub lesen.
 - Repo ist privat. Nichts veröffentlichen, keine Releases, keine E-Mails ohne Manfreds Auftrag.
 
 ## Verbindung zum NT
