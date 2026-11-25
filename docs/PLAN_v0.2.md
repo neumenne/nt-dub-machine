@@ -94,7 +94,11 @@ Ein Preset setzt alle Werte. Danach ist alles frei veränderbar. Die NT-Presets 
 
 ## 4a. Eigene Speicherplätze „User 1“ bis „User 4“ (Wunsch von Manfred, 25.11.2026)
 
-Gehört zu Schritt 6. **Erst nach b7 umsetzen.** Noch nicht geplant und nicht gebaut.
+Gehört zu Schritt 6, wird aber vorgezogen (Fassung b9, Plan von Manfred am 25.11.2026 freigegeben; Entwurf: `docs/design/step6a-user-slots.md`).
+
+**Ergebnis der Prüfung:** Mit Firmware 1.19.0 kann ein Plugin keine eigene Datei auf die SD-Karte schreiben. Die Plätze werden deshalb im NT-Preset mitgespeichert (jedes NT-Preset hat eigene Plätze; sie halten nur, wenn danach das NT-Preset gespeichert wird). Eine gemeinsame Datei ist erst mit einer späteren Firmware möglich und bleibt vorgesehen. Gespeichert wird über den Regler „Save to“ (mit Bestätigung); langes Drücken am Encoder kommt in Schritt 7.
+
+Ursprünglicher Wunsch:
 
 - **Vier eigene Plätze** zusätzlich zu den 8 eingebauten Presets: „User 1“ bis „User 4“.
 - **Bedienung:** Mit dem SOUND-Regler erscheinen nach den eingebauten Presets die Plätze User 1 bis 4. Speichern über eine einfache Geste, zum Beispiel Encoder lange drücken = aktuellen Klang auf den gewählten User-Platz speichern. Kurze Bestätigung im Display („SAVED U2“). Kurzer Encoder-Druck bleibt „Preset neu laden“.

@@ -1,12 +1,13 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 25.11.2026, 20:53 (b8 läuft auf dem NT; Schritt 3 Hall abgeschlossen; als Nächstes User-Speicherplätze planen)
+Zuletzt geändert: 25.11.2026 (b8 läuft auf dem NT; b9 mit User 1 bis 4 ist am Mac in Arbeit, Plan von Manfred freigegeben)
 
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b8** („NT DUB MACHINE 0.2 b8“, 26.892 Byte, installiert 25.11.2026 etwa 20:53 Uhr, ohne Aus-/Einschalten): dunkler Plate Reverb mit Wash. Damping setzt die Decke für die Höhen (5 kHz bei 0, 1,4 kHz bei 60, 600 Hz bei 100). Startwerte: SPACE 0, Reverb decay 40, Damping 60, Wash 0.
 - „Dub Machine Test“ ist neu geladen und steht auf den gespeicherten Werten (Feedback 70, SPACE 0). Manfreds guter Klang: SPACE 35, Reverb decay 40, Damping 60, Feedback 55.
 - **Schritt 3 (Hall) ist abgeschlossen.**
+- **In Arbeit am Mac: b9 mit den Speicherplätzen „User 1“ bis „User 4“** (Plan freigegeben). Zwei neue Regler: SOUND (Init, User 1 bis 4) und „Save to“. Die Plätze liegen im NT-Preset, weil Firmware 1.19.0 keine eigene Datei auf der Karte erlaubt; das kommt erst mit einer späteren Firmware.
 
 ## 2. Wartet auf Manfred
 0. Nichts Dringendes. Wenn am Hall noch etwas auffällt: sagen.
@@ -24,4 +25,4 @@ Zuletzt geändert: 25.11.2026, 20:53 (b8 läuft auf dem NT; Schritt 3 Hall abges
 - Offen: warum der Slot mal 16 %, mal 19 % zeigt; härtester Fall im eigenen Preset (BP, Resonance 100, Saturation 100, Feedback 110).
 
 ## 4. Nächster Schritt laut Bauplan
-- Die User-Speicherplätze („User 1“ bis „User 4“, Bauplan Abschnitt 4a) planen und Manfred den Plan zeigen. Danach Schritt 4 im Bauplan (`docs/PLAN_v0.2.md`): **EVOLVE**.
+- b9 (User 1 bis 4) am Mac fertig bauen, testen, prüfen; dann mit Manfreds Okay auf den NT. Danach Schritt 4 im Bauplan (`docs/PLAN_v0.2.md`): **EVOLVE**.
