@@ -119,3 +119,13 @@ Nachtrag 25.11.2026, b3 gemessen, b4 installiert:
 - **Messung b3 („Halten“, nach dem Neustart des NT, Manfreds Preset, 16 Sekunden Loop-Speicher):** Slot 16 % CPU, Kerne 16 % und 19 %; DRAM 8.448.016 Byte (wie berechnet, unter 12 MB), SRAM 3.936 Byte, DTC 80 Byte, ITC 0. Passt zu Manfreds Ablesung (16,3 % / 16,8 %).
 - **b4 liegt auf dem NT** (Freigabe von Manfred; 18.716 Byte, von nt_helper geprüft, Dateizeit 14:45 Uhr, `NDb1` erkannt). Preset „Dub Machine Test“ unverändert, nichts gespeichert. b4 rechnet erst nach dem Aus- und Einschalten des NT; dann zeigt die erste Displayzeile „NT DUB MACHINE 0.2 b4“.
 - Technischer Hinweis: Nach einem Neustart von nt_helper bleibt die Verbindung der Claude-App zu nt_helper tot („Upstream session is not connected“), auch nach „Reconnect“. Der Dienst von nt_helper selbst antwortet aber. Diese Installation und Messung liefen deshalb über eine direkte Abfrage desselben Dienstes (`http://127.0.0.1:3847/mcp`) mit denselben Werkzeugen.
+
+Nachtrag 25.11.2026, b4 läuft am NT, Kurztest und härtester Fall gemessen:
+- **b4 läuft:** Nach dem Aus- und Einschalten zeigt der NT „NT DUB MACHINE 0.2 b4“ (von Manfred abgelesen). Die Versionsangabe erfüllt ihren Zweck.
+- **Mit Manfreds Preset (16 Sekunden):** Slot 19 % CPU, Kerne 19 % und 21 bis 22 %; DRAM 8.448.016 Byte, SRAM 3.936 Byte, DTC 80, ITC 0. Kurz davor zeigte b3 mit demselben Preset 16 %. Am Code liegt das nicht (b4 unterscheidet sich nur im Anzeigetext); vermutlich hängt der Wert davon ab, was gerade läuft (Clock, Loop, Musik). Nicht geklärt.
+- **Kurztest (eigener Test-Slot, 8 Sekunden, Standardwerte): bestanden.** 38 Regler, Slot-CPU fünfmal 15 %, Kern-Spitze 37 % bei zwei Dub Machines. Test-Slot entfernt.
+- **Härtester Fall am eigenen Test-Slot** (mit Manfreds Erlaubnis; Filter type BP, Resonance 100, Saturation 100, Feedback 110, sonst Standardwerte, 8 Sekunden): **Slot 17 %**, sechsmal gleich. Das sind 2 Punkte mehr als derselbe Slot mit Standardwerten (15 %). Beide Dub Machines zusammen: Kerne 36 bis 37 % und 39 %. Grenze je Slot 35 %.
+- Einschränkung: Der Test-Slot hatte Standardwerte, nicht Manfreds Einstellungen. Auf sein Preset übertragen wären es geschätzt etwa 21 % (19 + 2); das ist gerechnet, nicht gemessen.
+- Danach: Test-Slot entfernt, Preset „Dub Machine Test“ hat wieder einen Slot, alle 38 Werte verglichen und unverändert, nichts gespeichert.
+- Nicht gemessen: Kurztest mit 16 und 32 Sekunden (passt neben dem geladenen Preset nicht in den Speicher; ginge nur auf einem leeren Preset).
+- **Hinweis von Manfred:** Nach dem Aus- und Einschalten des NT muss oft das USB-Kabel neu eingesteckt werden, sonst antwortet der NT nt_helper nicht.
