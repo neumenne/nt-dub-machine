@@ -8,7 +8,7 @@ Zuletzt geändert: 25.11.2026 (b5 „Clock-Ausfall“ am Mac fertig)
 - **b5 („ohne Clock weiterlaufen“, Display „EXT LOST“) ist am Mac fertig**: gebaut, getestet, unabhängig geprüft (18.892 Byte). Noch nicht auf dem NT.
 
 ## 2. Wartet auf Manfred
-1. Okay geben, dass b5 auf den NT darf. Danach: NT aus/an, „0.2 b5“ ablesen, Clock source „External CV“, Pam's stoppen (nach 2 Sekunden „EXT LOST“, Echo läuft weiter) und wieder starten („EXT LOCK“, kein Knacken).
+1. **b5 ist zur Installation freigegeben, aber der NT antwortet nt_helper gerade nicht.** Bitte USB-Kabel am NT neu einstecken und in nt_helper neu verbinden (nt_helper nicht beenden), dann Bescheid geben. Nach der Installation: NT aus/an, „0.2 b5“ ablesen, Clock source „External CV“, Pam's stoppen (nach 2 Sekunden „EXT LOST“, Echo läuft weiter) und wieder starten („EXT LOCK“, kein Knacken).
 2. Entscheiden: Soll der Kurztest mit 16 und 32 Sekunden Loop-Speicher noch laufen? Dafür müsste am NT kurz ein leeres Preset geladen sein (nichts speichern). Nicht dringend.
 3. Freiwillig: härtesten Fall im eigenen Preset ablesen (Filter type BP, Resonance 100, Saturation 100, Feedback 110; danach zurück auf Soft, 0, 0, 70; nichts speichern).
 
