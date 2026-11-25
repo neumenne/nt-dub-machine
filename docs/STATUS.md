@@ -8,10 +8,10 @@ Zuletzt geändert: 25.11.2026 (nach Commit „STATUS.md eingeführt“)
 - In Arbeit: eigene Aufgabe „Clock-Ausfall“ (ohne Clock weiterlaufen, Display „EXT LOST“), dort entsteht zuerst ein Plan für Manfred.
 
 ## 2. Wartet auf Manfred
-1. **Freigabe für Fassung b4** (zeigt „NT DUB MACHINE 0.2 b4“ im Display, Klang unverändert): Ja oder Nein. Datei `Build/b4/NT_Dub_Machine.o`, 18.716 Byte.
-2. Nach einer Installation: NT aus- und einschalten, „Dub Machine Test“ laden, erste Displayzeile ablesen.
-3. **NT in nt_helper neu verbinden, ohne nt_helper zu beenden.** Sonst kann Claude nicht messen.
-4. **Härtester Fall:** entweder selbst einstellen und Slot-CPU ablesen (Filter type BP, Resonance 100, Saturation 100, Feedback 110; danach zurück auf Soft, 0, 0, 70; nichts speichern), oder Claude erlauben, das an einem eigenen Test-Slot zu tun.
+1. **Verbindung Claude ↔ nt_helper herstellen.** nt_helper wurde neu gestartet, dadurch ist die Leitung dieser Claude-Sitzung tot („Upstream session is not connected“). In der Claude-App `/mcp` tippen und bei „nt_helper“ auf „Reconnect“ drücken; nt_helper dabei nicht beenden. Hilft das nicht: neue Claude-Sitzung starten, während nt_helper läuft.
+2. Danach installiert Claude **b4** (Freigabe vom 25.11.2026 liegt vor; `Build/b4/NT_Dub_Machine.o`, 18.716 Byte, sha256 `f85ccf51…`).
+3. Nach der Installation: NT aus- und einschalten, „Dub Machine Test“ laden, erste Displayzeile ablesen (soll „NT DUB MACHINE 0.2 b4“ zeigen), NT in nt_helper neu verbinden **ohne nt_helper neu zu starten**.
+4. Härtester Fall: Manfred hat erlaubt, dass Claude ihn an einem eigenen Test-Slot misst (BP, Resonance 100, Saturation 100, Feedback 110). Sein Preset bleibt unverändert.
 
 ## 3. Letzte Testergebnisse
 - Mac-Tests (b4): alle grün (`sh Tests/run.sh`), Objektprüfung bestanden.
