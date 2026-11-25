@@ -23,6 +23,11 @@ inline float sqrtNewton(float x, float seed, int iterations) {
         y = .5f * (y + x / y);
     return y;
 }
+// tan(x) for 0 <= x <= 0.4*pi (Pade 3/2, error below 1 %). Avoids a tanf firmware import.
+inline float tanApprox(float x) {
+    float x2 = x * x;
+    return x * (15.f - x2) / (15.f - 6.f * x2);
+}
 inline float onePole(float sr, float hz) {
     return 1.f - expf(-6.2831853f * hz / sr);
 }

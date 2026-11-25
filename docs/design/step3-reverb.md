@@ -14,7 +14,7 @@ looper -> wetGate -> tape "colored" --------------------------------.
    [DubDelay: write saturator, line, loop filter] -> echo x DUB DELAY -> (+) = wet
                                                               |      |
       m = (wet.l + wet.r) / 2 --------------------------------|------+ x dG(SPACE)
-      5*sat(m/5) -> half-band down 2 -> HP 140 Hz -> LP -> x gIn     |
+      clamp 5 V -> half-band down 2 -> HP 140 Hz -> ceiling -> x gIn |
       6 allpass diffusers -> TANK (nodes a', b') -------------'      |
       6 taps per channel x 0.41 -> half-band up 2 -> x gR(SPACE) -> (+)
                                                                      v
@@ -30,7 +30,7 @@ looper -> wetGate -> tape "colored" --------------------------------.
 - Figure-8 plate tank after Griesinger/Dattorro ("Effect Design Part 1", JAES 1997). Own delay
   lengths and tap positions, no third-party code. Alternative considered: 8-line FDN; rejected,
   it needs 12-16 lines for a smooth pad at long decays (about 1.3-1.5x the cost [E]).
-- The tank runs at half the sample rate. The target is dark (damping corner at most 8 kHz), so
+- The tank runs at half the sample rate. The target is dark (ceiling at most 5 kHz; 8 kHz in b6), so
   nothing audible is lost, and compute and memory halve. Resampling: 5th-order Butterworth
   half-band as two polyphase first-order allpasses, coefficients 0.105573 and 0.527864
   (-0.17 dB at 0.2 fs, -14 dB at 0.3 fs, -29 dB at 0.35 fs, -49 dB at 0.4 fs; checked).
@@ -42,8 +42,18 @@ looper -> wetGate -> tape "colored" --------------------------------.
 - Decay: one gain per half, `kd = expf(-6.9078 * 0.43588 / RT60)`, RT60 = 1.5 * 40^d seconds
   (1.5 / 4.5 / 13.7 / 60 s at 0 / 30 / 60 / 100 %). kd is at most 0.951.
   Input gain `gIn = sqrt(1 - kd^2)` keeps the level of a sustained chord when Decay moves.
-- Damping: one-pole low-pass per half, corner 8000 * 10^(-d) Hz (8 k / 2 k / 800 Hz), at most
-  0.4 x internal rate. Input low-pass at twice that. Fixed input high-pass at 140 Hz.
+- Damping (as built in b7, after the owner found b6 too bright even at Damping 100): a
+  "ceiling" in front of the tank, a 4th-order Butterworth low-pass (two trapezoidal
+  state-variable sections, 24 dB per octave) at 5000 * (600/5000)^d Hz: 5 k / 2.6 k / 1.4 k /
+  600 Hz at 0 / 30 / 60 / 100 %, at most 0.4 x internal rate. The one-pole low-pass in each
+  tank half sits at the same corner. Fixed input high-pass at 140 Hz.
+  b6 had only one-pole filters (tank 8000 * 10^(-d) Hz, input at twice that): with a sustained
+  signal that left 4 / 8 kHz at -10 / -16 dB at Damping 100. b7 measures -15 / -47 dB at the
+  default (30) and -38 / -65 dB (2 / 4 kHz) at Damping 100 (steady white noise, relative to
+  the 500 Hz octave). Damping also shortens the low mids a little more than in b6: RT60 at
+  500 Hz with Reverb decay 60 is 13.7 / 12.9 / 11.0 / 7.2 s at Damping 0 / 30 / 60 / 100.
+  The ceiling also removes the fold-back of very bright input (13 kHz tone: -93 dB, b6 -14 dB).
+  Cost: two float divisions per tank sample (g is smoothed per sample), SRAM +16 bytes.
 - Modulation: two sine LFOs (coupled form, no libm), 0.43 and 0.67 Hz, +-0.8 ms on the first
   allpass of each half, linear interpolation.
 - Output: six taps per channel from the four plain delays, signs + + - + - - (sum zero, so DC
@@ -68,19 +78,22 @@ parameter forces the same fade and flush.
   (As built: the architect's `0.97 - gW` would have lowered a Feedback of 98 or 99 % as soon as
   the reverb is on; with `max(0.97, F)` the sum never exceeds what Feedback alone allows today.)
 - At and above 100 % (hold) the Wash gain is 0 and hold behaves as before.
+- b7: the ceiling sits between the reverb input and the nodes. The bound still holds because
+  the Butterworth cascade never exceeds gain 1 and its coefficient moves slowly (50 ms
+  smoothing per sample). If that smoothing ever moves to control rate it must stay slow.
 - Worst-case small-signal loop gain: `fb + gW <= max(0.97, F) < 1` below 100 % Feedback.
 - Cost of the guarantee: at Wash 100 the wash in the line is about -11 / -19 / -27 dB relative
   to the reverb input at 3 / 13.7 / 60 s decay. A stronger law (exponent 0.25 instead of 0.5 in
   nW) gives +5 to +8 dB but a loop gain up to 1.7 at one tank mode: level-bounded, but it can
-  settle into a standing drone. Owner decides by ear.
+  settle into a standing drone. The owner chose the safe law by ear (2026-11-25).
 
 ## Parameters (appended after Saturation)
 
 | Idx | Name | Range | Default | Mapping |
 |---|---|---|---|---|
 | 37 | `SPACE` | 0-100 % | 0 (bypass) | return gR = 1.2 s sqrt(s); direct dG = 1 - 0.6 s^2 |
-| 38 | `Reverb decay` | 0-100 % | 60 | RT60 = 1.5 * 40^d s |
-| 39 | `Damping` | 0-100 % | 60 | corner 8000 * 10^(-d) Hz |
+| 38 | `Reverb decay` | 0-100 % | 40 (b6: 60) | RT60 = 1.5 * 40^d s (6.6 s at 40) |
+| 39 | `Damping` | 0-100 % | 30 (b6: 60) | ceiling 5000 * 0.12^d Hz |
 | 40 | `Wash` | 0-100 % | 0 | see above |
 
 ## Memory and CPU
@@ -90,6 +103,12 @@ parameter forces the same fade and flush.
 - CPU [E]: nominal 2.8 %, realistic about 5 % (4-7 %) with the reverb on, 0 % when off.
   The same counting was low by 1.6-2x in step 2. Fallbacks if above 6.5 %: LFO and coefficient
   smoothing at control rate, 8 instead of 12 output taps, 4 diffusers.
+
+## Owner decisions after hearing b6 on the device (2026-11-25)
+
+Wash stays in the safe law (`strongWash = false`). At SPACE 100 the echoes step back
+(`directDip = 0.6`). Reverb too bright and the defaults too big: see Damping and the table above.
+Measured on the device with the reverb on: slot 22 %, total 24 % (reverb about 6 points).
 
 ## Risks
 
@@ -104,7 +123,7 @@ the tank is linear with loop gain below 1), wash injection 2.5 V, wet bus 5 V.
 ## Tests (dsp-tester, `Tests/test_step3.cpp`)
 
 R1 bypass exact (T1 unchanged; SPACE 60 -> 0 returns to the reference). R2 parameter table.
-R3 RT60 1.5 / 4.5 / 13.7 / 60 s +-15 %. R4 darkness and half-band rejection. R5 level across
+R3 RT60 1.5 / 4.5 / 13.7 / 60 s +-15 %. R4 darkness, the ceiling with a sustained signal, and half-band rejection. R5 level across
 Decay, L/R decorrelation, DC. R6 echo density. R7 bounds and R8 no self-oscillation over
 Feedback 0-110 x Wash 100 x Decay 100 x filter types; hold identical with Wash 100 vs 0.
 R9 zero tail, no denormals. R10 no clicks on control moves and on/off cycles. R11 32-96 kHz,

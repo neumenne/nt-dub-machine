@@ -5,19 +5,21 @@ namespace dub {
 // allpass, delay, damping low-pass, allpass, delay) behind six input diffusers, after the
 // published Griesinger/Dattorro topology, with own lengths and taps.
 // The tank runs at half the sample rate behind a 5th-order Butterworth half-band filter, so it
-// carries nothing above 0.2 x the sample rate. Design: docs/design/step3-reverb.md.
+// carries nothing above 0.2 x the sample rate. In front of the tank sits the "ceiling": a
+// 4th-order low-pass set by Damping (5 kHz down to 600 Hz), which is what makes the reverb dark.
+// Design: docs/design/step3-reverb.md.
 // All memory comes from the host; nothing here allocates.
 class PlateReverb {
   public:
-    enum { kLines = 14, kTaps = 6 };
+    enum { kLines = 14, kTaps = 6, kStates = 16 };
     // Length in tank samples of a reference length given at 24 kHz tank rate.
     static uint32_t scaled(uint32_t reference, float sampleRate);
     static uint32_t floatsNeeded(float sampleRate);
     void init(float *memory, float sampleRate);
-    // Tuning switch, pending the owner's decision by ear (not a parameter). false: the Wash
-    // return can never self-oscillate. true: 5 to 8 dB stronger, but the loop gain at single
-    // tank modes can exceed 1, so extreme settings may settle into a standing drone (still
-    // bounded in level). Takes effect at the next configure().
+    // Tuning switch (not a parameter). false: the Wash return can never self-oscillate; the
+    // owner chose this by ear on the device (2026-11-25). true: 5 to 8 dB stronger, but the
+    // loop gain at single tank modes can exceed 1, so extreme settings may settle into a
+    // standing drone (still bounded in level). Takes effect at the next configure().
     bool strongWash = false;
     // Control rate. decay and damping 0..1.
     void configure(float decay, float damping);
@@ -52,9 +54,10 @@ class PlateReverb {
         return total;
     }
     float state(int n) const {
-        const float s[13] = {hp,   inLp, dampA, dampB, dn0,   dn1,  upL0,
-                             upL1, upR0, upR1,  lfoS1, lfoS2, dnOdd};
-        return s[n % 13];
+        // 10 and 11 are the two oscillators (they never rest); all others rest at silence.
+        const float s[kStates] = {hp,   tone2B, dampA, dampB, dn0,   dn1,    upL0,   upL1,
+                                  upR0, upR1,   lfoS1, lfoS2, dnOdd, tone1A, tone2A, tone1B};
+        return s[n % kStates];
     }
 
   private:
@@ -69,8 +72,10 @@ class PlateReverb {
     uint32_t tapL[kTaps] = {}, tapR[kTaps] = {};
     float fsI = 24000, cs = .001f, hpA = .03f, depth = 19.f;
     float kd = .5f, kdT = .5f, gIn = .8f, gInT = .8f, nW = .5f, nWT = .5f;
-    float dampC = .4f, dampCT = .4f, inC = .6f, inCT = .6f;
-    float hp = 0, inLp = 0, dampA = 0, dampB = 0;
+    float dampC = .4f, dampCT = .4f, toneG = .3f, toneGT = .3f;
+    float hp = 0, dampA = 0, dampB = 0;
+    // Ceiling low-pass: two state-variable sections (A, B), two states each.
+    float tone1A = 0, tone2A = 0, tone1B = 0, tone2B = 0;
     float lfoS1 = 0, lfoC1 = 1, lfoS2 = 0, lfoC2 = 1, lfoE1 = 0, lfoE2 = 0;
     float nodeA = 0, nodeB = 0, outL = 0, outR = 0;
     float dn0 = 0, dn1 = 0, dnOdd = 0, upL0 = 0, upL1 = 0, upR0 = 0, upR1 = 0;

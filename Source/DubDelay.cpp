@@ -1,12 +1,5 @@
 #include "DubDelay.h"
 namespace dub {
-namespace {
-// tan(x) for 0 <= x <= 0.4*pi (Pade 3/2, error below 1 %). Avoids a tanf firmware import.
-inline float tanApprox(float x) {
-    float x2 = x * x;
-    return x * (15.f - x2) / (15.f - 6.f * x2);
-}
-} // namespace
 
 void DubDelay::configure(float sr, float low, float high, float tone, int filterType,
                          float resonance, float saturation) {

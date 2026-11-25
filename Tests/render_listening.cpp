@@ -193,7 +193,7 @@ static float stab2(int i, double until) {
     return (float)(s * env * .6);
 }
 struct Reverb {
-    float space = 0, decay = .6f, damping = .6f, wash = 0, feedback = .7f, directDip = .6f;
+    float space = 0, decay = .4f, damping = .3f, wash = 0, feedback = .7f, directDip = .6f;
     bool strongWash = false;
     double seconds = 40, inputUntil = 20;
     // The rest of the setting; the defaults are the typical dub setting described below.
@@ -256,7 +256,7 @@ static void renderStep3() {
         s.decay = decay * .01f;
         renderReverb("step3_03_reverb_decay_" + three(decay) + "_space_060", s);
     }
-    for (int damping : {30, 60, 90}) {
+    for (int damping : {0, 30, 60, 100}) {
         Reverb s;
         s.space = .6f;
         s.damping = damping * .01f;
@@ -326,6 +326,24 @@ static void renderStep3() {
         renderReverb(std::string("step3_10_drone_test_") + (strong ? "strong" : "safe") +
                          "_wash_100_short_delay_filters_open_3_minutes",
                      s);
+    }
+    // The setting the owner liked on the device (b6): SPACE 35, Reverb decay 40, Feedback 55,
+    // here with the darker tuning of b7 at four Damping values, and with Wash 50.
+    for (int damping : {0, 30, 60, 100}) {
+        Reverb s;
+        s.space = .35f;
+        s.decay = .4f;
+        s.feedback = .55f;
+        s.damping = damping * .01f;
+        renderReverb("step3_11_space_035_decay_040_feedback_055_damping_" + three(damping), s);
+    }
+    {
+        Reverb s;
+        s.space = .35f;
+        s.decay = .4f;
+        s.feedback = .55f;
+        s.wash = .5f;
+        renderReverb("step3_11_space_035_decay_040_feedback_055_wash_050", s);
     }
 }
 int main() {

@@ -27,6 +27,21 @@ const float kKeepAlive = 1e-18f;
 inline float flush(float v) {
     return (v + 1e-18f) - 1e-18f;
 }
+// The ceiling is a 4th-order Butterworth low-pass: two 2nd-order sections with these 1/Q.
+// Together they never exceed gain 1 at any frequency (the Wash bound relies on that, and on g
+// moving slowly: tick() smooths it over 50 ms; an unsmoothed g can push the gain above 1).
+// The gentle section runs first so that nothing peaks in between.
+const float kToneK1 = 1.8477591f, kToneK2 = .7653669f;
+// One 2nd-order low-pass section (trapezoidal state-variable filter; stable for every g > 0,
+// and its states stay valid while g moves). g = tan(pi * corner / rate), k = 1/Q.
+__attribute__((always_inline)) inline float lowpass2(float x, float g, float k, float &s1,
+                                                     float &s2) {
+    float a1 = 1.f / (1.f + g * (g + k)), a2 = g * a1, a3 = g * a2;
+    float v3 = x - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3;
+    s1 = flush(2.f * v1 - s1);
+    s2 = flush(2.f * v2 - s2);
+    return v2;
+}
 inline float tankRate(float sampleRate) {
     return .5f * clamp(finiteOr(sampleRate, 48000.f), 8000.f, 192000.f);
 }
@@ -75,17 +90,17 @@ void PlateReverb::init(float *memory, float sampleRate) {
         depth = room;
     lfoE1 = 6.2831853f * .43f / fsI;
     lfoE2 = 6.2831853f * .67f / fsI;
-    configure(.6f, .6f);
+    configure(.4f, .3f);
     kd = kdT;
     gIn = gInT;
     nW = nWT;
     dampC = dampCT;
-    inC = inCT;
+    toneG = toneGT;
     restart();
 }
 void PlateReverb::configure(float decay, float damping) {
-    decay = clamp(finiteOr(decay, .6f), 0.f, 1.f);
-    damping = clamp(finiteOr(damping, .6f), 0.f, 1.f);
+    decay = clamp(finiteOr(decay, .4f), 0.f, 1.f);
+    damping = clamp(finiteOr(damping, .3f), 0.f, 1.f);
     // RT60 = 1.5 * 40^decay seconds; one gain per tank half (0.43588 s).
     float rt60 = 1.5f * expf(3.6888795f * decay);
     kdT = clamp(expf(-6.9078f * .43588f / rt60), 0.f, .96f);
@@ -95,14 +110,18 @@ void PlateReverb::configure(float decay, float damping) {
     nWT = sqrtNewton((1.f - kdT) / (1.f + kdT), 1.f, 8);
     if (strongWash)
         nWT = sqrtNewton(nWT, 1.f, 8);
-    float corner = clamp(8000.f * expf(-2.3025851f * damping), 200.f, .4f * fsI);
+    // Damping sets the ceiling: 5 kHz at 0, about 2.6 kHz at 30, 1.4 kHz at 60, 600 Hz at 100
+    // (5000 * (600/5000)^damping). Above it the reverb falls by 24 dB per octave. The low-pass
+    // inside the tank sits at the same corner, so what is left of the treble also dies first.
+    float corner = clamp(5000.f * expf(-2.1202635f * damping), 200.f, .4f * fsI);
     dampCT = onePole(fsI, corner);
-    inCT = onePole(fsI, clamp(2.f * corner, 200.f, .45f * fsI));
+    toneGT = tanApprox(3.14159265f * corner / fsI);
 }
 void PlateReverb::resetState() {
     for (int i = 0; i < kLines; ++i)
         line[i].w = 0;
-    hp = inLp = dampA = dampB = 0;
+    hp = dampA = dampB = 0;
+    tone1A = tone2A = tone1B = tone2B = 0;
     lfoS1 = lfoS2 = 0;
     lfoC1 = lfoC2 = 1;
     nodeA = nodeB = outL = outR = 0;
@@ -139,7 +158,11 @@ void PlateReverb::hygiene() {
     gIn = settle(gIn, gInT, 1e-7f);
     nW = settle(nW, nWT, 1e-7f);
     dampC = settle(dampC, dampCT, 1e-7f);
-    inC = settle(inC, inCT, 1e-7f);
+    toneG = settle(toneG, toneGT, 1e-7f);
+    if (!(toneG > 0.f)) { // the filter needs g > 0; only damaged memory gets here
+        toneG = toneGT;
+        broken = true; // the filter states may be huge by now: have the engine flush
+    }
     // The coupled-form oscillators keep their amplitude; restart them if they ever break.
     if (!(fabsf(lfoS1) <= 2.f) || !(fabsf(lfoC1) <= 2.f)) {
         lfoS1 = 0;
@@ -156,18 +179,19 @@ inline void PlateReverb::tick(float x) {
     gIn += cs * (gInT - gIn);
     nW += cs * (nWT - nW);
     dampC += cs * (dampCT - dampC);
-    inC += cs * (inCT - inC);
-    // Input: bounded to 5 V, low cut, high cut, level compensation for the decay.
+    toneG += cs * (toneGT - toneG);
+    // Input: bounded to 5 V, low cut, ceiling (high cut), level compensation for the decay.
     if (!(fabsf(x) <= 5.f))
         x = x > 5.f ? 5.f : (x < -5.f ? -5.f : 0.f); // NaN becomes 0
     hp = flush(hp + hpA * (x - hp));
     x -= hp;
-    inLp = flush(inLp + inC * (x - inLp));
+    x = lowpass2(x, toneG, kToneK1, tone1A, tone2A);
+    x = lowpass2(x, toneG, kToneK2, tone1B, tone2B);
     // kKeepAlive: a constant far below anything audible keeps every line and filter behind
     // this point away from the denormal range (they settle near 1e-18 instead of decaying
     // through it). The output taps cancel it (their signs sum to zero), so it is added again
     // to the tap sums for the up-sampling filters.
-    x = inLp * gIn + kKeepAlive;
+    x = x * gIn + kKeepAlive;
     for (int i = 0; i < 6; ++i) {
         Line &q = line[i];
         float d = q.d[q.w], v = x - kDiffusion[i] * d;

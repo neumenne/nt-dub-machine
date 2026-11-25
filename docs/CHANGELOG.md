@@ -193,3 +193,17 @@ Nachtrag 25.11.2026, Manfreds Hörtest b6 am NT (nichts gespeichert):
 - **CPU am NT mit Hall** (SPACE 60 und 35, Wash 50): Slot 22 %, gesamt 24 % (Grenze 35 %). Der Hall kostet also etwa 6 Punkte, wie geschätzt.
 - **Neue Regel von Manfred:** Plugins nur installieren, wenn am NT das leere Preset „Init“ geladen ist; danach kein Aus-/Einschalten, Preset einfach neu laden. Steht in `CLAUDE.md`.
 - Daraus entsteht Fassung b7.
+
+Nachtrag 25.11.2026, Fassung b7: Hall dunkler, neue Startwerte (am Mac fertig, noch nicht auf dem NT):
+- **Anlass:** Manfreds Hörtest von b6 (Hall zu hell, auch bei Damping 100; Startwerte zu mächtig).
+- **Ursache gefunden und gemessen:** b6 hatte nur sehr flache Höhenfilter. Bei einem dauernd klingenden Signal lagen die Höhen selbst bei Damping 100 nur wenig unter den Mitten (4 kHz −10 dB, 8 kHz −17 dB).
+- **Neu: eine feste „Decke“ für die Höhen** vor dem Hall (steiler Filter, 24 dB pro Oktave), die Damping verschiebt: 5 kHz bei Damping 0, etwa 2,6 kHz bei 30, 1,4 kHz bei 60, 600 Hz bei 100. Der Filter im Hall selbst sitzt auf derselben Frequenz.
+- **Gemessen (Dauerrauschen, bezogen auf 500 Hz):** Damping 0: 4 kHz −3 dB, 8 kHz −21 dB. Damping 30: 2 kHz −2, 4 kHz −15, 8 kHz −47 dB. Damping 60: 2 kHz −12, 4 kHz −38 dB. Damping 100: 1 kHz −14, 2 kHz −39, 4 kHz −65 dB, also wirklich dumpf.
+- **Startwerte:** Reverb decay 40 statt 60 (Ausklang etwa 6,6 statt 14 Sekunden), Damping 30 statt 60 (wegen der neuen Skala; Höhen bis knapp 3 kHz). Feedback stand schon auf 55. **SPACE startet weiter bei 0** (Hall aus), siehe Frage an Manfred in `docs/STATUS.md`.
+- **Unverändert:** Wash sanft, Echos treten bei SPACE 100 zurück, alle anderen Regler, Speicherbedarf des Halls. Mit SPACE 0 und Wash 0 klingt alles exakt wie 0.1.1 (Test T1: 0 V Unterschied).
+- **Nebenwirkung:** Auch Wash ist dunkler, weil er aus dem Hall kommt. Bei gleichem SPACE ist der Hall etwas leiser, weil die Höhen fehlen.
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b7/NT_Dub_Machine.o`, 26.888 Byte (b6: 26.676), sha256 `04557f41…`. Erste Displayzeile „NT DUB MACHINE 0.2 b7“. SRAM-Struktur 1.000 Byte (b6: 984).
+- **Tests am Mac:** `sh Tests/run.sh` vollständig grün, Objektprüfung bestanden (keine neuen Importe). Neuer Test für die Höhen-Decke bei Dauersignal (R4). Hörbeispiele neu gerendert, neu dabei `Tests/out/step3_11_space_035_decay_040_feedback_055_*.wav` (Manfreds gute Einstellung mit Damping 0, 30, 60, 100 und mit Wash 50).
+- **CPU:** am Mac hochgerechnet kostet der Hall jetzt etwa 7,1 statt 6,5 Punkte (der neue Filter etwa 0,6). Am NT gemessen waren es bei b6 etwa 6 Punkte (Slot 22 %); für b7 sind also etwa 22 bis 23 % zu erwarten. Schätzung, noch nicht gemessen.
+- **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; ein Test maß die Höhen-Abklingzeit nicht mehr sauber (behoben), dazu Kleinigkeiten (behoben). Danach alles noch einmal gebaut und getestet.
+- **Offen:** Manfreds Antwort zum Startwert von SPACE, sein Okay für den NT (vorher „Init“ laden), dann Hörtest und CPU am Gerät.

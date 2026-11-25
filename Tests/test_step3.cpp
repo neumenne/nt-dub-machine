@@ -139,7 +139,7 @@ struct RevRig {
         const float *m = e.reverb.memoryBegin();
         for (uint32_t k = 0; k < e.reverb.memoryFloats(); ++k)
             count += subnormal(m[k]);
-        for (int k = 0; k < 13; ++k)
+        for (int k = 0; k < dub::PlateReverb::kStates; ++k)
             count += subnormal(e.reverb.state(k));
         return count;
     }
@@ -256,15 +256,19 @@ static Biquad bandpass(double sr, double hz, double q) {
 }
 // Decay time by Schroeder backward integration, straight-line fit between two levels of the
 // decay curve, extrapolated to 60 dB. hz == 0: broadband. Returns -1 if the record is too short.
+// sections: band-pass sections in series. Two are enough while the band carries about as much
+// as its neighbours; a band far down a steep slope needs more, or the result is the decay of
+// what leaks in from the louder bands.
 static double rt60(const std::vector<float> &h, int sr, double hz, double from = -5,
-                   double to = -25) {
+                   double to = -25, int sections = 2) {
     size_t n = h.size();
     std::vector<double> e(n);
-    Biquad a = bandpass(sr, hz > 0 ? hz : 1000, 1.414), b = a;
+    std::vector<Biquad> f((size_t)sections, bandpass(sr, hz > 0 ? hz : 1000, 1.414));
     for (size_t i = 0; i < n; ++i) {
         double v = h[i];
         if (hz > 0)
-            v = b.run(a.run(v));
+            for (Biquad &q : f)
+                v = q.run(v);
         e[i] = v * v;
     }
     double total = 0;
@@ -648,7 +652,7 @@ static void darknessTest() {
     double tilt[4], top[4], low[4], high[4];
     std::puts("     tail spectrum 0.5-1.9 s after a white noise burst, Reverb decay 60 %, dB per Hz "
               "relative to the 500 Hz octave:");
-    std::puts("     Damping | corner  |  250 |   1k |    2k |    4k |    8k | share above 14.4k | "
+    std::puts("     Damping | ceiling |  250 |   1k |    2k |    4k |    8k | share above 14.4k | "
               "RT60 500 Hz | RT60 4 kHz");
     for (int k = 0; k < 4; ++k) {
         Plate p(sr, .6f, damping[k]);
@@ -662,20 +666,74 @@ static void darknessTest() {
         tilt[k] = rel(2828, 5657);
         top[k] = 10 * std::log10(band(s, sr, 14400, 24000) / band(s, sr, 0, 24000));
         low[k] = rt60(l, sr, 500);
-        high[k] = rt60(l, sr, 4000);
+        // Six sections: the 4 kHz octave lies up to 87 dB below the 500 Hz octave here (ceiling),
+        // and with two sections the figure was the decay of leaked low mids.
+        high[k] = rt60(l, sr, 4000, -5, -25, 6);
         std::printf("     %5.0f %% | %5.0f Hz | %4.1f | %4.1f | %5.1f | %5.1f | %5.1f | %10.1f dB    "
                     " | %7.2f s   | %6.2f s\n",
-                    damping[k] * 100, 8000 * std::pow(10.0, -(double)damping[k]), rel(177, 354),
+                    damping[k] * 100, 5000 * std::pow(.12, (double)damping[k]), rel(177, 354),
                     rel(707, 1414), rel(1414, 2828), tilt[k], rel(5657, 11314), top[k], low[k],
                     high[k]);
         // Above 0.3 fs only what the half-band filters let through (their transition band
         // reaches from 0.2 to 0.3 fs, so at Damping 0 a little is left).
         EXPECT(top[k] <= (k == 0 ? -30 : -40));
         EXPECT(high[k] > 0 && high[k] < low[k]); // the treble dies first, at every Damping
-        if (k > 0)
+        if (k > 0) {
             EXPECT(tilt[k] < tilt[k - 1] - 3); // more Damping is darker
+            EXPECT(high[k] < high[k - 1]);     // and the treble dies faster
+        }
     }
-    EXPECT(high[2] <= .5 * low[2]); // default Damping: 4 kHz lasts at most half as long as 500 Hz
+    EXPECT(high[1] <= .5 * low[1]); // default Damping: 4 kHz lasts at most half as long as 500 Hz
+    // (d) The owner's tuning request after hearing b6 on the device ("too bright even at
+    // Damping 100"): with a sustained signal the reverb has a real ceiling. Steady white noise
+    // in, output spectrum as density per Hz relative to the 500 Hz octave. b6 measured -3 / -6 dB
+    // (4 / 8 kHz) at Damping 30 and -5 / -10 / -16 dB (2 / 4 / 8 kHz) at Damping 100.
+    // At Damping 100 the 600 Hz ceiling already cuts into the 500 Hz reference octave, so the
+    // printed cut is a little smaller than the real one (the checks err on the safe side).
+    std::puts("     steady white noise, Reverb decay 40 %, dB per Hz relative to the 500 Hz octave:");
+    std::puts("     Damping | ceiling |    1k |    2k |    4k |    8k");
+    for (int k = 0; k < 4; ++k) {
+        Plate p(sr, .4f, damping[k]);
+        for (long i = 0; i < 8L * sr; ++i)
+            p.step(noise());
+        std::vector<float> y(65536);
+        double level[4] = {};
+        static double before4k = 0;
+        for (int pass = 0; pass < 4; ++pass) {
+            for (size_t i = 0; i < y.size(); ++i)
+                y[i] = p.step(noise()).l;
+            std::vector<double> s = spectrum(y.data(), (int)y.size());
+            double ref = band(s, sr, 354, 707) / 353;
+            const double edge[5] = {707, 1414, 2828, 5657, 11314};
+            for (int b = 0; b < 4; ++b)
+                level[b] += 10 * std::log10(band(s, sr, edge[b], edge[b + 1]) /
+                                            (edge[b + 1] - edge[b]) / ref) / 4;
+        }
+        std::printf("     %5.0f %% | %5.0f Hz | %5.1f | %5.1f | %5.1f | %5.1f\n", damping[k] * 100,
+                    5000 * std::pow(.12, (double)damping[k]), level[0], level[1], level[2],
+                    level[3]);
+        if (k == 0) { // brightest setting: open up to about 5 kHz, little above
+            EXPECT(level[2] >= -6);
+            EXPECT(level[3] <= -15);
+        }
+        if (k == 1) { // default: treble up to about 3 kHz
+            EXPECT(level[1] >= -4);
+            EXPECT(level[2] <= -10);
+            EXPECT(level[3] <= -35);
+        }
+        if (k == 2) { // Damping 60
+            EXPECT(level[1] <= -8);
+            EXPECT(level[2] <= -30);
+        }
+        if (k > 0)
+            EXPECT(level[2] < before4k - 8); // every step of Damping takes treble away
+        before4k = level[2];
+        if (k == 3) { // Damping 100 is really dull
+            EXPECT(level[0] <= -8);
+            EXPECT(level[1] <= -30);
+            EXPECT(level[2] <= -50);
+        }
+    }
     // How much of a tone above the tank's range comes back as a (wrong) tone inside it.
     for (float d : {0.f, .6f}) {
         Plate a(sr, 0, d), b(sr, 0, d);
@@ -684,7 +742,8 @@ static void darknessTest() {
                     "%.1f dB relative to a 1 kHz tone, Damping %.0f %%\n",
                     dB(alias / in), d * 100);
     }
-    verdict("half-band rejection as designed; tail darker with Damping, treble dies first");
+    verdict("half-band rejection as designed; tail darker with Damping, treble dies first; "
+            "ceiling 5 kHz to 600 Hz with a sustained signal");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1473,7 +1532,7 @@ static void zeroTailTest() {
         float residue = 0;
         for (long i = 0; i < limit && zeroAt < 0; ++i) {
             dub::Stereo y = p.step(0);
-            for (int k = 0; k < 12; ++k)
+            for (int k = 0; k < dub::PlateReverb::kStates; ++k)
                 subnormals += subnormal(p.r.state(k));
             subnormals += subnormal(y.l) + subnormal(y.r) + subnormal(p.r.wash().l) +
                           subnormal(p.r.wash().r);
@@ -1485,8 +1544,9 @@ static void zeroTailTest() {
                     residue = fmaxf(residue, fabsf(m[k]));
                 }
                 // States 10 and 11 are the two oscillators; they never rest.
-                for (int k = 0; k < 10; ++k)
-                    residue = fmaxf(residue, fabsf(p.r.state(k)));
+                for (int k = 0; k < dub::PlateReverb::kStates; ++k)
+                    if (k != 10 && k != 11)
+                        residue = fmaxf(residue, fabsf(p.r.state(k)));
                 residue = fmaxf(residue, fmaxf(fabsf(y.l), fabsf(y.r)));
                 if (residue == 0.f)
                     zeroAt = i;
@@ -1527,7 +1587,7 @@ static void zeroTailTest() {
             float x = i < 2L * sr ? chordTone(i, sr) : 0.f;
             dub::Stereo y = r.step(x, x);
             subnormals += subnormal(y.l) + subnormal(y.r);
-            for (int k = 0; k < 12; ++k)
+            for (int k = 0; k < dub::PlateReverb::kStates; ++k)
                 subnormals += subnormal(r.e.reverb.state(k));
             for (int k = 0; k < 8; ++k) {
                 float m = r.e.delay.stateMagnitude(k);
@@ -1540,8 +1600,9 @@ static void zeroTailTest() {
         float left = 0, lineLeft = 0;
         for (uint32_t k = 0; k < r.e.reverb.memoryFloats(); ++k)
             left = fmaxf(left, fabsf(r.e.reverb.memoryBegin()[k]));
-        for (int k = 0; k < 10; ++k)
-            left = fmaxf(left, fabsf(r.e.reverb.state(k)));
+        for (int k = 0; k < dub::PlateReverb::kStates; ++k)
+            if (k != 10 && k != 11)
+                left = fmaxf(left, fabsf(r.e.reverb.state(k)));
         for (size_t k = 0; k < r.lineFloats(); ++k)
             lineLeft = fmaxf(lineLeft, fabsf(r.line()[k]));
         dub::Stereo y = r.step(0, 0);
@@ -2371,7 +2432,7 @@ static void reviewFindingsTest(bool soak) {
                     if (scenario)
                         e.c.space = (i / (sr / 2)) % 2 ? 0.f : .6f;
                     e.prepare();
-                    for (int k = 0; k < 13; ++k)
+                    for (int k = 0; k < dub::PlateReverb::kStates; ++k)
                         if (k != 10 && k != 11)
                             bad += subnormal(e.reverb.state(k));
                 }

@@ -99,8 +99,8 @@ static const _NT_parameter parameters[] = {
     {"Saturation", 0, 100, 0, kNT_unitPercent, 0, nullptr},
     // SPACE 0 and Wash 0 (the defaults) switch the reverb off: old presets sound as before.
     {"SPACE", 0, 100, 0, kNT_unitPercent, 0, nullptr},
-    {"Reverb decay", 0, 100, 60, kNT_unitPercent, 0, nullptr},
-    {"Damping", 0, 100, 60, kNT_unitPercent, 0, nullptr},
+    {"Reverb decay", 0, 100, 40, kNT_unitPercent, 0, nullptr},
+    {"Damping", 0, 100, 30, kNT_unitPercent, 0, nullptr},
     {"Wash", 0, 100, 0, kNT_unitPercent, 0, nullptr}};
 static const uint8_t performance[] = {pLoop, pRepeat, pDrift, pDub,
                                       pChaos, pMix,   pTone,  pSpace};

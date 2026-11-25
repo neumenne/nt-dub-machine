@@ -14,7 +14,7 @@ struct Controls {
     int filterType = 0; // DubDelay::Type
     float tone = 0, resonance = 0, saturation = 0;
     // Appended in Beta 0.2 step 3. space == 0 and wash == 0 switch the reverb off entirely.
-    float space = 0, reverbDecay = .6f, damping = .6f, wash = 0;
+    float space = 0, reverbDecay = .4f, damping = .3f, wash = 0;
     bool freeze = false, reverse = false, overdub = false, record = false, clear = false,
          run = true, reset = false, external = false, ping = true;
 };
@@ -55,8 +55,8 @@ class Engine {
     TapeCharacter tape;
     Limiter limiter;
     PlateReverb reverb;
-    // Tuning value, pending the owner's decision by ear (not a parameter): how far the direct
-    // wet signal steps back at SPACE 100 (0.6 = down to 0.4, 0 = echoes stay as loud).
+    // Tuning value (not a parameter): how far the direct wet signal steps back at SPACE 100
+    // (0.6 = down to 0.4, 0 = echoes stay as loud). The owner chose 0.6 by ear (2026-11-25).
     float directDip = .6f;
     bool clockLocked = false, randomActive = false, limited = false;
     // True while the source is external and no clock edge arrived for 2 s: the engine then
