@@ -92,6 +92,17 @@ Seite **Routing:** Input L/R, Output L/R, Output mode, Clock, Reset CV, **Duck C
 
 Ein Preset setzt alle Werte. Danach ist alles frei veränderbar. Die NT-Presets des Nutzers speichern weiterhin den Gesamtzustand.
 
+## 4a. Eigene Speicherplätze „User 1“ bis „User 4“ (Wunsch von Manfred, 25.11.2026)
+
+Gehört zu Schritt 6. **Erst nach b7 umsetzen.** Noch nicht geplant und nicht gebaut.
+
+- **Vier eigene Plätze** zusätzlich zu den 8 eingebauten Presets: „User 1“ bis „User 4“.
+- **Bedienung:** Mit dem SOUND-Regler erscheinen nach den eingebauten Presets die Plätze User 1 bis 4. Speichern über eine einfache Geste, zum Beispiel Encoder lange drücken = aktuellen Klang auf den gewählten User-Platz speichern. Kurze Bestätigung im Display („SAVED U2“). Kurzer Encoder-Druck bleibt „Preset neu laden“.
+- **Gespeichert werden alle Klangregler**, nicht die Verkabelung (Ein-/Ausgänge, Clock-Eingang).
+- **Wichtig:** Die User-Plätze sollen unabhängig vom NT-Preset gelten, also in jedem Preset, in dem die Dub Machine geladen ist, dieselben sein.
+- **Vor dem Planen prüfen** (aktuelle API-Doku über Context7, kein Raten): Darf ein Plugin eine eigene Datei auf der SD-Karte schreiben? Falls nicht: als Notlösung im NT-Preset mitspeichern (`serialise`/`deserialise`) und Manfred den Unterschied erklären.
+- **Ablauf:** erst planen (`dsp-architect`), Manfred den Plan auf Deutsch zeigen, dann bauen.
+
 ## 5. Budgets
 
 | Block | CPU (Schätzung) | Speicher |
@@ -110,7 +121,7 @@ Ein Preset setzt alle Werte. Danach ist alles frei veränderbar. Die NT-Presets 
 3. **Plate Reverb** inkl. Wash-Rückführung.
 4. **EVOLVE**-Modulator (taktgebunden, sanfte Zufallskurven).
 5. **THROW**, **Ducker**, neue CV-Eingänge.
-6. **Preset-System** (SOUND, Überblendung, Encoder-Druck = neu laden).
+6. **Preset-System** (SOUND, Überblendung, Encoder-Druck = neu laden) **und vier eigene Speicherplätze „User 1“ bis „User 4“** (siehe Abschnitt 4a). Erst mit `dsp-architect` planen, Manfred den Plan auf Deutsch zeigen, dann bauen.
 7. **Eigene Oberfläche** (`hasCustomUi`, `customUi`, `setupUi`, `draw`).
 8. Feintuning der Presets am Gerät mit Manfred → **Beta 0.2**.
 
