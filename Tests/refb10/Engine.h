@@ -1,0 +1,85 @@
+#pragma once
+#include "../../Source/DubDelay.h"
+#include "../../Source/Limiter.h"
+#include "../../Source/PlateReverb.h"
+#include "../../Source/RhythmEngine.h"
+#include "../../Source/TapeCharacter.h"
+#include "../../Source/TapeLooper.h"
+namespace refb10 {
+using namespace dub;
+struct Controls {
+    int loop = 4, division = 4, density = 1, complexity = 2, seed = 1, ppqn = 4;
+    float repeat = .2f, drift = .15f, dub = .3f, chaos = .1f, mix = .5f, bpm = 120, feedback = .55f,
+          lowpass = 4500, highpass = 100, speed = 1, width = 1;
+    // Appended in Beta 0.2. The defaults reproduce Beta 0.1.1 exactly.
+    int filterType = 0; // DubDelay::Type
+    float tone = 0, resonance = 0, saturation = 0;
+    // Appended in Beta 0.2 step 3. space == 0 and wash == 0 switch the reverb off entirely.
+    float space = 0, reverbDecay = .4f, damping = .6f, wash = 0;
+    bool freeze = false, reverse = false, overdub = false, record = false, clear = false,
+         run = true, reset = false, external = false, ping = true;
+};
+class Engine {
+    float sr = 48000, smooth = .001f, phase = 0, beatSamples = 24000;
+    uint32_t age = 0, pulseAge = 0, pulses = 0, sinceTick = 0;
+    bool clockHigh = false, resetHigh = false, seenClock = false, oldRecord = false,
+         oldClear = false, oldReset = false, oldRun = true, oldExternal = false;
+    int oldSeed = 1, oldPpqn = 4;
+    float lastLow = -1, lastHigh = -1, lastTone = 0, lastResonance = 0, lastSaturation = 0;
+    int lastType = 0;
+    Stereo lastSource;
+    Smooth mixS, driftS, dubS, widthS, speedS, wetGate;
+    // Ping pong cross-fades (a user slot may switch it while echoes run). It starts on its
+    // target, so a constant setting is exactly the old hard switch.
+    Smooth pingS;
+    bool pingSet = false;
+    float recordedBeatSamples = 24000;
+    bool eventHeld = false;
+    uint32_t loopCapacity = 0;
+    // Clock-loss fallback (external clock only). noClock counts samples since the last clock
+    // edge and is NOT cleared by Reset or Run, so those restart at once during a fallback.
+    // measured: beatSamples holds a tempo measured from the external clock.
+    uint32_t noClock = 0, lostAfter = 96000;
+    bool measured = false;
+    // Reverb. Off is exactly the path without a reverb. Clearing zeroes the lines a piece per
+    // block; the reverb only ever starts from silent lines, so no stale tail can return.
+    enum { kReverbOff, kReverbClearing, kReverbOn };
+    int reverbState = kReverbOff;
+    bool reverbPresent = false, flushWanted = false;
+    Smooth revS, dirS, washS, revInS;
+    float revTarget = 0, dirTarget = 1, washTarget = 0, delayFeedback = 0;
+    float lastDecay = -1, lastDamping = -1, lastSpace = -1, spaceRoot = 0;
+    void prepareReverb();
+    void resetClock();
+
+  public:
+    Controls c;
+    TapeLooper loop;
+    DubDelay delay;
+    RhythmEngine rhythm;
+    TapeCharacter tape;
+    Limiter limiter;
+    PlateReverb reverb;
+    // Tuning value (not a parameter): how far the direct wet signal steps back at SPACE 100
+    // (0.6 = down to 0.4, 0 = echoes stay as loud). The owner chose 0.6 by ear (2026-11-25).
+    float directDip = .6f;
+    bool clockLocked = false, randomActive = false, limited = false;
+    // True while the source is external and no clock edge arrived for 2 s: the engine then
+    // free-runs at the last measured tempo, or at the BPM parameter if none was ever measured.
+    bool clockLost = false;
+    uint32_t ticks = 0;
+    // reverbMemory: PlateReverb::floatsNeeded(sampleRate) floats, or null for no reverb.
+    void init(float *memory, uint32_t loopFrames, uint32_t delayFrames, float sampleRate,
+              float *reverbMemory = nullptr);
+    bool reverbOn() const {
+        return reverbState == kReverbOn;
+    }
+    void prepare();
+    Stereo process(Stereo in, float clock = 0, float reset = 0);
+    float tempo() const {
+        return 60.f * sr / beatSamples;
+    }
+    static float loopBeats(int n);
+    static float delayBeats(int n);
+};
+} // namespace refb10

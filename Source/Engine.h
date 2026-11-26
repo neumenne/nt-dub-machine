@@ -1,5 +1,6 @@
 #pragma once
 #include "DubDelay.h"
+#include "Evolve.h"
 #include "Limiter.h"
 #include "PlateReverb.h"
 #include "RhythmEngine.h"
@@ -17,6 +18,15 @@ struct Controls {
     float space = 0, reverbDecay = .4f, damping = .6f, wash = 0;
     bool freeze = false, reverse = false, overdub = false, record = false, clear = false,
          run = true, reset = false, external = false, ping = true;
+    // Appended in Beta 0.2 step 4. evolve == 0 leaves every control exactly as set.
+    float evolve = 0;
+    int evolveRate = 8; // bars per new point
+    bool evolveTone = true, evolveFeedback = true, evolveSpace = true, evolveDrift = true,
+         evolveWidth = true;
+};
+// The controls EVOLVE may move, as the engine uses them (equal to Controls at depth 0).
+struct Effective {
+    float tone = 0, resonance = 0, feedback = .55f, space = 0, drift = .15f, width = 1;
 };
 class Engine {
     float sr = 48000, smooth = .001f, phase = 0, beatSamples = 24000;
@@ -48,6 +58,15 @@ class Engine {
     Smooth revS, dirS, washS, revInS;
     float revTarget = 0, dirTarget = 1, washTarget = 0, delayFeedback = 0;
     float lastDecay = -1, lastDamping = -1, lastSpace = -1, spaceRoot = 0;
+    // EVOLVE: the curves, the effective controls, and whether the transport ran in the last
+    // block (prepare() runs before process()). evolveBlocks paces filter recomputation.
+    Evolver evolver;
+    Effective fx;
+    bool lastRunning = false;
+    uint32_t evolveBlocks = 0, samplesSincePrepare = 0;
+    float knobTone = 0, knobResonance = 0, toneOffset = 0, resonanceOffset = 0;
+    bool evolveStarted = false;
+    void prepareEvolve();
     void prepareReverb();
     void resetClock();
 
@@ -72,6 +91,16 @@ class Engine {
               float *reverbMemory = nullptr);
     bool reverbOn() const {
         return reverbState == kReverbOn;
+    }
+    // Depth of EVOLVE after smoothing (0 = off) and curve A, for the display.
+    float evolveDepth() const {
+        return evolver.depth();
+    }
+    float evolveCurve(int i) const {
+        return evolver.value(i);
+    }
+    const Effective &effective() const {
+        return fx;
     }
     void prepare();
     Stereo process(Stereo in, float clock = 0, float reset = 0);

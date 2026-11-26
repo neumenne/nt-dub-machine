@@ -594,7 +594,7 @@ void adapterTests() {
         {"Output L", 0, 64, 13, kNT_unitAudioOutput}, {"Output R", 0, 64, 14, kNT_unitAudioOutput},
         {"Output mode", 0, 1, 0, kNT_unitOutputMode}, {"Clock", 0, 64, 3, kNT_unitCvInput},
         {"Reset CV", 0, 64, 4, kNT_unitCvInput}};
-    CHECK(pCount == 42 && ARRAY_SIZE(parameters) == 42);
+    CHECK(pCount == 49 && ARRAY_SIZE(parameters) == 49);
     for (int i = 0; i < 33; ++i) {
         const _NT_parameter &q = parameters[i];
         CHECK(std::strcmp(q.name, old[i].name) == 0);
@@ -626,6 +626,30 @@ void adapterTests() {
         CHECK(q.unit == kNT_unitHasStrings && q.scaling == 0 && !q.enumStrings);
     }
     CHECK(kNT_unitHasStrings == 16);
+    // b11 (step 4): 42 EVOLVE, 43 Evolve rate (4/8/16/32/64 bars, default 8), 44-48 the target
+    // switches (Off/On, default On). EVOLVE 0 (default) changes nothing.
+    CHECK(pEvolve == 42 && pEvolveRate == 43 && pEvolveTone == 44 && pEvolveFeedback == 45 &&
+          pEvolveSpace == 46 && pEvolveDrift == 47 && pEvolveWidth == 48);
+    {
+        static const Row evo[7] = {
+            {"EVOLVE", 0, 100, 0, kNT_unitPercent},     {"Evolve rate", 0, 4, 1, kNT_unitEnum},
+            {"Evolve tone", 0, 1, 1, kNT_unitEnum},     {"Evolve feedback", 0, 1, 1, kNT_unitEnum},
+            {"Evolve space", 0, 1, 1, kNT_unitEnum},    {"Evolve drift", 0, 1, 1, kNT_unitEnum},
+            {"Evolve width", 0, 1, 1, kNT_unitEnum}};
+        for (int i = 0; i < 7; ++i) {
+            const _NT_parameter &q = parameters[42 + i];
+            CHECK(std::strcmp(q.name, evo[i].name) == 0);
+            CHECK(q.min == evo[i].min && q.max == evo[i].max && q.def == evo[i].def);
+            CHECK(q.unit == evo[i].unit && q.scaling == 0);
+            CHECK(i == 0 ? !q.enumStrings : q.enumStrings != nullptr);
+        }
+        static const char *const rates[5] = {"4 bars", "8 bars", "16 bars", "32 bars", "64 bars"};
+        for (int k = 0; k < 5; ++k)
+            CHECK(std::strcmp(parameters[pEvolveRate].enumStrings[k], rates[k]) == 0);
+        for (int i = pEvolveTone; i <= pEvolveWidth; ++i)
+            CHECK(std::strcmp(parameters[i].enumStrings[0], "Off") == 0 &&
+                  std::strcmp(parameters[i].enumStrings[1], "On") == 0);
+    }
     // The defaults of SPACE and Wash switch the reverb off: an old preset sounds as before.
     CHECK(parameters[pSpace].def == 0 && parameters[pWash].def == 0);
     for (int i = 0; i < pCount; ++i) { // display rules: ASCII, at most 16 characters
@@ -633,10 +657,12 @@ void adapterTests() {
         for (const char *ch = parameters[i].name; *ch; ++ch)
             CHECK(*ch >= 32 && *ch < 127);
     }
-    // Every parameter is reachable on exactly one page (SPACE and SOUND on Performance).
-    CHECK(parameterPages.numPages == 7);
+    // Every parameter is reachable on exactly one page (SPACE, EVOLVE and SOUND on Performance,
+    // the rest of EVOLVE on its own page right after Reverb).
+    CHECK(parameterPages.numPages == 8);
     int seen[pCount] = {};
-    bool reverbPageFound = false, soundOnPerformance = false;
+    bool reverbPageFound = false, soundOnPerformance = false, evolvePageFound = false;
+    int reverbPageIndex = -1, evolvePageIndex = -1;
     for (uint32_t pg = 0; pg < parameterPages.numPages; ++pg) {
         const _NT_parameterPage &page = parameterPages.pages[pg];
         CHECK(std::strlen(page.name) <= 16);
@@ -650,7 +676,17 @@ void adapterTests() {
             onPage[index] = true;
             ++seen[index];
         }
+        if (std::strcmp(page.name, "Evolve") == 0) {
+            evolvePageFound = true;
+            evolvePageIndex = (int)pg;
+            CHECK(page.numParams == 6);
+            static const int want[6] = {pEvolveRate,  pEvolveTone,  pEvolveFeedback,
+                                        pEvolveSpace, pEvolveDrift, pEvolveWidth};
+            for (int k = 0; k < 6; ++k)
+                CHECK(page.params[k] == want[k]);
+        }
         if (std::strcmp(page.name, "Reverb") == 0) {
+            reverbPageIndex = (int)pg;
             reverbPageFound = true;
             CHECK(page.numParams == 3);
             CHECK(page.params[0] == pReverbDecay && page.params[1] == pDamping &&
@@ -658,11 +694,14 @@ void adapterTests() {
         }
         CHECK(std::strcmp(page.name, "Presets") != 0);
         if (std::strcmp(page.name, "Performance") == 0) {
-            CHECK(page.numParams == 9);
-            soundOnPerformance = onPage[pSound] && onPage[pSpace];
+            CHECK(page.numParams == 10);
+            // EVOLVE sits right before SOUND, the last entry.
+            CHECK(page.params[8] == pEvolve && page.params[9] == pSound);
+            soundOnPerformance = onPage[pSound] && onPage[pSpace] && onPage[pEvolve];
         }
     }
-    CHECK(reverbPageFound && soundOnPerformance);
+    CHECK(reverbPageFound && soundOnPerformance && evolvePageFound);
+    CHECK(evolvePageIndex == reverbPageIndex + 1);
     for (int i = 0; i < pCount; ++i)
         CHECK(seen[i] == 1);
     {

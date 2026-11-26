@@ -52,6 +52,14 @@ enum Param {
     // holds the place of the built-in presets of plan step 6. The plug-in stores no presets of
     // its own (owner's decision, 2026-11-26; user slots were tried in b9 and removed).
     pSound,
+    // Appended in Beta 0.2 b11 (step 4, EVOLVE). EVOLVE 0 (the default) changes nothing.
+    pEvolve,
+    pEvolveRate,
+    pEvolveTone,
+    pEvolveFeedback,
+    pEvolveSpace,
+    pEvolveDrift,
+    pEvolveWidth,
     pCount
 };
 // SOUND value space, fixed for good: 0-6 are reserved for the built-in presets of plan step 6,
@@ -66,6 +74,8 @@ static const char *const clockNames[] = {"Internal", "External CV"};
 static const char *const ppqnNames[] = {"1", "4", "24"};
 static const char *const densityNames[] = {"Quarter", "Eighth", "Sixteenth"};
 static const char *const filterNames[] = {"Soft", "LP", "BP", "HP"};
+static const char *const evolveRateNames[] = {"4 bars", "8 bars", "16 bars", "32 bars", "64 bars"};
+static const int evolveRateBars[] = {4, 8, 16, 32, 64};
 // Feedback maximum in percent (was 94 in Beta 0.1.1). 0..94 keep their meaning; above 100 the
 // echoes are held: 110 holds what is in the delay, without filtering it again on every pass.
 enum { kFeedbackMaxPercent = 110 };
@@ -109,11 +119,20 @@ static const _NT_parameter parameters[] = {
     {"Reverb decay", 0, 100, 40, kNT_unitPercent, 0, nullptr},
     {"Damping", 0, 100, 60, kNT_unitPercent, 0, nullptr},
     {"Wash", 0, 100, 0, kNT_unitPercent, 0, nullptr},
-    {"SOUND", kSoundInit, kSoundInit, kSoundInit, kNT_unitHasStrings, 0, nullptr}};
+    {"SOUND", kSoundInit, kSoundInit, kSoundInit, kNT_unitHasStrings, 0, nullptr},
+    {"EVOLVE", 0, 100, 0, kNT_unitPercent, 0, nullptr},
+    {"Evolve rate", 0, 4, 1, kNT_unitEnum, 0, evolveRateNames},
+    {"Evolve tone", 0, 1, 1, kNT_unitEnum, 0, offOn},
+    {"Evolve feedback", 0, 1, 1, kNT_unitEnum, 0, offOn},
+    {"Evolve space", 0, 1, 1, kNT_unitEnum, 0, offOn},
+    {"Evolve drift", 0, 1, 1, kNT_unitEnum, 0, offOn},
+    {"Evolve width", 0, 1, 1, kNT_unitEnum, 0, offOn}};
 static_assert(ARRAY_SIZE(parameters) == pCount, "One table row per parameter");
-static const uint8_t performance[] = {pLoop, pRepeat, pDrift, pDub,  pChaos,
-                                      pMix,  pTone,   pSpace, pSound};
-// SPACE and SOUND live on the Performance page; every parameter sits on exactly one page.
+static const uint8_t performance[] = {pLoop, pRepeat, pDrift,  pDub,  pChaos,
+                                      pMix,  pTone,   pSpace,  pEvolve, pSound};
+// SPACE, EVOLVE and SOUND live on the Performance page; every parameter sits on exactly one page.
+static const uint8_t evolvePage[] = {pEvolveRate,  pEvolveTone,  pEvolveFeedback,
+                                     pEvolveSpace, pEvolveDrift, pEvolveWidth};
 static const uint8_t reverbPage[] = {pReverbDecay, pDamping, pWash};
 static const uint8_t looper[] = {pRecord, pFreeze, pReverse, pOverdub, pSpeed, pClear};
 static const uint8_t transport[] = {pBpm, pClockSource, pPpqn, pRun, pReset};
@@ -128,6 +147,7 @@ static const _NT_parameterPage pages[] = {
     {"Transport", ARRAY_SIZE(transport), 0, {0, 0}, transport},
     {"Dub Delay", ARRAY_SIZE(delayPage), 0, {0, 0}, delayPage},
     {"Reverb", ARRAY_SIZE(reverbPage), 0, {0, 0}, reverbPage},
+    {"Evolve", ARRAY_SIZE(evolvePage), 0, {0, 0}, evolvePage},
     {"Rhythm", ARRAY_SIZE(randomPage), 0, {0, 0}, randomPage},
     {"Routing", ARRAY_SIZE(routing), 0, {0, 0}, routing}};
 static const _NT_parameterPages parameterPages = {ARRAY_SIZE(pages), pages};
@@ -159,6 +179,9 @@ static _NT_algorithm *construct(const _NT_algorithmMemoryPtrs &p, const _NT_algo
     a->engine.init(memory, frames(s), NT_globals.sampleRate * 6, NT_globals.sampleRate,
                    memory + 2 * (frames(s) + NT_globals.sampleRate * 6));
     return a;
+}
+static int limitInt(int x, int a, int b) {
+    return x < a ? a : (x > b ? b : x);
 }
 static void step(_NT_algorithm *self, float *buses, int by4) {
     auto &a = *static_cast<Algorithm *>(self);
@@ -199,6 +222,13 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
     c.reverbDecay = v[pReverbDecay] * .01f;
     c.damping = v[pDamping] * .01f;
     c.wash = v[pWash] * .01f;
+    c.evolve = v[pEvolve] * .01f;
+    c.evolveRate = evolveRateBars[limitInt(v[pEvolveRate], 0, 4)];
+    c.evolveTone = v[pEvolveTone];
+    c.evolveFeedback = v[pEvolveFeedback];
+    c.evolveSpace = v[pEvolveSpace];
+    c.evolveDrift = v[pEvolveDrift];
+    c.evolveWidth = v[pEvolveWidth];
     a.engine.prepare();
     int n = by4 * 4;
     auto read = [&](int route, int i) {
@@ -238,6 +268,8 @@ static bool draw(_NT_algorithm *self) {
     auto &e = static_cast<Algorithm *>(self)->engine;
     char text[24];
     NT_drawText(4, 24, DUB_BUILD_LABEL);
+    if (e.evolveDepth() > 0.f) // glows brighter and dimmer with the tone curve
+        NT_drawText(200, 24, "EVO", 5 + limitInt((int)(5.f * (e.evolveCurve(0) + 1.f) + .5f), 0, 10));
     NT_drawText(4, 36,
                 e.loop.isRecording()
                     ? "REC"

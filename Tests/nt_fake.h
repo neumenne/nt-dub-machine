@@ -14,6 +14,7 @@ namespace fake {
 struct Text {
     int x, y;
     std::string s;
+    int colour; // recorded since b11 (the EVOLVE marker changes its brightness)
 };
 static std::vector<Text> drawn;
 static inline std::string lineAt(int y) {
@@ -27,8 +28,8 @@ static inline std::string lineAt(int y) {
 
 extern "C" {
 extern const _NT_globals NT_globals = {48000, 64, nullptr, 0, 0, 0};
-void NT_drawText(int x, int y, const char *s, int, _NT_textAlignment, _NT_textSize) {
-    fake::drawn.push_back({x, y, s ? s : ""});
+void NT_drawText(int x, int y, const char *s, int colour, _NT_textAlignment, _NT_textSize) {
+    fake::drawn.push_back({x, y, s ? s : "", colour});
 }
 int NT_intToString(char *b, int32_t n) {
     return std::snprintf(b, 24, "%d", n);

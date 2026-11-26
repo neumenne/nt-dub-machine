@@ -273,10 +273,10 @@ static void soundTest() {
     const _NT_factory *fac = (const _NT_factory *)pluginEntry(kNT_selector_factoryInfo, 0);
     CHECK(fac);
     EXPECT(fac->parameterString && !fac->serialise && !fac->deserialise);
-    EXPECT(pCount == 42 && ARRAY_SIZE(parameters) == 42 && pSound == 41);
+    EXPECT(pCount == 49 && ARRAY_SIZE(parameters) == 49 && pSound == 41); // b11 appended 7
     _NT_algorithmRequirements req{};
     fac->calculateRequirements(req, nullptr);
-    EXPECT(req.numParameters == 42);
+    EXPECT(req.numParameters == 49);
     for (int i = 0; i < pCount; ++i) {
         size_t n = std::strlen(parameters[i].name);
         EXPECT(n >= 1 && n <= 16);
@@ -294,7 +294,7 @@ static void soundTest() {
                 ++pagesWithSound;
                 EXPECT(!std::strcmp(parameterPages.pages[pg].name, "Performance"));
             }
-    EXPECT(pagesWithSound == 1 && parameterPages.numPages == 7);
+    EXPECT(pagesWithSound == 1 && parameterPages.numPages == 8); // b11: page Evolve
     EXPECT(std::strlen(DUB_BUILD_LABEL) <= 22);
     // parameterString. The buffer is exactly as large as the host promises; the sanitizer build
     // catches any write behind it, the pattern any write behind the terminator.
@@ -353,7 +353,7 @@ static void soundTest() {
                 "40000 blocks differ from an instance with SOUND = 7 (peak %.2f V); state of one "
                 "instance %u bytes on the host\n",
                 differing, ref.peak, req.sram);
-    verdict("42 parameters; SOUND is 7..7 \"Init\" (unit 16) on Performance, text and bounds "
+    verdict("49 parameters (b11); SOUND is 7..7 \"Init\" (unit 16) on Performance, text and bounds "
             "right, no serialise / deserialise; SOUND changes nothing in the audio or in v[]");
 }
 

@@ -35,4 +35,15 @@ if [ "$b10" -ne 0 ]; then
     echo "FAILED: b10 tests (see the FAIL lines above)"
     status=1
 fi
+# Build b11 (step 4, EVOLVE): the same two flavours, through the adapter and against the frozen
+# b10 engine (refb10). The long form also writes listening files to Tests/out/step4_*.wav.
+s4=0
+${HOST_CXX:-clang++} -std=c++11 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_step4.cpp -o ../Build/host/test_step4
+../Build/host/test_step4 || s4=1
+${HOST_CXX:-clang++} -std=c++11 -O2 -ffp-contract=off -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_step4.cpp -o ../Build/host/test_step4_soak
+../Build/host/test_step4_soak --soak || s4=1
+if [ "$s4" -ne 0 ]; then
+    echo "FAILED: step 4 tests (see the FAIL lines above)"
+    status=1
+fi
 exit "$status"

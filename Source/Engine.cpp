@@ -34,8 +34,10 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate, float *reverbM
         reverbState = kReverbClearing;
     }
     prepare();
-    // The first prepare() with the real controls decides where Ping pong starts.
+    // The first prepare() with the real controls decides where Ping pong starts and where
+    // EVOLVE begins (rate and seed of the loading preset).
     pingSet = false;
+    evolveStarted = false;
 }
 void Engine::resetClock() {
     phase = 0;
@@ -51,6 +53,7 @@ void Engine::prepare() {
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
     if (c.seed != oldSeed) {
         rhythm.reset(c.seed);
+        evolver.reseed(c.seed); // continues from where the curves are
         oldSeed = c.seed;
     }
     if (c.external != oldExternal) {
@@ -84,19 +87,30 @@ void Engine::prepare() {
         loop.arm((uint32_t)clamp(n, 8.f, (float)loopCapacity));
     }
     oldRecord = c.record;
-    if (lastLow != c.lowpass || lastHigh != c.highpass || lastTone != c.tone ||
-        lastType != c.filterType || lastResonance != c.resonance ||
-        lastSaturation != c.saturation) {
-        delay.configure(sr, c.lowpass, c.highpass, c.tone, c.filterType, c.resonance,
-                        c.saturation);
-        lastSaturation = c.saturation;
-        lastLow = c.lowpass;
-        lastHigh = c.highpass;
-        lastTone = c.tone;
-        lastType = c.filterType;
-        lastResonance = c.resonance;
+    prepareEvolve();
+    {
+        // A knob change applies at once; a change made only by EVOLVE at most every 4th block
+        // (the delay smooths its coefficients, and the recomputation costs a few expf).
+        bool knobs = lastLow != c.lowpass || lastHigh != c.highpass || lastType != c.filterType ||
+                     lastSaturation != c.saturation || knobTone != c.tone ||
+                     knobResonance != c.resonance;
+        bool moved = lastTone != fx.tone || lastResonance != fx.resonance;
+        ++evolveBlocks;
+        if (knobs || (moved && (evolver.depth() == 0.f || (evolveBlocks & 3u) == 0))) {
+            delay.configure(sr, c.lowpass, c.highpass, fx.tone, c.filterType, fx.resonance,
+                            c.saturation);
+            lastSaturation = c.saturation;
+            lastLow = c.lowpass;
+            lastHigh = c.highpass;
+            lastTone = fx.tone;
+            lastType = c.filterType;
+            lastResonance = fx.resonance;
+            knobTone = c.tone;
+            knobResonance = c.resonance;
+        }
     }
     delay.hygiene();
+    tape.hygiene();
     mixS.tidy();
     driftS.tidy();
     dubS.tidy();
@@ -105,7 +119,7 @@ void Engine::prepare() {
     wetGate.tidy();
     if (!c.external || (clockLost && !measured))
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
-    delayFeedback = c.feedback;
+    delayFeedback = fx.feedback;
     {
         // Land exactly on 0 or 1 (a one-pole stalls just short of its target).
         const float ping = c.ping ? 1.f : 0.f;
@@ -116,13 +130,68 @@ void Engine::prepare() {
     if (reverbPresent)
         prepareReverb();
 }
+// EVOLVE, once per block: the curves move on the bar grid, the effective controls follow.
+// At depth 0 the effective controls are exactly the knobs (the modulation is skipped).
+void Engine::prepareEvolve() {
+    // The samples processed since the last prepare(), i.e. the size of the last block.
+    const int n = samplesSincePrepare ? (int)samplesSincePrepare : 24;
+    samplesSincePrepare = 0;
+    if (!evolveStarted) {
+        evolver.restart(c.seed, c.evolveRate);
+        evolveStarted = true;
+    }
+    evolver.block(n, finiteOr(c.evolve, 0.f), c.evolveRate, lastRunning, ticks, beatSamples, sr);
+    fx.tone = c.tone;
+    fx.resonance = c.resonance;
+    fx.feedback = c.feedback;
+    fx.space = c.space;
+    fx.drift = c.drift;
+    fx.width = c.width;
+    const float d = evolver.depth();
+    if (d == 0.f)
+        return;
+    const float a = evolver.value(0), b = evolver.value(1), dr = evolver.value(2),
+                w = evolver.value(3);
+    if (c.evolveTone) {
+        // In hold (Feedback 100 % and above) the filter stops moving: a moving filter would
+        // drain the held echoes. It stays where it was and moves on when hold ends.
+        const bool hold = finiteOr(c.feedback, 0.f) >= 1.f;
+        if (!hold) {
+            toneOffset = d * a * (a < 0.f ? .30f : .15f);
+            resonanceOffset = -.20f * d * a;
+        }
+        fx.tone = clamp(finiteOr(c.tone, 0.f) + toneOffset, -1.f, 1.f);
+        fx.resonance = clamp(finiteOr(c.resonance, 0.f) + resonanceOffset, 0.f, 1.f);
+    }
+    if (c.evolveFeedback) {
+        // Hold (100 % and above) is left alone. Below it EVOLVE never goes above 95 % (or above
+        // the knob, once the knob is higher), and its downward range fades out from 95 to 100 %.
+        const float f = finiteOr(c.feedback, 0.f);
+        if (f < 1.f) {
+            if (b < 0.f)
+                fx.feedback = f + .08f * d * b * clamp((1.f - f) * 20.f, 0.f, 1.f);
+            else {
+                float top = f > .95f ? f : .95f, up = f + .08f * d * b;
+                fx.feedback = up < top ? up : top;
+            }
+            if (fx.feedback < 0.f)
+                fx.feedback = 0.f;
+        }
+    }
+    if (c.evolveSpace) // multiplied: SPACE 0 stays 0, the reverb is never woken
+        fx.space = clamp(finiteOr(c.space, 0.f) * (1.f - .35f * d * b), 0.f, 1.f);
+    if (c.evolveDrift)
+        fx.drift = clamp(finiteOr(c.drift, 0.f) * (1.f + .6f * d * dr), 0.f, 1.f);
+    if (c.evolveWidth)
+        fx.width = clamp(finiteOr(c.width, 0.f) * (1.f + .3f * d * w), 0.f, 1.5f);
+}
 // A 20 ms one-pole stalls in float just short of 1 (by up to 1.1e-4 at 192 kHz). Snap from
 // further out than that, or the direct gain would never land on exactly 1 and the reverb would
 // never switch off. The step is 0.002 dB.
 static const float kDirectSnap = 2.5e-4f;
 void Engine::prepareReverb() {
-    float s = clamp(finiteOr(c.space, 0.f), 0.f, 1.f), w = clamp(finiteOr(c.wash, 0.f), 0.f, 1.f);
-    float f = clamp(finiteOr(c.feedback, 0.f), 0.f, DubDelay::maxFeedback());
+    float s = clamp(finiteOr(fx.space, 0.f), 0.f, 1.f), w = clamp(finiteOr(c.wash, 0.f), 0.f, 1.f);
+    float f = clamp(finiteOr(fx.feedback, 0.f), 0.f, DubDelay::maxFeedback());
     bool wanted = s > 0.f || w > 0.f, active = wanted && !flushWanted;
     if (reverbState == kReverbOff && wanted) {
         reverbState = kReverbOn; // the lines are silent
@@ -244,6 +313,9 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
     // External: run from the first pulse on and keep running when pulses stop (the grid
     // free-runs at beatSamples); with no pulse at all, wait until the fallback sets in.
     bool running = c.run && (!c.external || seenClock || clockLost);
+    lastRunning = running;
+    if (samplesSincePrepare < 0x7fffffff)
+        ++samplesSincePrepare;
     if (c.external && !running)
         clockLocked = false;
     if (running) {
@@ -270,7 +342,7 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
             eventHeld = false;
         }
     }
-    float d = driftS.tick(c.drift, smooth), mod = tape.modulation(sr, d);
+    float d = driftS.tick(fx.drift, smooth), mod = tape.modulation(sr, d);
     Stereo source = lastSource;
     if (running)
         source = loop.process(in, c.freeze, c.overdub, c.reverse,
@@ -282,12 +354,12 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
     Stereo colored = tape.process(source, d, sr);
     float amount = dubS.tick(c.dub, smooth);
     Stereo send = colored * amount;
-    float feedback = c.feedback;
+    float feedback = fx.feedback;
     if (reverbState == kReverbOn) {
         feedback = delayFeedback;
         float gain = washS.tick(washTarget, smooth);
         // Guard for moving controls: never more than the headroom the loop has right now.
-        float top = (c.feedback < 1.f && c.feedback > .97f) ? c.feedback : .97f;
+        float top = (fx.feedback < 1.f && fx.feedback > .97f) ? fx.feedback : .97f;
         float room = top - delay.currentFeedback();
         if (!(gain <= room))
             gain = room;
@@ -304,7 +376,7 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
         if (reverbState == kReverbOn)
             wet = wet + reverb.process(mono * revInS.tick(1.f, smooth)) * revS.tick(revTarget, smooth);
     }
-    float width = widthS.tick(c.width, smooth), mid = (wet.l + wet.r) * .5f,
+    float width = widthS.tick(fx.width, smooth), mid = (wet.l + wet.r) * .5f,
           side = (wet.l - wet.r) * .5f * width;
     wet = {5.f * sat((mid + side) / 5.f), 5.f * sat((mid - side) / 5.f)};
     // Last stage: hold the mix at +-5 V. Transparent while the peak stays below the ceiling.
