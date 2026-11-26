@@ -325,3 +325,4 @@ Nachtrag 26.11.2026, b12 läuft auf dem NT:
 - **Kurztest 16 Sekunden bestanden:** 56 Regler (55 + Bypass), Slot 18 bis 19 %, Kern 21 %.
 - **Altes Preset lädt sauber:** THROW Off, Duck depth 60, Duck release 150, alle drei CV-Eingänge None. Hall aus: Slot 19 %, gesamt 20 % (b11: 17 / 19 %).
 - Für den Test gesetzt (nicht gespeichert): Feedback 55, DUB DELAY 30, Throw CV = Input 5.
+- Test b12: THROW per Gate an Eingang 5 (DUB DELAY 30, Feedback 55) springt ins Echo, ohne Knacken (Manfred).

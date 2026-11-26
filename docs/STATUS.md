@@ -5,10 +5,10 @@ Zuletzt geändert: 26.11.2026, 21:09 (b12 läuft auf dem NT; geführter Test lä
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b12** („NT DUB MACHINE 0.2 b12“, 32.660 Byte, installiert 26.11.2026 etwa 21:09 Uhr, ohne Aus-/Einschalten): THROW, Ducker, Freeze-CV; sonst wie b11.
-- „Dub Machine Test“ ist neu geladen; für den Test gesetzt (nicht gespeichert): Feedback 55, DUB DELAY 30, Throw CV = Input 5.
+- „Dub Machine Test“ ist neu geladen; für den Test gesetzt (nicht gespeichert): Feedback 75, DUB DELAY 60, THROW an, Throw CV None.
 
 ## 2. Wartet auf Manfred
-0. **Test b12, Schritt 1 (THROW per Gate):** Pam's-Gate (1/1, Breite 25 %) in NT-Eingang 5, Akkorde spielen. Springt ein Akkord pro Takt laut ins Echo, ohne Knacken?
+0. **Test b12, Schritt 2 (THROW per Regler):** Gate an Eingang 5 springt ohne Knacken ins Echo (bestätigt). Jetzt: Throw CV None, DUB DELAY 60, Feedback 75, THROW an (Dauerwurf). Lauter oder schmutziger, und noch angenehm?
 1. Danach: THROW per Regler, Halten, Ducker (Eingang 6), Freeze-Gate (Eingang 7).
 2. **Neue Arbeitsweise (ab jetzt):** Claude installiert, lädt „Init“ und „Dub Machine Test“ selbst über das nt_helper-Fenster, stellt beim Hörtest die Regler ein und misst; Manfred sagt nur, was er hört. Dafür: Claude-App nicht im Vollbild, nt_helper auf demselben Schreibtisch offen, nt_helper nie beenden.
 3. In `.claude/settings.json` die Erlaubnis-Zeilen für nt_helper selbst eintragen oder bei der ersten Nachfrage „immer erlauben“ wählen (Claude darf seine eigenen Erlaubnisse nicht lockern; die Sperre für `edit_preset` ist eingetragen).
