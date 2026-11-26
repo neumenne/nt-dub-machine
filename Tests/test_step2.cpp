@@ -72,6 +72,7 @@ static void checkInternals(dub::Engine &e, const std::vector<float> &mem, int lo
     }
 }
 // T1: with the new parameters at their defaults the engine must equal Beta 0.1.1.
+static bool regressionPing = true; // Ping pong for the whole run (see automate)
 template <class C> static void automate(C &c, uint32_t seed) {
     c.freeze = (seed % 23) == 0;
     c.overdub = (seed >> 3) & 1;
@@ -89,11 +90,11 @@ template <class C> static void automate(C &c, uint32_t seed) {
     c.record = (seed >> 5) & 1;
     c.clear = (seed % 31) == 0;
     c.run = (seed % 29) != 0;
-    // Ping pong stays on its default (on) since b9: b9 cross-fades a Ping pong switch (20 ms)
-    // where 0.1.1 switched hard, so with a moving switch the two engines differ on purpose
-    // (0.63 V at 48 kHz when it was toggled here). Constant on / off against the b8 engine and
-    // the switch itself are tested in test_slots.cpp (T12, T9a).
-    c.ping = true;
+    // Ping pong does not move within a run since b9: the engine now cross-fades a Ping pong
+    // switch (20 ms) where 0.1.1 switched hard, so with a moving switch the two differ on purpose
+    // (0.63 V at 48 kHz when it was toggled here). The regression runs once with it constantly
+    // on and once constantly off. The switch itself is tested in test_b10.cpp.
+    c.ping = regressionPing;
     c.bpm = 60 + seed % 120;
     c.lowpass = 200 + seed % 15801;
     c.highpass = 10 + seed % 1991;
@@ -105,8 +106,8 @@ template <class C> static void automate(C &c, uint32_t seed) {
     c.seed = 1 + seed % 9;
     c.reset = (seed % 37) == 0;
 }
-static void regressionTest() {
-    for (int sr : {44100, 48000, 96000}) {
+static void regressionRun(int sr) {
+    {
         Rig<ref011::Engine> a(sr);
         Rig<dub::Engine> b(sr);
         uint32_t seed = 7;
@@ -138,9 +139,19 @@ static void regressionTest() {
             CHECK(d <= 1e-6f);
         }
         CHECK(wetEnergy > sr); // the wet path really carries signal
-        std::printf("PASS T1 regression vs 0.1.1 at %d Hz: max difference %g V over 30 s\n", sr,
-                    worst);
+        std::printf("PASS T1 regression vs 0.1.1 at %d Hz, Ping pong constantly %s: max difference "
+                    "%g V over 30 s\n",
+                    sr, regressionPing ? "on" : "off", worst);
     }
+}
+static void regressionTest() {
+    for (int sr : {44100, 48000, 96000}) {
+        regressionPing = true;
+        regressionRun(sr);
+        regressionPing = false;
+        regressionRun(sr);
+    }
+    regressionPing = true;
 }
 
 // T10: limiter alone.

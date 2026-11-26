@@ -202,6 +202,7 @@ static float chordSines(long i, int sr) {
     return (float)(s * .4);
 }
 // The T1 automation of test_step2 (old controls only).
+static bool regressionPing = true; // Ping pong for the whole run (see automate)
 template <class C> static void automate(C &c, uint32_t seed) {
     c.freeze = (seed % 23) == 0;
     c.overdub = (seed >> 3) & 1;
@@ -219,11 +220,11 @@ template <class C> static void automate(C &c, uint32_t seed) {
     c.record = (seed >> 5) & 1;
     c.clear = (seed % 31) == 0;
     c.run = (seed % 29) != 0;
-    // Ping pong stays on its default (on) since b9: b9 cross-fades a Ping pong switch (20 ms)
-    // where 0.1.1 switched hard, so with a moving switch the two engines differ on purpose
-    // (0.63 V at 48 kHz when it was toggled here). Constant on / off against the b8 engine and
-    // the switch itself are tested in test_slots.cpp (T12, T9a).
-    c.ping = true;
+    // Ping pong does not move within a run since b9: the engine now cross-fades a Ping pong
+    // switch (20 ms) where 0.1.1 switched hard, so with a moving switch the two differ on purpose
+    // (0.63 V at 48 kHz when it was toggled here). The regression runs once with it constantly
+    // on and once constantly off. The switch itself is tested in test_b10.cpp.
+    c.ping = regressionPing;
     c.bpm = 60 + seed % 120;
     c.lowpass = 200 + seed % 15801;
     c.highpass = 10 + seed % 1991;
@@ -413,7 +414,9 @@ static double decaySeconds(float decay) {
 // 0.1.1 engine, sample for sample. SPACE alone (Wash 0) never touches the delay or the looper.
 static void bypassExactTest() {
     begin("R1");
-    for (int sr : {44100, 48000, 96000}) {
+    for (int run = 0; run < 6; ++run) {
+        const int sr = run < 2 ? 44100 : (run < 4 ? 48000 : 96000);
+        regressionPing = !(run & 1); // constantly on, then constantly off
         Rig<ref011::Engine> a(sr);
         RevRig b(sr);
         uint32_t seed = 7;
@@ -448,10 +451,11 @@ static void bypassExactTest() {
         EXPECT(!everOn);
         EXPECT(std::memcmp(a.mem.data(), b.mem.data(), a.mem.size() * sizeof(float)) == 0);
         EXPECT(b.guardsIntact());
-        std::printf("     defaults, reverb memory present, %d Hz: max difference to 0.1.1 %g V "
-                    "over 30 s\n",
-                    sr, worst);
+        std::printf("     defaults, reverb memory present, %d Hz, Ping pong constantly %s: max "
+                    "difference to 0.1.1 %g V over 30 s\n",
+                    sr, regressionPing ? "on" : "off", worst);
     }
+    regressionPing = true;
     // SPACE 60 for two seconds, back to 0, one second of grace: exact again. Reverb decay and
     // Damping move as well. The loop and delay memory stays identical even while SPACE is up.
     for (int sr : {44100, 48000}) {

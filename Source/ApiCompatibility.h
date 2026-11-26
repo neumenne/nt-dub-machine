@@ -20,8 +20,8 @@ static_assert(kNT_unitNone == 0 && kNT_unitEnum == 1 && kNT_unitPercent == 4 &&
               "Parameter unit encoding changed");
 static_assert(kNT_unitAudioInput == 100 && kNT_unitOutputMode == 104,
               "Routing unit encoding changed");
-static_assert(kNT_unitHasStrings == 16 && kNT_unitConfirm == 17 && kNT_parameterStringSize == 64,
-              "String / confirm unit encoding changed");
+static_assert(kNT_unitHasStrings == 16 && kNT_parameterStringSize == 64,
+              "String unit encoding changed");
 
 #if defined(__arm__) || defined(__thumb__)
 // ARM EABI data-layout checks for every structure used across the firmware boundary.
@@ -44,8 +44,6 @@ static_assert(offsetof(_NT_factory, construct) == 32, "Constructor slot");
 static_assert(offsetof(_NT_factory, step) == 40, "Audio callback slot");
 static_assert(offsetof(_NT_factory, draw) == 44, "Drawing callback slot");
 static_assert(offsetof(_NT_factory, tags) == 56, "Tags slot");
-static_assert(offsetof(_NT_factory, serialise) == 72, "Serialise slot");
-static_assert(offsetof(_NT_factory, deserialise) == 76, "Deserialise slot");
 static_assert(offsetof(_NT_factory, parameterString) == 88, "API13 slot");
 static_assert(offsetof(_NT_factory, stringParameterBuffer) == 92, "Last API14 slot");
 #endif

@@ -1,5 +1,12 @@
 # Design: user slots "User 1" to "User 4" (build b9)
 
+**Withdrawn on 2026-11-26.** Built as b9, tried on the device, removed in b10: the owner does not
+want the plug-in to store presets of its own (and on the device `kNT_unitConfirm` did not ask
+for a confirmation: "Save to" saved at once). Kept as a record; the code is in commit 9c33c07.
+Device facts learned: b9 loaded on firmware 1.19.0 (so `NT_setParameterFromAudio`,
+`NT_algorithmIndex`, `NT_parameterOffset` and the JSON methods exist there), values written with
+`NT_setParameterFromAudio` showed up in nt_helper, and an old preset loaded unchanged.
+
 Design by the `dsp-architect` agent, 2026-11-25, condensed. Owner decisions of the same day:
 store the slots in the NT preset now, save through a "Save to" parameter, LOOP is part of a slot.
 Marks: [V] verified in an official header or example, [A] assumption that only the device can

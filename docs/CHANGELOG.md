@@ -254,3 +254,17 @@ Nachtrag 26.11.2026, b9 läuft auf dem NT:
 - **Speichern und Laden über nt_helper geprüft:** SPACE 35 und Feedback 55 eingestellt, „Save to“ = User 1: SOUND springt auf User 1, „Save to“ zurück auf –. SOUND = Init: Lowpass 4500, Highpass 100 (Startwerte). SOUND = User 1: Lowpass 2500, Highpass 200, Feedback 55 wieder da. Die Anzeige in nt_helper folgt. Über nt_helper war keine Bestätigung nötig.
 - **CPU mit User 1 (Hall an):** Slot 22 %, gesamt 24 %, wie b8.
 - Offen: Manfreds Test am Gerät (Bestätigung am NT, Displaytexte, „Zip“ bei Wechsel der Delay-Länge); ob die Plätze das Speichern und Laden eines NT-Presets überstehen (braucht sein Ja und ein neues Test-Preset).
+
+Nachtrag 26.11.2026, Manfreds Test von b9 und Entscheidung:
+- Am NT fragt „Save to“ nicht nach einer Bestätigung, es speichert sofort.
+- **Manfred möchte nicht, dass im Plugin User-Presets gespeichert werden.** Seine Wahl: nur „Save to“ (und damit die User-Plätze) entfernen; SOUND bleibt als Platz für die späteren eingebauten Presets.
+
+Nachtrag 26.11.2026, Fassung b10: User-Plätze wieder entfernt (am Mac fertig, noch nicht auf dem NT):
+- **Entfernt:** Regler „Save to“, Seite „Presets“, die vier User-Plätze, das Mitspeichern im NT-Preset und alle dafür nötigen Funktionen des NT. Das Plugin speichert nichts Eigenes mehr; Klänge werden wie bisher als normales NT-Preset gesichert.
+- **Bleibt:** `SOUND` auf der Seite Performance, vorerst nur mit dem Wert „Init“ und ohne Wirkung (42 Regler insgesamt). Er hält den Platz für die acht eingebauten Presets aus Schritt 6. Das weiche Umblenden von Ping pong bleibt ebenfalls.
+- Sonst ist b10 der Stand von b8 (dunkler Hall). Mit festem Ping pong klingt alles exakt wie b8 und, bei den alten Reglern, wie 0.1.1.
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b10/NT_Dub_Machine.o`, 27.216 Byte (b8: 26.892, b9: 30.964), sha256 `7e938e60…`. Erste Displayzeile „NT DUB MACHINE 0.2 b10“.
+- **Tests am Mac:** `sh Tests/run.sh` grün. Die Tests zu den User-Plätzen sind gelöscht; neu `Tests/test_b10.cpp` (SOUND ändert nichts am Klang, Ping pong knackt nicht mehr, exakt gleich wie b8, Zufallsbedienung im Dauertest). Vergleich mit 0.1.1 jetzt mit Ping pong an und aus: 0 V. Objektprüfung bestanden, wieder mit der alten kurzen Liste von NT-Funktionen.
+- Kein eigenes Review für b10: gegenüber dem geprüften b8 kommen nur das in b9 geprüfte Ping-pong-Umblenden und ein Regler ohne Wirkung dazu.
+- **Weiter bekannt (seit 0.1.1, nicht geändert):** Springt die Delay-Länge stark (zum Beispiel 1/16 auf 1 bar, Filter Soft), gibt es einen kurzen lauten „Zip“. Hörbeispiele `Tests/out/b10_jump_division*.wav`. Wird für die eingebauten Presets in Schritt 6 wichtig.
+- Der Entwurf der User-Plätze bleibt als Notiz erhalten (`docs/design/step6a-user-slots.md`, Code im Git-Verlauf, Commit 9c33c07), falls eine spätere Firmware eine gemeinsame Datei auf der Karte erlaubt.

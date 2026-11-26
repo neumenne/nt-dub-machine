@@ -94,6 +94,8 @@ Ein Preset setzt alle Werte. Danach ist alles frei veränderbar. Die NT-Presets 
 
 ## 4a. Eigene Speicherplätze „User 1“ bis „User 4“ (Wunsch von Manfred, 25.11.2026)
 
+**Gestrichen am 26.11.2026 (Entscheidung von Manfred): Das Plugin speichert keine eigenen Presets.** In b9 gebaut und am NT ausprobiert, in b10 wieder entfernt. Gründe: Mit Firmware 1.19.0 geht keine gemeinsame Datei auf der Karte, und am NT speichert „Save to“ sofort ohne Nachfrage. `SOUND` bleibt für die acht eingebauten Presets. Der Rest dieses Abschnitts ist nur noch Verlauf.
+
 Gehört zu Schritt 6, wird aber vorgezogen (Fassung b9, Plan von Manfred am 25.11.2026 freigegeben; Entwurf: `docs/design/step6a-user-slots.md`).
 
 **Ergebnis der Prüfung:** Mit Firmware 1.19.0 kann ein Plugin keine eigene Datei auf die SD-Karte schreiben. Die Plätze werden deshalb im NT-Preset mitgespeichert (jedes NT-Preset hat eigene Plätze; sie halten nur, wenn danach das NT-Preset gespeichert wird). Eine gemeinsame Datei ist erst mit einer späteren Firmware möglich und bleibt vorgesehen. Gespeichert wird über den Regler „Save to“ (mit Bestätigung); langes Drücken am Encoder kommt in Schritt 7.
@@ -125,7 +127,7 @@ Ursprünglicher Wunsch:
 3. **Plate Reverb** inkl. Wash-Rückführung.
 4. **EVOLVE**-Modulator (taktgebunden, sanfte Zufallskurven).
 5. **THROW**, **Ducker**, neue CV-Eingänge.
-6. **Preset-System** (SOUND, Überblendung, Encoder-Druck = neu laden) **und vier eigene Speicherplätze „User 1“ bis „User 4“** (siehe Abschnitt 4a). Erst mit `dsp-architect` planen, Manfred den Plan auf Deutsch zeigen, dann bauen.
+6. **Preset-System** (SOUND, Überblendung, Encoder-Druck = neu laden). Keine eigenen Speicherplätze (gestrichen, siehe Abschnitt 4a). Beim Preset-Wechsel muss ein Sprung der Delay-Länge sauber überblendet werden („Zip“).
 7. **Eigene Oberfläche** (`hasCustomUi`, `customUi`, `setupUi`, `draw`).
 8. Feintuning der Presets am Gerät mit Manfred → **Beta 0.2**.
 
