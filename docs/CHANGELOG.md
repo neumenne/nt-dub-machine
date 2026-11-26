@@ -334,3 +334,4 @@ Nachtrag 26.11.2026, b12 läuft auf dem NT:
 - Test b12: Duck depth 100 gefällt Manfred besser als 60 (möglicher neuer Startwert, zusammen mit Rückkehr 80 ms).
 - Test b12, Freeze-Gate: „FREEZE“ erschien nicht. Gegenprobe mit Duck CV auf Eingang 7: dort kommen nur kurze Impulse an (DUCK blitzt kurz auf), kein langes Gate. Freeze geht bei einem Impuls nur für wenige Millisekunden an (zu kurz für die Anzeige). Klärung mit Manfred läuft. Display zeigt dabei 48 BPM bei externer Clock.
 - Test b12, Freeze-Gate, zweiter Versuch: weiter kein „FREEZE“. An Eingang 7 liegt ein Signal über 5 mV (Ducker reagiert dauerhaft), aber nie über 1 V (THROW auf Eingang 7 reagiert nicht, auf Eingang 5 ging er). Vermutlich zu niedriger Pegel am Pam's-Ausgang; Klärung mit Manfred.
+- Test b12, Freeze-Gate: Manfred sieht an Eingang 7 weder FREEZE noch THROW (beide Schwelle 1 V); das Signal an Eingang 7 erreicht 1 V nicht. Gegenprobe mit Freeze CV auf Eingang 5 (dort lief THROW).
