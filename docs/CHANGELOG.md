@@ -345,3 +345,8 @@ Nachtrag 26.11.2026, Fassung b13: neue Startwerte des Duckers (am Mac fertig, no
 - Ohne Kabel an Duck CV ändert das nichts am Klang; alte Presets bekommen die neuen Startwerte nur, wenn ihnen diese Regler fehlen.
 - **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b13/NT_Dub_Machine.o`, 32.668 Byte, sha256 `d9316963…`. Erste Displayzeile „NT DUB MACHINE 0.2 b13“.
 - **Tests am Mac:** `sh Tests/run.sh` grün, Objektprüfung bestanden. Kein eigenes Review (nur zwei Startwerte).
+
+Nachtrag 26.11.2026, b13 läuft auf dem NT:
+- **b13 ist installiert** (Okay von Manfred): 32.668 Byte, von nt_helper geprüft; leeres Preset angelegt, installiert, Kurztest, „Dub Machine Test“ über den Datei-Browser neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
+- **Kurztest 16 Sekunden bestanden:** 56 Regler, Slot 18 bis 19 %, Kern 22 %. Der Test-Slot zeigte die neuen Startwerte (Duck depth 100, Duck release 80): b13 rechnet.
+- **„Dub Machine Test“** lädt mit Duck depth 100 / release 80 (das Preset kennt diese Regler noch nicht, also gelten die Startwerte), alle CV-Eingänge None. Hall aus: Slot 19 %, gesamt 21 %.
