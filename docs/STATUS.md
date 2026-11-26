@@ -5,10 +5,10 @@ Zuletzt geändert: 26.11.2026, 21:09 (b12 läuft auf dem NT; geführter Test lä
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b12** („NT DUB MACHINE 0.2 b12“, 32.660 Byte, installiert 26.11.2026 etwa 21:09 Uhr, ohne Aus-/Einschalten): THROW, Ducker, Freeze-CV; sonst wie b11.
-- „Dub Machine Test“ ist neu geladen; für den Test gesetzt (nicht gespeichert): Feedback 55, DUB DELAY 60, SPACE 35, Duck CV = Input 6 (Tiefe 60, Rückkehr 80 ms).
+- „Dub Machine Test“ ist neu geladen; für den Test gesetzt (nicht gespeichert): Feedback 55, DUB DELAY 60, SPACE 35, Duck CV = Input 6 (Tiefe 100, Rückkehr 80 ms).
 
 ## 2. Wartet auf Manfred
-0. **Test b12, Schritt 6 (Ducker-Zeiten):** Ducker bei Tiefe 60 / Rückkehr 150 pumpt schön. Jetzt Rückkehr 80 ms, danach 300 ms, danach Tiefe 100: welche Einstellung gefällt?
+0. **Test b12, Schritt 7 (Ducker-Tiefe):** Rückkehr 80 ms gefällt besser als 150 ms. Jetzt Tiefe 100 (Rückkehr 80): zu viel, oder lieber 60?
 1. Danach: THROW per Regler, Halten, Ducker (Eingang 6), Freeze-Gate (Eingang 7).
 2. **Neue Arbeitsweise (ab jetzt):** Claude installiert, lädt „Init“ und „Dub Machine Test“ selbst über das nt_helper-Fenster, stellt beim Hörtest die Regler ein und misst; Manfred sagt nur, was er hört. Dafür: Claude-App nicht im Vollbild, nt_helper auf demselben Schreibtisch offen, nt_helper nie beenden.
 3. In `.claude/settings.json` die Erlaubnis-Zeilen für nt_helper selbst eintragen oder bei der ersten Nachfrage „immer erlauben“ wählen (Claude darf seine eigenen Erlaubnisse nicht lockern; die Sperre für `edit_preset` ist eingetragen).
