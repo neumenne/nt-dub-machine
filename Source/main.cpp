@@ -60,6 +60,13 @@ enum Param {
     pEvolveSpace,
     pEvolveDrift,
     pEvolveWidth,
+    // Appended in Beta 0.2 b12 (step 5). THROW Off and no CV routed change nothing.
+    pThrow,
+    pDuckDepth,
+    pDuckRelease,
+    pThrowCv,
+    pDuckCv,
+    pFreezeCv,
     pCount
 };
 // SOUND value space, fixed for good: 0-6 are reserved for the built-in presets of plan step 6,
@@ -126,11 +133,18 @@ static const _NT_parameter parameters[] = {
     {"Evolve feedback", 0, 1, 1, kNT_unitEnum, 0, offOn},
     {"Evolve space", 0, 1, 1, kNT_unitEnum, 0, offOn},
     {"Evolve drift", 0, 1, 1, kNT_unitEnum, 0, offOn},
-    {"Evolve width", 0, 1, 1, kNT_unitEnum, 0, offOn}};
+    {"Evolve width", 0, 1, 1, kNT_unitEnum, 0, offOn},
+    {"THROW", 0, 1, 0, kNT_unitEnum, 0, offOn},
+    {"Duck depth", 0, 100, 60, kNT_unitPercent, 0, nullptr},
+    {"Duck release", 80, 300, 150, kNT_unitMs, 0, nullptr},
+    NT_PARAMETER_CV_INPUT("Throw CV", 0, 0) NT_PARAMETER_CV_INPUT("Duck CV", 0, 0)
+        NT_PARAMETER_CV_INPUT("Freeze CV", 0, 0)};
 static_assert(ARRAY_SIZE(parameters) == pCount, "One table row per parameter");
-static const uint8_t performance[] = {pLoop, pRepeat, pDrift,  pDub,  pChaos,
-                                      pMix,  pTone,   pSpace,  pEvolve, pSound};
-// SPACE, EVOLVE and SOUND live on the Performance page; every parameter sits on exactly one page.
+static const uint8_t performance[] = {pLoop, pRepeat, pDrift,  pDub,    pChaos, pMix,
+                                      pTone, pSpace,  pEvolve, pSound, pThrow};
+// SPACE, EVOLVE, SOUND and THROW live on the Performance page; every parameter sits on exactly
+// one page.
+static const uint8_t duckPage[] = {pDuckDepth, pDuckRelease};
 static const uint8_t evolvePage[] = {pEvolveRate,  pEvolveTone,  pEvolveFeedback,
                                      pEvolveSpace, pEvolveDrift, pEvolveWidth};
 static const uint8_t reverbPage[] = {pReverbDecay, pDamping, pWash};
@@ -139,7 +153,8 @@ static const uint8_t transport[] = {pBpm, pClockSource, pPpqn, pRun, pReset};
 static const uint8_t delayPage[] = {pFeedback,   pLowpass,   pHighpass,   pDivision, pPing,
                                     pWidth,      pFilterType, pResonance, pSaturation};
 static const uint8_t randomPage[] = {pDensity, pComplexity, pSeed};
-static const uint8_t routing[] = {pInL, pInR, pOutL, pOutR, pOutputMode, pClock, pResetCv};
+static const uint8_t routing[] = {pInL,   pInR,     pOutL,   pOutR,    pOutputMode,
+                                  pClock, pResetCv, pThrowCv, pDuckCv, pFreezeCv};
 #define PAGE(name, a) {.name = name, .numParams = ARRAY_SIZE(a), .params = a}
 static const _NT_parameterPage pages[] = {
     {"Performance", ARRAY_SIZE(performance), 0, {0, 0}, performance},
@@ -148,6 +163,7 @@ static const _NT_parameterPage pages[] = {
     {"Dub Delay", ARRAY_SIZE(delayPage), 0, {0, 0}, delayPage},
     {"Reverb", ARRAY_SIZE(reverbPage), 0, {0, 0}, reverbPage},
     {"Evolve", ARRAY_SIZE(evolvePage), 0, {0, 0}, evolvePage},
+    {"Duck", ARRAY_SIZE(duckPage), 0, {0, 0}, duckPage},
     {"Rhythm", ARRAY_SIZE(randomPage), 0, {0, 0}, randomPage},
     {"Routing", ARRAY_SIZE(routing), 0, {0, 0}, routing}};
 static const _NT_parameterPages parameterPages = {ARRAY_SIZE(pages), pages};
@@ -229,6 +245,9 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
     c.evolveSpace = v[pEvolveSpace];
     c.evolveDrift = v[pEvolveDrift];
     c.evolveWidth = v[pEvolveWidth];
+    c.throwOn = v[pThrow];
+    c.duckDepth = v[pDuckDepth] * .01f;
+    c.duckRelease = v[pDuckRelease] * .001f;
     a.engine.prepare();
     int n = by4 * 4;
     auto read = [&](int route, int i) {
@@ -239,7 +258,8 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
     for (int i = 0; i < n; ++i) {
         Stereo in = {read(pInL, i), read(pInR, i)};
         float clk = read(pClock, i), rst = read(pResetCv, i);
-        Stereo y = a.engine.process(in, clk, rst);
+        Stereo y = a.engine.process(in, clk, rst, read(pThrowCv, i), read(pDuckCv, i),
+                                    read(pFreezeCv, i));
         int l = v[pOutL], r = v[pOutR];
         bool replace = v[pOutputMode];
         if (l == r && l > 0 && l <= kNT_lastBus) {
@@ -277,7 +297,7 @@ static bool draw(_NT_algorithm *self) {
     NT_intToString(text, (int)(e.tempo() + .5f));
     NT_drawText(82, 36, text);
     NT_drawText(115, 36, "BPM");
-    NT_drawText(160, 36, e.c.freeze ? "FREEZE" : "");
+    NT_drawText(160, 36, e.frozen() ? "FREEZE" : "");
     NT_drawText(226, 36, e.reverbOn() ? "REV" : "");
     NT_drawText(4, 48,
                 e.c.external
@@ -287,6 +307,10 @@ static bool draw(_NT_algorithm *self) {
     NT_drawText(180, 48, e.c.dub > 0 ? "DELAY" : "");
     NT_drawText(226, 48, e.limiter.working() ? "LIM" : "");
     NT_drawText(4, 60, e.limited ? "LOOP LENGTH LIMITED" : (e.c.run ? "RUN" : "STOP / TAILS"));
+    if (e.throwLevel() > 0.f)
+        NT_drawText(160, 60, "THROW");
+    if (e.duckLevel() > 0.f) // glows with the ducking
+        NT_drawText(226, 60, "DUCK", 5 + limitInt((int)(10.f * e.duckLevel() + .5f), 0, 10));
     return false;
 }
 // Text for SOUND (the host calls this for kNT_unitHasStrings).

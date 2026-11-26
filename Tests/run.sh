@@ -46,4 +46,16 @@ if [ "$s4" -ne 0 ]; then
     echo "FAILED: step 4 tests (see the FAIL lines above)"
     status=1
 fi
+# Build b12 (step 5: THROW, ducker, CV inputs): the same two flavours, through the adapter and
+# against the frozen b11 engine (refb11). The long form also writes listening files to
+# Tests/out/step5_*.wav and prints the CPU estimate.
+s5=0
+${HOST_CXX:-clang++} -std=c++11 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_step5.cpp -o ../Build/host/test_step5
+../Build/host/test_step5 || s5=1
+${HOST_CXX:-clang++} -std=c++11 -O2 -ffp-contract=off -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_step5.cpp -o ../Build/host/test_step5_soak
+../Build/host/test_step5_soak --soak || s5=1
+if [ "$s5" -ne 0 ]; then
+    echo "FAILED: step 5 tests (see the FAIL lines above)"
+    status=1
+fi
 exit "$status"

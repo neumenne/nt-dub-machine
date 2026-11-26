@@ -9,5 +9,5 @@
 // b8 default damping 60 (owner: 30 still too bright, 60 fits),
 // b9 user slots (SOUND, Save to), stored in the NT preset; Ping pong smoothed,
 // b10 user slots removed again (owner: no presets stored by the plug-in); SOUND stays, inert,
-// b11 EVOLVE (step 4).
-#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b11"
+// b11 EVOLVE (step 4), b12 THROW, ducker, CV inputs (step 5).
+#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b12"

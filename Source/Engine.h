@@ -23,6 +23,9 @@ struct Controls {
     int evolveRate = 8; // bars per new point
     bool evolveTone = true, evolveFeedback = true, evolveSpace = true, evolveDrift = true,
          evolveWidth = true;
+    // Appended in Beta 0.2 step 5. throwOn false and no CV at the inputs change nothing.
+    bool throwOn = false;
+    float duckDepth = .6f, duckRelease = .15f; // 0..1, seconds
 };
 // The controls EVOLVE may move, as the engine uses them (equal to Controls at depth 0).
 struct Effective {
@@ -67,6 +70,14 @@ class Engine {
     float knobTone = 0, knobResonance = 0, toneCurve = 0;
     bool evolveStarted = false;
     void prepareEvolve();
+    // Step 5. THROW: gate (parameter or Throw CV through a Schmitt trigger), envelope g, target
+    // send level. Ducker: key from Duck CV with peak hold, envelope, depth. Freeze CV: Schmitt
+    // trigger with a lock-out after each change.
+    bool throwHigh = false, freezeHigh = false, freezeGate = false;
+    uint32_t freezeLock = 0, freezeLockN = 48, duckHold = 0, duckHoldN = 720;
+    float throwG = 0, throwAtk = .007f, throwRel = .0003f, throwFade = 1;
+    Smooth throwFadeS, duckDepthS;
+    float duckHeld = 0, duckEnv = 0, duckAtk = .01f, duckRel = .0001f, lastDuckRelease = -1;
     void prepareReverb();
     void resetClock();
 
@@ -102,8 +113,20 @@ class Engine {
     const Effective &effective() const {
         return fx;
     }
+    // Step 5, for the display: freeze from the parameter or the gate; throw and duck activity.
+    bool frozen() const {
+        return c.freeze || freezeGate;
+    }
+    float throwLevel() const {
+        return throwG;
+    }
+    float duckLevel() const {
+        return duckEnv;
+    }
     void prepare();
-    Stereo process(Stereo in, float clock = 0, float reset = 0);
+    // throwCv, duckCv, freezeCv: the step-5 inputs in volts (0 when not routed).
+    Stereo process(Stereo in, float clock = 0, float reset = 0, float throwCv = 0,
+                   float duckCv = 0, float freezeCv = 0);
     float tempo() const {
         return 60.f * sr / beatSamples;
     }

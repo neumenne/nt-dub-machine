@@ -26,6 +26,13 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate, float *reverbM
     wetGate.value = 1;
     revS.value = washS.value = revInS.value = 0;
     dirS.value = dirTarget = 1;
+    throwAtk = 1.f - expf(-1.f / (sr * .003f));
+    throwRel = 1.f - expf(-1.f / (sr * .060f));
+    duckAtk = 1.f - expf(-1.f / (sr * .002f));
+    duckHoldN = (uint32_t)(sr * .015f);
+    freezeLockN = (uint32_t)(sr * .001f);
+    throwFadeS.value = throwFade = 1.f;
+    duckDepthS.value = c.duckDepth;
     reverbPresent = reverbMemory != nullptr;
     reverbState = kReverbOff;
     if (reverbPresent) {
@@ -120,6 +127,19 @@ void Engine::prepare() {
     if (!c.external || (clockLost && !measured))
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
     delayFeedback = fx.feedback;
+    {
+        // THROW: the extra send fades out between 90 and 100 % effective feedback (smoothstep),
+        // so a throw near or in hold adds at most the normal full send.
+        float t = clamp((1.f - finiteOr(fx.feedback, 0.f)) * 10.f, 0.f, 1.f);
+        throwFade = t * t * (3.f - 2.f * t);
+        throwFadeS.tidy();
+        duckDepthS.tidy();
+        const float release = clamp(finiteOr(c.duckRelease, .15f), .01f, 2.f);
+        if (release != lastDuckRelease) {
+            duckRel = 1.f - expf(-1.f / (sr * release));
+            lastDuckRelease = release;
+        }
+    }
     {
         // Land exactly on 0 or 1 (a one-pole stalls just short of its target).
         const float ping = c.ping ? 1.f : 0.f;
@@ -260,8 +280,27 @@ void Engine::prepareReverb() {
         }
     }
 }
-Stereo Engine::process(Stereo in, float clk, float rst) {
+Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duckCv,
+                       float freezeCv) {
     in = {safe(in.l), safe(in.r)};
+    // Step 5 gates: Schmitt triggers like clock and reset (high above 1 V, low below 0.2 V).
+    if (throwCv > 1.f)
+        throwHigh = true;
+    else if (!(throwCv >= .2f))
+        throwHigh = false;
+    if (freezeLock)
+        --freezeLock;
+    else {
+        bool high = freezeHigh;
+        if (freezeCv > 1.f)
+            high = true;
+        else if (!(freezeCv >= .2f))
+            high = false;
+        if (high != freezeHigh) {
+            freezeHigh = freezeGate = high;
+            freezeLock = freezeLockN; // a bouncing edge cannot chop a recording
+        }
+    }
     bool resetEdge = !resetHigh && rst > 1.f;
     if (rst < .2f)
         resetHigh = false;
@@ -340,7 +379,7 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
     if (tick) {
         sinceTick = 0;
         ++ticks;
-        loop.onGrid(c.freeze);
+        loop.onGrid(c.freeze || freezeGate);
         RhythmEvent e = rhythm.tick(c.repeat, c.chaos, c.density, c.complexity);
         randomActive = e.active;
         if (e.active) {
@@ -354,7 +393,7 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
     float d = driftS.tick(fx.drift, smooth), mod = tape.modulation(sr, d);
     Stereo source = lastSource;
     if (running)
-        source = loop.process(in, c.freeze, c.overdub, c.reverse,
+        source = loop.process(in, c.freeze || freezeGate, c.overdub, c.reverse,
                               speedS.tick(c.speed * recordedBeatSamples / beatSamples, smooth) *
                                   (1 + mod));
     lastSource = source;
@@ -363,6 +402,24 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
     Stereo colored = tape.process(source, d, sr);
     float amount = dubS.tick(c.dub, smooth);
     Stereo send = colored * amount;
+    const bool throwing = c.throwOn || throwHigh;
+    if (!throwing && throwG == 0.f) {
+        // Idle: nothing to do (the fade waits on its target for the next throw).
+        throwFadeS.value = throwFade;
+    } else {
+        // THROW: the send rises from amount towards T = clamp(2 amount, 1, 2) while held.
+        throwG += ((throwing ? 1.f : 0.f) - throwG) * (throwing ? throwAtk : throwRel);
+        if (!throwing && throwG < 1e-5f)
+            throwG = 0.f;
+        const float fade = throwFadeS.tick(throwFade, smooth);
+        if (throwG > 0.f) {
+            float target = clamp(2.f * amount, 1.f, 2.f);
+            target = 1.f + (target - 1.f) * fade;
+            if (target < amount)
+                target = amount;
+            send = colored * (amount + throwG * (target - amount));
+        }
+    }
     float feedback = fx.feedback;
     if (reverbState == kReverbOn) {
         feedback = delayFeedback;
@@ -377,13 +434,64 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
     }
     Stereo echo = delay.process(send, beatSamples * delayBeats(c.division), feedback,
                                 pingS.tick(c.ping ? 1.f : 0.f, smooth), mod, smooth);
-    Stereo wet = colored + echo * amount;
-    if (reverbState != kReverbOff) {
-        // The reverb hears the full wet signal; SPACE only lowers what is heard directly.
-        float mono = (wet.l + wet.r) * .5f;
-        wet = wet * dirS.tick(dirTarget, smooth);
-        if (reverbState == kReverbOn)
-            wet = wet + reverb.process(mono * revInS.tick(1.f, smooth)) * revS.tick(revTarget, smooth);
+    // Ducker: key from the Duck CV (a trigger or the kick itself), 15 ms peak hold, 2 ms attack,
+    // release from the parameter. Gain exactly 1 when nothing ducks.
+    float duck = 1.f;
+    float key = fabsf(finiteOr(duckCv, 0.f));
+    if (key < 1e-6f)
+        key = 0.f; // a tiny or subnormal CV counts as no key
+    if (key == 0.f && duckHeld == 0.f && duckEnv == 0.f) {
+        // Idle: nothing to do (the depth waits on its target for the next duck).
+        duckDepthS.value = finiteOr(c.duckDepth, 0.f);
+    } else {
+        if (key > 1.f)
+            key = 1.f;
+        if (key >= duckHeld) {
+            duckHeld = key;
+            duckHold = duckHoldN;
+        } else if (duckHold) {
+            --duckHold;
+        } else {
+            duckHeld = key;
+        }
+        duckEnv += (duckHeld - duckEnv) * (duckHeld > duckEnv ? duckAtk : duckRel);
+        if (duckEnv < 1e-6f && duckHeld == 0.f)
+            duckEnv = 0.f;
+        if (duckHeld == 0.f && duckHold)
+            duckHold = 0;
+        const float depth = clamp(duckDepthS.tick(finiteOr(c.duckDepth, 0.f), smooth), 0.f, 1.f);
+        if (duckEnv > 0.f)
+            duck = 1.f - depth * duckEnv;
+    }
+    Stereo wet;
+    if (duck == 1.f) {
+        // Exactly the path without a ducker.
+        wet = colored + echo * amount;
+        if (reverbState != kReverbOff) {
+            // The reverb hears the full wet signal; SPACE only lowers what is heard directly.
+            float mono = (wet.l + wet.r) * .5f;
+            wet = wet * dirS.tick(dirTarget, smooth);
+            if (reverbState == kReverbOn)
+                wet = wet + reverb.process(mono * revInS.tick(1.f, smooth)) *
+                                revS.tick(revTarget, smooth);
+        }
+    } else {
+        // Only the tail is ducked (echoes and the reverb return); the reverb still hears the
+        // full wet signal and the feedback loop is untouched, so the tail pumps, it does not
+        // get holes.
+        Stereo tail = echo * amount;
+        wet = colored + tail;
+        if (reverbState != kReverbOff) {
+            float mono = (wet.l + wet.r) * .5f;
+            const float dir = dirS.tick(dirTarget, smooth);
+            Stereo late = tail * dir;
+            if (reverbState == kReverbOn)
+                late = late + reverb.process(mono * revInS.tick(1.f, smooth)) *
+                                  revS.tick(revTarget, smooth);
+            wet = colored * dir + late * duck;
+        } else {
+            wet = colored + tail * duck;
+        }
     }
     float width = widthS.tick(fx.width, smooth), mid = (wet.l + wet.r) * .5f,
           side = (wet.l - wet.r) * .5f * width;

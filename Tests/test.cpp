@@ -594,7 +594,7 @@ void adapterTests() {
         {"Output L", 0, 64, 13, kNT_unitAudioOutput}, {"Output R", 0, 64, 14, kNT_unitAudioOutput},
         {"Output mode", 0, 1, 0, kNT_unitOutputMode}, {"Clock", 0, 64, 3, kNT_unitCvInput},
         {"Reset CV", 0, 64, 4, kNT_unitCvInput}};
-    CHECK(pCount == 49 && ARRAY_SIZE(parameters) == 49);
+    CHECK(pCount == 55 && ARRAY_SIZE(parameters) == 55); // b12 appended 6 (step 5)
     for (int i = 0; i < 33; ++i) {
         const _NT_parameter &q = parameters[i];
         CHECK(std::strcmp(q.name, old[i].name) == 0);
@@ -650,6 +650,23 @@ void adapterTests() {
             CHECK(std::strcmp(parameters[i].enumStrings[0], "Off") == 0 &&
                   std::strcmp(parameters[i].enumStrings[1], "On") == 0);
     }
+    // b12 (step 5): 49 THROW (Off/On), 50 Duck depth, 51 Duck release, 52-54 the CV inputs Throw,
+    // Duck and Freeze (None by default). THROW Off and no CV change nothing.
+    CHECK(pThrow == 49 && pDuckDepth == 50 && pDuckRelease == 51 && pThrowCv == 52 &&
+          pDuckCv == 53 && pFreezeCv == 54);
+    {
+        static const Row s5[6] = {
+            {"THROW", 0, 1, 0, kNT_unitEnum},           {"Duck depth", 0, 100, 60, kNT_unitPercent},
+            {"Duck release", 80, 300, 150, kNT_unitMs}, {"Throw CV", 0, kNT_lastBus, 0, kNT_unitCvInput},
+            {"Duck CV", 0, kNT_lastBus, 0, kNT_unitCvInput},
+            {"Freeze CV", 0, kNT_lastBus, 0, kNT_unitCvInput}};
+        for (int i = 0; i < 6; ++i) {
+            const _NT_parameter &q = parameters[49 + i];
+            CHECK(std::strcmp(q.name, s5[i].name) == 0);
+            CHECK(q.min == s5[i].min && q.max == s5[i].max && q.def == s5[i].def);
+            CHECK(q.unit == s5[i].unit && q.scaling == 0);
+        }
+    }
     // The defaults of SPACE and Wash switch the reverb off: an old preset sounds as before.
     CHECK(parameters[pSpace].def == 0 && parameters[pWash].def == 0);
     for (int i = 0; i < pCount; ++i) { // display rules: ASCII, at most 16 characters
@@ -657,9 +674,9 @@ void adapterTests() {
         for (const char *ch = parameters[i].name; *ch; ++ch)
             CHECK(*ch >= 32 && *ch < 127);
     }
-    // Every parameter is reachable on exactly one page (SPACE, EVOLVE and SOUND on Performance,
-    // the rest of EVOLVE on its own page right after Reverb).
-    CHECK(parameterPages.numPages == 8);
+    // Every parameter is reachable on exactly one page (SPACE, EVOLVE, SOUND and THROW on
+    // Performance, the rest of EVOLVE on its own page right after Reverb, then the Duck page).
+    CHECK(parameterPages.numPages == 9);
     int seen[pCount] = {};
     bool reverbPageFound = false, soundOnPerformance = false, evolvePageFound = false;
     int reverbPageIndex = -1, evolvePageIndex = -1;
@@ -694,9 +711,9 @@ void adapterTests() {
         }
         CHECK(std::strcmp(page.name, "Presets") != 0);
         if (std::strcmp(page.name, "Performance") == 0) {
-            CHECK(page.numParams == 10);
-            // EVOLVE sits right before SOUND, the last entry.
-            CHECK(page.params[8] == pEvolve && page.params[9] == pSound);
+            CHECK(page.numParams == 11);
+            // EVOLVE, SOUND, then THROW (b12) at the end.
+            CHECK(page.params[8] == pEvolve && page.params[9] == pSound && page.params[10] == pThrow);
             soundOnPerformance = onPage[pSound] && onPage[pSpace] && onPage[pEvolve];
         }
     }
