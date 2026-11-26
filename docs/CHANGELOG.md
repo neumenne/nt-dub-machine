@@ -329,3 +329,4 @@ Nachtrag 26.11.2026, b12 läuft auf dem NT:
 - Test b12: THROW dauerhaft per Regler bei DUB DELAY 60 / Feedback 75 ist angenehm (Manfred).
 - Test b12: THROW-Gates beim Halten (Feedback 110, DUB DELAY 60) bauen sich auf und bleiben ruhig (Manfred).
 - Test b12: nach dem Halten mit Würfen klingt es bei Feedback 55 ruhig aus (Manfred).
+- Test b12: Ducker mit Kick-Trigger an Eingang 6 (Tiefe 60, Rückkehr 150 ms, SPACE 35) pumpt schön, Akkord bleibt ruhig (Manfred). CPU damit Slot 25 %, gesamt 24 %.
