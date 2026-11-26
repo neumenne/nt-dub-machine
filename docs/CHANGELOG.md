@@ -331,3 +331,4 @@ Nachtrag 26.11.2026, b12 läuft auf dem NT:
 - Test b12: nach dem Halten mit Würfen klingt es bei Feedback 55 ruhig aus (Manfred).
 - Test b12: Ducker mit Kick-Trigger an Eingang 6 (Tiefe 60, Rückkehr 150 ms, SPACE 35) pumpt schön, Akkord bleibt ruhig (Manfred). CPU damit Slot 25 %, gesamt 24 %.
 - Test b12: Duck release 80 ms gefällt Manfred besser als 150 ms (möglicher neuer Startwert).
+- Test b12: Duck depth 100 gefällt Manfred besser als 60 (möglicher neuer Startwert, zusammen mit Rückkehr 80 ms).
