@@ -319,3 +319,9 @@ Nachtrag 26.11.2026, Fassung b12: Schritt 5 THROW, Ducker, CV-Eingänge (am Mac 
 - **Tests am Mac:** `sh Tests/run.sh` grün, neu `Tests/test_step5.cpp`. CPU geschätzt: ohne Hall etwa 18 % (b11: 17 %), ungünstigster Fall mit Hall, EVOLVE, THROW und Ducker etwa 25 % (Grenze 35 %). Objektprüfung bestanden, keine neuen Funktionen des NT nötig.
 - **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; drei Punkte und Kleinigkeiten behoben.
 - Hörbeispiele: `Tests/out/step5_*.wav`.
+
+Nachtrag 26.11.2026, b12 läuft auf dem NT:
+- **b12 ist installiert** (Okay von Manfred): 32.660 Byte, von nt_helper geprüft; leeres Preset angelegt, installiert, „Dub Machine Test“ über den Datei-Browser neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
+- **Kurztest 16 Sekunden bestanden:** 56 Regler (55 + Bypass), Slot 18 bis 19 %, Kern 21 %.
+- **Altes Preset lädt sauber:** THROW Off, Duck depth 60, Duck release 150, alle drei CV-Eingänge None. Hall aus: Slot 19 %, gesamt 20 % (b11: 17 / 19 %).
+- Für den Test gesetzt (nicht gespeichert): Feedback 55, DUB DELAY 30, Throw CV = Input 5.
