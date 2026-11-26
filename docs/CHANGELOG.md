@@ -327,3 +327,4 @@ Nachtrag 26.11.2026, b12 läuft auf dem NT:
 - Für den Test gesetzt (nicht gespeichert): Feedback 55, DUB DELAY 30, Throw CV = Input 5.
 - Test b12: THROW per Gate an Eingang 5 (DUB DELAY 30, Feedback 55) springt ins Echo, ohne Knacken (Manfred).
 - Test b12: THROW dauerhaft per Regler bei DUB DELAY 60 / Feedback 75 ist angenehm (Manfred).
+- Test b12: THROW-Gates beim Halten (Feedback 110, DUB DELAY 60) bauen sich auf und bleiben ruhig (Manfred).
