@@ -300,3 +300,4 @@ Nachtrag 26.11.2026, b11 läuft auf dem NT:
 - Hörtest b11: EVOLVE 100 ist „passend“ (Manfred); die Bereiche bleiben.
 - Hörtest b11: nur Klangfarbe (Evolve tone) gefällt (Manfred).
 - Hörtest b11: nur Echo gegen Hall (Evolve feedback + space) gefällt (Manfred).
+- Hörtest b11: Halten (Feedback 110) mit EVOLVE 100 hält (Manfred).
