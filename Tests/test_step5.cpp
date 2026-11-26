@@ -549,7 +549,8 @@ static Exactness engineExact(int sr, int seconds, uint32_t seed) {
         if (i % 97 == 0) {
             th = belowThreshold(cvs);
             fr = belowThreshold(cvs);
-            du = cvs.range(0, 1) ? 0.f : -0.f;
+            // Duck CV: +-0 or noise below the 5 mV key gate.
+            du = cvs.range(0, 2) ? .0049f * cvs.bipolar() : (cvs.range(0, 1) ? 0.f : -0.f);
         }
         float l = chordL[(size_t)i % chordL.size()] * 2.f + .5f * sig.bipolar(),
               r = chordR[(size_t)i % chordR.size()] * 2.f - .5f * sig.bipolar();
@@ -606,7 +607,7 @@ static void bypassTest() {
         EXPECT(x.worst == 0.f && x.differing == 0 && x.memoryEqual);
         std::printf("     engine b12 vs b11, every control automated (EVOLVE incl.), THROW off, duck "
                     "depth/release random incl. NaN/Inf, Throw/Freeze CV below 1 V (0.5, 1.0, 0.999, "
-                    "-5, NaN, -Inf), Duck CV +-0, %d Hz, %d s: max difference %g V, %ld samples "
+                    "-5, NaN, -Inf), Duck CV +-0 or noise below 4.9 mV, %d Hz, %d s: max difference %g V, %ld samples "
                     "differ, memory %s\n",
                     sr, s, x.worst, x.differing, x.memoryEqual ? "equal" : "DIFFERS");
     }
@@ -843,6 +844,8 @@ static void throwEdgeTest() {
             double lo, hi;
             const char *why;
         } cases[] = {
+            {.05f, 0.f, 1.f, 19.5, 21.0, "DUB 5: half the boost (x 10.5, +20.4 dB)"},
+            {.1f, 0.f, 1.f, 19.0, 20.6, "DUB 10: full boost (x 10, +20 dB)"},
             {.3f, 0.f, 1.f, 9.5, 11.0, "T = 1 (x 3.33, +10.5 dB)"},
             {.3f, .55f, 1.f, 9.5, 11.0, "owner's feedback"},
             {.6f, 0.f, 1.f, 5.0, 6.2, "T = 1.2 (x 2, +6 dB)"},
@@ -859,6 +862,38 @@ static void throwEdgeTest() {
                         "x %.1f: %+.2f dB (allowed %+.1f..%+.1f; %s)\n",
                         c.dub * 100, c.fb * 100, c.level, d, c.lo, c.hi, c.why);
         }
+    }
+    // DUB DELAY 0: THROW sends nothing. Two engines, THROW held for 5 s in one of them with the
+    // chord at DUB 0, then THROW off (the envelope lands on 0 within 0.7 s), DUB DELAY 30 at 6.5 s
+    // and silence: nothing was hidden in the line, nothing comes back.
+    {
+        Rig12 a, b;
+        for (Rig12 *r : {&a, &b})
+            r->e.c.dub = 0, r->e.dubS.value = 0, r->e.c.mix = 1, r->e.c.feedback = .8f;
+        b.e.c.throwOn = true;
+        Exactness x;
+        long nf = 0;
+        float lineMax = -1, gMax = 0;
+        bool memEqual = false;
+        for (long i = 0; i < 9 * S; ++i) {
+            if (i == 5 * S) {
+                lineMax = delayMaxAbs(b.e, &nf);
+                memEqual = std::memcmp(a.mem.data(), b.mem.data(), a.mem.size() * sizeof(float)) == 0;
+                b.e.c.throwOn = false;
+            }
+            if (i == 13 * S / 2) {
+                CHECK(b.e.throwG == 0.f);
+                a.e.c.dub = b.e.c.dub = .3f;
+            }
+            Stereo in = i < 5 * S ? chordAt(i) : Stereo();
+            x.feed(a.step(in), b.step(in), i);
+            gMax = fmaxf(gMax, b.e.throwG);
+        }
+        EXPECT(gMax > .99f && lineMax == 0.f && memEqual && x.differing == 0 && nf == 0);
+        std::printf("     DUB DELAY 0, THROW held 5 s on the chord (envelope up to %.3f): delay line "
+                    "max %g V, memory %s to no throw; then THROW off, DUB DELAY 30 and silence: %ld "
+                    "samples differ\n",
+                    gMax, lineMax, memEqual ? "equal" : "DIFFERS", x.differing);
     }
     // Clicks: owner's setting, chord; bar from THROW off and THROW held.
     {
@@ -1168,6 +1203,41 @@ static void duckTest() {
                     "ducks, lowest gain per hit at most %.4f, envelope ripple during the kick %.4f\n",
                     ducks, worstMin, ripple);
     }
+    // Key gate: a 3 mV noise floor on the Duck CV (an open input) is no key: the output is bit-
+    // identical to no CV. The same noise plus a real 1/4 trigger still ducks. 4.9 mV DC stays
+    // idle, 5.1 mV DC ducks (by 0.5 % at depth 100).
+    {
+        Rig12 a, b, c;
+        for (Rig12 *r : {&a, &b, &c})
+            r->e.c.space = .35f, r->e.c.wash = .3f, r->e.c.mix = 1, r->e.c.duckDepth = 1,
+            r->e.c.duckRelease = .08f;
+        Rng n(99);
+        Exactness x;
+        float envNoise = 0, envTrig = 0;
+        for (long i = 0; i < 20 * S; ++i) {
+            Stereo in = gatedChord(i);
+            float noise = .003f * n.bipolar();
+            Stereo ya = a.stepCv(in, 0, 0, 0), yb = b.stepCv(in, 0, noise, 0);
+            c.stepCv(in, 0, noise + gate(i, S / 2, S / 100, 13), 0);
+            x.feed(ya, yb, i);
+            envNoise = fmaxf(envNoise, b.e.duckEnv);
+            envTrig = fmaxf(envTrig, c.e.duckEnv);
+        }
+        float dc[2];
+        for (int k = 0; k < 2; ++k) {
+            Rig12 r;
+            r.e.c.duckDepth = 1;
+            for (long i = 0; i < S; ++i)
+                r.stepCv({}, 0, k ? .0051f : .0049f, 0);
+            dc[k] = r.e.duckEnv;
+        }
+        EXPECT(x.differing == 0 && envNoise == 0.f && envTrig > .99f);
+        EXPECT(dc[0] == 0.f && dc[1] > .004f);
+        std::printf("     Duck CV with a 3 mV noise floor, depth 100, 20 s: %ld samples differ from no "
+                    "CV (envelope max %g); noise plus 1/4 triggers: envelope up to %.3f; DC 4.9 mV: "
+                    "envelope %g, DC 5.1 mV: %.4f\n",
+                    x.differing, envNoise, envTrig, dc[0], dc[1]);
+    }
     // Dry and colored untouched: DUB DELAY 0 and SPACE 0, ducked vs not: exactly equal.
     {
         Rig12 a, b;
@@ -1271,31 +1341,39 @@ static void duckTest() {
 static void freezeTest() {
     begin("F5");
     const long S = kSr;
-    // A gate holds the freeze exactly like the parameter: two engines, one frozen by the
-    // parameter, one by the gate, at the same samples (off the block grid).
+    // A gate holds the freeze like the parameter: two engines, one frozen by the parameter, one
+    // by the gate, at the same samples (off the block grid). The gate releases 3 ms after it
+    // goes low (freezeReleaseN), so the parameter is released at that sample.
     for (int during = 0; during < 2; ++during) {
         Rig12 a, b;
         for (Rig12 *r : {&a, &b})
             r->e.c.overdub = true, r->e.c.loop = 4, r->e.c.repeat = 0, r->e.c.chaos = 0;
+        const long relN = (long)b.e.freezeReleaseN;
+        CHECK(relN == (long)(kSr * .003f));
         // Record: armed at 0.5 s, starts on the next grid tick. during == 0: freeze 4 s after
         // the loop is complete (overdub stops while frozen); 1: while recording.
         const long arm = S / 2, f0 = during ? S + S / 3 + 5 : 4 * S + 7, f1 = f0 + 2 * S + 11;
+        const long paramOff = f1 + relN - 1;
         Exactness x;
         uint32_t sizeAtEnd[2] = {0, 0};
         bool recordingAtFreeze[2] = {false, false}, recordingAfter[2] = {true, true};
+        long gateOffAt = -1;
         for (long i = 0; i < 9 * S; ++i) {
             if (i == arm)
                 a.e.c.record = b.e.c.record = true;
             if (i == f0)
                 a.e.c.freeze = true;
-            if (i == f1)
+            if (i == paramOff)
                 a.e.c.freeze = false;
             Stereo in = chordAt(i) * (1.f + .5f * sinf(i * 1e-4f));
             if (i == f0) {
                 recordingAtFreeze[0] = a.e.loop.isRecording();
                 recordingAtFreeze[1] = b.e.loop.isRecording();
             }
+            bool was = b.e.freezeGate;
             x.feed(a.step(in), b.stepCv(in, 0, 0, i >= f0 && i < f1 ? 5.f : 0.f), i);
+            if (was && !b.e.freezeGate && gateOffAt < 0)
+                gateOffAt = i;
             if (i == f0) {
                 recordingAfter[0] = a.e.loop.isRecording();
                 recordingAfter[1] = b.e.loop.isRecording();
@@ -1305,18 +1383,109 @@ static void freezeTest() {
         }
         sizeAtEnd[0] = a.e.loop.size(), sizeAtEnd[1] = b.e.loop.size();
         EXPECT(x.differing == 0);
+        EXPECT(gateOffAt == paramOff);
         EXPECT(sizeAtEnd[0] == sizeAtEnd[1] && sizeAtEnd[0] > 0);
         EXPECT(std::memcmp(a.mem.data(), b.mem.data(), a.mem.size() * sizeof(float)) == 0);
         if (during)
             EXPECT(recordingAtFreeze[1] && !recordingAfter[1] && !recordingAfter[0] &&
                    sizeAtEnd[1] < (uint32_t)(2 * S));
-        std::printf("     Freeze CV gate vs Freeze parameter, %s: %ld samples differ, loop %u / %u "
-                    "frames%s\n",
-                    during ? "gate rises while recording" : "loop recorded, overdub on", x.differing,
-                    sizeAtEnd[0], sizeAtEnd[1],
+        std::printf("     Freeze CV gate vs Freeze parameter (released %.2f ms after the gate falls), "
+                    "%s: %ld samples differ, loop %u / %u frames%s\n",
+                    ms(gateOffAt - f1 + 1), during ? "gate rises while recording" : "loop recorded, overdub on",
+                    x.differing, sizeAtEnd[0], sizeAtEnd[1],
                     during ? (recordingAtFreeze[1] && !recordingAfter[1] ? ", recording ended at the edge"
                                                                          : ", recording NOT ended")
                            : "");
+    }
+    // A Freeze that ends a running recording cross-fades into the loop (TapeLooper, as at the end
+    // of a full recording): no jump at the edge, with the parameter and with the CV.
+    for (int viaCv = 0; viaCv < 2; ++viaCv) {
+        Rig12 r;
+        r.e.c.dub = 0, r.e.dubS.value = 0, r.e.c.mix = 1, r.e.c.loop = 4, r.e.c.repeat = 0;
+        r.e.c.chaos = 0, r.e.c.drift = 0;
+        const long arm = S / 2, f0 = S + S / 3 + 1234;
+        Track t;
+        float steady = 0, edge = 0, rawJump = 0;
+        long started = -1;
+        for (long i = 0; i < 3 * S; ++i) {
+            if (i == arm)
+                r.e.c.record = true;
+            if (!viaCv && i == f0)
+                r.e.c.freeze = true;
+            Stereo in = chordAt(i + 777);
+            if (i == f0 && r.e.loop.isRecording()) {
+                // What the old code did: jump from the live input to the first loop frame.
+                const float *d = r.e.loop.data;
+                rawJump = fmaxf(fabsf(in.l - d[0]), fabsf(in.r - d[1]));
+            }
+            Stereo y = r.stepCv(in, 0, 0, viaCv && i >= f0 ? 5.f : 0.f);
+            if (started < 0 && r.e.loop.isRecording())
+                started = i;
+            t.feed(y.l, y.r);
+            if (i >= f0 - S / 2 && i < f0 - 10)
+                steady = fmaxf(steady, t.step);
+            if (i >= f0 - 10 && i < f0 + S / 2)
+                edge = fmaxf(edge, t.step);
+        }
+        float bar = clickBar(steady, steady);
+        EXPECT(started > 0 && started < f0 && !r.e.loop.isRecording() && r.e.loop.size() > 0);
+        EXPECT(edge <= bar);
+        std::printf("     Freeze %s ends a recording (DUB 0, MIX 100, only the looper heard): largest "
+                    "step at the edge %.4f V vs steady %.4f V (bar %.4f); a plain switch would jump "
+                    "%.3f V\n",
+                    viaCv ? "CV" : "parameter", edge, steady, bar, rawJump);
+    }
+    // The reviewer's case: a loop exists, Freeze CV held, Record armed while frozen, short
+    // drop-outs of the gate (1 ms, every 6037 samples for 23 s, so they sweep every phase of the
+    // 1/16 grid of 6000 samples): no recording may start, the loop and its memory stay untouched
+    // (overdub on). Drop-outs of 4 ms do release it (the test can see a release).
+    for (int dropMs = 1; dropMs <= 4; dropMs += 3) {
+        Rig12 r;
+        r.e.c.overdub = true, r.e.c.loop = 4, r.e.c.repeat = 0, r.e.c.chaos = 0;
+        std::vector<float> snapshot;
+        uint32_t size0 = 0;
+        long recorded = 0, sizeChanged = 0;
+        bool armedSeen = false;
+        const long drop = dropMs * S / 1000;
+        long ticks0 = 0;
+        for (long i = 0; i < 27 * S; ++i) {
+            if (i == S / 2)
+                r.e.c.record = true;
+            if (i == 7 * S / 2)
+                r.e.c.record = false;
+            if (i == 18 * S / 5)
+                r.e.c.record = true; // armed while frozen
+            float g = 0;
+            if (i >= 3 * S) {
+                g = 5.f;
+                if (i >= 4 * S && (i - 4 * S) % 6037 < drop)
+                    g = 0.f;
+            }
+            r.stepCv(chordAt(i) * 1.3f, 0, 0, g);
+            if (i == 4 * S - 1) {
+                size0 = r.e.loop.size();
+                snapshot.assign(r.e.loop.data, r.e.loop.data + 2 * size0);
+                armedSeen = r.e.loop.isArmed();
+                ticks0 = (long)r.e.ticks;
+            }
+            if (i >= 4 * S) {
+                recorded += r.e.loop.isRecording();
+                sizeChanged += r.e.loop.size() != size0;
+            }
+        }
+        const double tickSamples = 23.0 * S / std::max(1L, (long)r.e.ticks - ticks0);
+        bool memSame = size0 > 0 && std::memcmp(snapshot.data(), r.e.loop.data, snapshot.size() * 4) == 0;
+        if (dropMs == 1) {
+            EXPECT(size0 > 0 && armedSeen);
+            EXPECT(recorded == 0 && sizeChanged == 0 && memSame && r.e.loop.isArmed());
+        } else {
+            EXPECT(recorded > 0 || sizeChanged > 0); // the test can see a release
+        }
+        std::printf("     loop of %u frames, Freeze CV held, Record armed while frozen (%s), %d ms "
+                    "drop-outs every 6037 samples for 23 s (grid tick every %.0f samples): %ld samples "
+                    "recording, loop size changed in %ld samples, loop memory %s, still armed %s\n",
+                    size0, armedSeen ? "armed" : "NOT armed", dropMs, tickSamples, recorded,
+                    sizeChanged, memSame ? "unchanged" : "CHANGED", r.e.loop.isArmed() ? "yes" : "no");
     }
     // OR with the parameter.
     {
@@ -1324,7 +1493,7 @@ static void freezeTest() {
         bool table[4];
         for (int k = 0; k < 4; ++k) {
             r.e.c.freeze = k & 1;
-            for (int i = 0; i < 200; ++i)
+            for (int i = 0; i < 400; ++i)
                 r.stepCv({}, 0, 0, (k & 2) ? 5.f : 0.f);
             table[k] = r.e.frozen();
         }
@@ -1332,10 +1501,10 @@ static void freezeTest() {
         std::printf("     frozen(): param off/gate off %d, param on %d, gate on %d, both %d\n", table[0],
                     table[1], table[2], table[3]);
     }
-    // Bounces and short pulses: never two changes within 1 ms.
+    // Bounces, short pulses, drop-outs.
     {
         Rig12 r;
-        long lastFlip = -100000, minGap = LONG_MAX;
+        long lastFlip = -100000, minGap = LONG_MAX, pulseOn = -1, pulseOff = -1;
         bool prev = false;
         long bounceFlips = 0, pulseFlips = 0, dropFlips = 0;
         for (long i = 0; i < 2 * S; ++i) {
@@ -1346,8 +1515,8 @@ static void freezeTest() {
                 v = 5.f;
             else if (i >= 30000 && i < 30024) // a 0.5 ms pulse at a stable low
                 v = 5.f;
-            else if (i >= 40000 && i < 60000) // high with a 10-sample drop-out in the middle
-                v = (i >= 50000 && i < 50010) ? 0.f : 5.f;
+            else if (i >= 40000 && i < 60000) // high with 10-sample and 2.9 ms drop-outs
+                v = ((i >= 50000 && i < 50010) || (i >= 55000 && i < 55139)) ? 0.f : 5.f;
             r.stepCv({}, 0, 0, v);
             bool f = r.e.freezeGate;
             if (f != prev) {
@@ -1355,28 +1524,26 @@ static void freezeTest() {
                 lastFlip = i;
                 if (i < 25000)
                     ++bounceFlips;
-                else if (i < 35000)
+                else if (i < 35000) {
                     ++pulseFlips;
-                else
+                    (f ? pulseOn : pulseOff) = i;
+                } else
                     ++dropFlips;
             }
             prev = f;
         }
         EXPECT(minGap >= 48);
         EXPECT(!prev);
-        std::printf("     Freeze CV bounce (5 on / 5 off for 20 ms, then high until 0.42 s, then "
-                    "low): %ld changes incl. the final fall; a 0.5 ms pulse at a stable low: %ld "
-                    "changes; a 5 V gate of 0.42 s with a 10-sample drop-out: %ld changes "
-                    "(rise, drop, back, fall); shortest time between two changes %ld samples (>= 48 "
-                    "required)\n",
-                    bounceFlips, pulseFlips, dropFlips, minGap);
-        std::printf("     DOUBT F5: the lock-out only follows a change, the first edge passes at once. "
-                    "A 0.5 ms spike at a low level freezes for 1 ms, a 0.2 ms drop-out while high "
-                    "un-freezes for 1 ms (overdub writes and a waiting Record can start in that "
-                    "millisecond). By design (\"lock-out after each change\"), no debounce delay.\n");
+        EXPECT(bounceFlips == 2 && pulseFlips == 2 && dropFlips == 2);
+        std::printf("     Freeze CV bounce (5 on / 5 off for 20 ms, then high, then low): %ld changes; "
+                    "a 0.5 ms pulse at a stable low: %ld changes (frozen for %.2f ms); a gate with "
+                    "0.2 ms and 2.9 ms drop-outs: %ld changes (rise and fall only); shortest time "
+                    "between two changes %ld samples\n",
+                    bounceFlips, pulseFlips, ms(pulseOff - pulseOn), dropFlips, minGap);
     }
-    verdict("Freeze CV holds the freeze like the parameter (bit for bit, incl. ending a recording), "
-            "OR with the parameter, at most one change per millisecond");
+    verdict("Freeze CV holds the freeze like the parameter (released 3 ms after the gate falls), "
+            "ends a recording with a cross-fade, drop-outs under 3 ms neither start an armed "
+            "recording nor let overdub write; OR with the parameter");
 }
 
 // =================================================================================================
@@ -1435,15 +1602,14 @@ static void denormalTest() {
                     "envelopes\n",
                     notFinite);
     }
-    // REPORT: a constant subnormal at the Duck CV.
+    // A constant subnormal or tiny Duck CV is below the 5 mV key gate: the ducker stays idle.
     {
         Rig12 r;
         for (long i = 0; i < S; ++i)
-            r.stepCv({}, 0, FLT_MIN / 4, 0);
-        std::printf("     REPORT F6: a constant subnormal Duck CV (%g V) leaves duckEnv = %g (%s); "
-                    "the snap to 0 needs a held key of exactly 0 (Source/Engine.cpp:450). Only "
-                    "possible if a bus carries subnormals.\n",
-                    FLT_MIN / 4, r.e.duckEnv, subnormal(r.e.duckEnv) ? "subnormal" : "normal or 0");
+            r.stepCv({}, 0, (i & 1) ? FLT_MIN / 4 : 1e-30f, 0);
+        EXPECT(r.e.duckEnv == 0.f && r.e.duckHeld == 0.f);
+        std::printf("     a constant subnormal / 1e-30 V Duck CV: duckEnv %g, duckHeld %g\n",
+                    r.e.duckEnv, r.e.duckHeld);
     }
     verdict("no denormals after throw and duck activity; both envelopes land on exactly 0");
 }
@@ -1562,7 +1728,7 @@ static void adapterTest() {
             throwWrong += th != (u.e().throwLevel() > 0.f);
             throwShown += th;
             bool du = u.textAt(226, 60, s, colour) && s == "DUCK";
-            duckWrong += du != (u.e().duckLevel() > 0.f);
+            duckWrong += du != (u.e().duckLevel() > .01f); // b12 review: shown above 0.01
             duckShown += du;
             if (du) {
                 int want = 5 + std::min(10, std::max(0, (int)(10.f * u.e().duckLevel() + .5f)));

@@ -309,7 +309,7 @@ static bool draw(_NT_algorithm *self) {
     NT_drawText(4, 60, e.limited ? "LOOP LENGTH LIMITED" : (e.c.run ? "RUN" : "STOP / TAILS"));
     if (e.throwLevel() > 0.f)
         NT_drawText(160, 60, "THROW");
-    if (e.duckLevel() > 0.f) // glows with the ducking
+    if (e.duckLevel() > .01f) // glows with the ducking
         NT_drawText(226, 60, "DUCK", 5 + limitInt((int)(10.f * e.duckLevel() + .5f), 0, 10));
     return false;
 }

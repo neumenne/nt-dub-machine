@@ -74,7 +74,8 @@ class Engine {
     // send level. Ducker: key from Duck CV with peak hold, envelope, depth. Freeze CV: Schmitt
     // trigger with a lock-out after each change.
     bool throwHigh = false, freezeHigh = false, freezeGate = false;
-    uint32_t freezeLock = 0, freezeLockN = 48, duckHold = 0, duckHoldN = 720;
+    uint32_t freezeLock = 0, freezeLockN = 48, freezeLowFor = 0, freezeReleaseN = 144,
+             duckHold = 0, duckHoldN = 720;
     float throwG = 0, throwAtk = .007f, throwRel = .0003f, throwFade = 1;
     Smooth throwFadeS, duckDepthS;
     float duckHeld = 0, duckEnv = 0, duckAtk = .01f, duckRel = .0001f, lastDuckRelease = -1;

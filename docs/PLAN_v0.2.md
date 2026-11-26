@@ -126,7 +126,7 @@ Ursprünglicher Wunsch:
 2. **Feedback-Filter + Sättigung** im Delay (LP/BP/HP, Resonanz), Limiter am Ausgang.
 3. **Plate Reverb** inkl. Wash-Rückführung.
 4. **EVOLVE**-Modulator (taktgebunden, sanfte Zufallskurven). Gebaut als b11 (26.11.2026): nur Klang, kein eigener CV-Eingang (CV-Zuweisung des NT), EVOLVE-Regler ist zugleich die Tiefe.
-5. **THROW**, **Ducker**, neue CV-Eingänge.
+5. **THROW**, **Ducker**, neue CV-Eingänge. Gebaut als b12 (26.11.2026): THROW nur lauter ins Echo; Ducker drückt nur Echos und Hall (vor MIX); Eingänge Throw/Duck/Freeze CV, kein Evolve-CV.
 6. **Preset-System** (SOUND, Überblendung, Encoder-Druck = neu laden). Keine eigenen Speicherplätze (gestrichen, siehe Abschnitt 4a). Beim Preset-Wechsel muss ein Sprung der Delay-Länge sauber überblendet werden („Zip“).
 7. **Eigene Oberfläche** (`hasCustomUi`, `customUi`, `setupUi`, `draw`).
 8. Feintuning der Presets am Gerät mit Manfred → **Beta 0.2**.

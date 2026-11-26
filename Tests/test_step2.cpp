@@ -121,6 +121,11 @@ static void regressionRun(int sr) {
                     seed = seed * 1664525u + 1013904223u;
                     automate(a.e.c, seed >> 8);
                     automate(b.e.c, seed >> 8);
+                    // Since b12 a Freeze that ends a running recording cross-fades into the loop
+                    // (0.1.1 jumped: a click). That one event is excluded from the exact
+                    // comparison: no freeze while a recording runs.
+                    if (b.e.loop.isRecording())
+                        a.e.c.freeze = b.e.c.freeze = false;
                 }
                 a.e.prepare();
                 b.e.prepare();
@@ -291,6 +296,11 @@ static void hotRegressionTest() {
                     seed = seed * 1664525u + 1013904223u;
                     automate(a.e.c, seed >> 8);
                     automate(b.e.c, seed >> 8);
+                    // Since b12 a Freeze that ends a running recording cross-fades into the loop
+                    // (0.1.1 jumped: a click). That one event is excluded from the exact
+                    // comparison: no freeze while a recording runs.
+                    if (b.e.loop.isRecording())
+                        a.e.c.freeze = b.e.c.freeze = false;
                 }
                 a.e.prepare();
                 b.e.prepare();

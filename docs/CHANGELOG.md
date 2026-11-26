@@ -305,3 +305,17 @@ Nachtrag 26.11.2026, b11 läuft auf dem NT:
 - **Ergebnis des Hörtests b11:** EVOLVE 0 klingt wie vorher; EVOLVE 50 gut und sanft; EVOLVE 100 passend (Bereiche bleiben); Klangfarbe allein und Echo gegen Hall allein gefallen; Halten bleibt gehalten; kein Hall bei SPACE 0. CPU mit EVOLVE 100 und Hall: Slot 23 %, gesamt 24,5 % (wie ohne EVOLVE). **Schritt 4 (EVOLVE) ist damit am Gerät abgeschlossen.** Startwerte bleiben (EVOLVE 0, Rate 8 Takte, alle Ziele an).
 - Die Regler am NT sind zurück auf den Werten des Presets (SPACE 0, Feedback 70, EVOLVE 0, Rate 8 Takte). Nichts gespeichert.
 - Noch nicht geprüft: eine CV auf EVOLVE legen (Zuweisung des NT), die Displayanzeige „EVO“ in der Plugin-Ansicht.
+
+Nachtrag 26.11.2026, Fassung b12: Schritt 5 THROW, Ducker, CV-Eingänge (am Mac fertig, noch nicht auf dem NT):
+- **Gebaut nach Manfreds freigegebenem Plan** (Entwurf vom `dsp-architect`, `docs/design/step5-throw-duck.md`). Seine Entscheidungen: THROW schickt nur lauter ins Echo (Feedback bleibt), der Ducker drückt nur Echos und Hall weg, Freeze-CV friert ein, solange das Gate oben ist.
+- **THROW** (Seite Performance, aus/an, plus Eingang `Throw CV`): Solange an, geht der Akkord lauter ins Echo (bei DUB DELAY 30 etwa +10 dB, bei 60 bis 100 etwa +6 dB; bei kleinem DUB DELAY entsprechend mehr). Weich ein und aus (3 ms / 60 ms). Bei DUB DELAY 0 passiert nichts. Kurz vor und beim Halten wird THROW schwächer.
+- **Ducker** (neue Seite „Duck“: `Duck depth` 60 %, `Duck release` 150 ms; Eingang `Duck CV`): Ein Kick-Trigger oder die Kick selbst drückt Echos und Hall weg (2 ms), sie atmen zurück. Akkord, Loop und trockenes Signal bleiben ruhig. Rauschen unter 5 mV an einem offenen Eingang löst nichts aus.
+- **Freeze CV** (Eingang): eingefroren, solange das Gate oben ist (zusammen mit dem Freeze-Regler). Kurze Aussetzer unter 3 ms lassen Freeze nicht los.
+- **Anzeige:** „THROW“ und „DUCK“ unten rechts, „FREEZE“ auch beim Einfrieren per Gate.
+- **Ohne Kabel und mit den Startwerten klingt alles exakt wie b11.** Alte Presets laden unverändert. 55 Regler.
+- **Nebenbei behoben (alter Fehler seit 0.1.1):** Beendet Freeze eine laufende Aufnahme, gab es einen Knacks; jetzt wird weich übergeblendet. Das ist der einzige Fall, in dem b12 anders klingt als 0.1.1.
+- **Fehler, die Tests und Prüfung gefunden haben, alle behoben:** THROW und Ducker rechneten auch im Ruhezustand (etwa 2 CPU-Punkte); THROW bei DUB DELAY 0 schrieb unhörbar ins Echo; ein kurzer Aussetzer am Freeze-Gate konnte einen Loop durch einen winzigen ersetzen.
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b12/NT_Dub_Machine.o`, 32.660 Byte (b11: 30.568), sha256 `8becffa2…`. Erste Displayzeile „NT DUB MACHINE 0.2 b12“.
+- **Tests am Mac:** `sh Tests/run.sh` grün, neu `Tests/test_step5.cpp`. CPU geschätzt: ohne Hall etwa 18 % (b11: 17 %), ungünstigster Fall mit Hall, EVOLVE, THROW und Ducker etwa 25 % (Grenze 35 %). Objektprüfung bestanden, keine neuen Funktionen des NT nötig.
+- **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; drei Punkte und Kleinigkeiten behoben.
+- Hörbeispiele: `Tests/out/step5_*.wav`.

@@ -62,6 +62,9 @@ Stereo TapeLooper::process(Stereo in, bool frozen, bool overdub, bool reverse, f
             regionStart = 0;
             regionLength = length;
             pos = 0;
+            // Cross-fade from the live input into the loop, as at the end of a full recording.
+            transition = previous;
+            fadeLeft = fadeSize;
         } else {
             data[write * 2] = safe(in.l);
             data[write * 2 + 1] = safe(in.r);

@@ -31,6 +31,7 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate, float *reverbM
     duckAtk = 1.f - expf(-1.f / (sr * .002f));
     duckHoldN = (uint32_t)(sr * .015f);
     freezeLockN = (uint32_t)(sr * .001f);
+    freezeReleaseN = (uint32_t)(sr * .003f);
     throwFadeS.value = throwFade = 1.f;
     duckDepthS.value = c.duckDepth;
     reverbPresent = reverbMemory != nullptr;
@@ -288,17 +289,29 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
         throwHigh = true;
     else if (!(throwCv >= .2f))
         throwHigh = false;
-    if (freezeLock)
-        --freezeLock;
-    else {
-        bool high = freezeHigh;
+    {
+        // Freeze CV: on at once (after a 1 ms lock-out), off only after the gate has stayed low
+        // for 3 ms, so a short drop-out of a held gate cannot un-freeze the loop (which could
+        // start an armed recording or let overdub write).
+        bool want = freezeHigh;
         if (freezeCv > 1.f)
-            high = true;
+            want = true;
         else if (!(freezeCv >= .2f))
-            high = false;
-        if (high != freezeHigh) {
-            freezeHigh = freezeGate = high;
-            freezeLock = freezeLockN; // a bouncing edge cannot chop a recording
+            want = false;
+        if (freezeLock)
+            --freezeLock;
+        if (freezeHigh) {
+            if (want)
+                freezeLowFor = 0;
+            else if (++freezeLowFor >= freezeReleaseN) {
+                freezeHigh = freezeGate = false;
+                freezeLowFor = 0;
+                freezeLock = freezeLockN;
+            }
+        } else if (want && !freezeLock) {
+            freezeHigh = freezeGate = true;
+            freezeLowFor = 0;
+            freezeLock = freezeLockN;
         }
     }
     bool resetEdge = !resetHigh && rst > 1.f;
@@ -417,7 +430,10 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
             target = 1.f + (target - 1.f) * fade;
             if (target < amount)
                 target = amount;
-            send = colored * (amount + throwG * (target - amount));
+            // No boost while DUB DELAY is (almost) 0: nothing would be heard now, and the thrown
+            // material would come back later when DUB DELAY is raised.
+            const float boost = (target - amount) * clamp(amount * 10.f, 0.f, 1.f);
+            send = colored * (amount + throwG * boost);
         }
     }
     float feedback = fx.feedback;
@@ -438,8 +454,8 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
     // release from the parameter. Gain exactly 1 when nothing ducks.
     float duck = 1.f;
     float key = fabsf(finiteOr(duckCv, 0.f));
-    if (key < 1e-6f)
-        key = 0.f; // a tiny or subnormal CV counts as no key
+    if (key < .005f)
+        key = 0.f; // below 5 mV (an open input's noise) counts as no key
     if (key == 0.f && duckHeld == 0.f && duckEnv == 0.f) {
         // Idle: nothing to do (the depth waits on its target for the next duck).
         duckDepthS.value = finiteOr(c.duckDepth, 0.f);
