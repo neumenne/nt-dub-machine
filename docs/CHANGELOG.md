@@ -288,3 +288,10 @@ Nachtrag 26.11.2026, Fassung b11: Schritt 4 EVOLVE (am Mac fertig, noch nicht au
 - **Tests am Mac:** `sh Tests/run.sh` grün, neu `Tests/test_step4.cpp` (exakt wie b10 bei EVOLVE 0, gleicher Seed gleiche Bewegung, Takt auch mit externer Clock, Grenzen, kein Hochschaukeln, kein Hall bei SPACE 0, keine Klicks, Dauertest). CPU geschätzt +0,1 bis 0,2 Punkte. Objektprüfung bestanden, keine neuen Funktionen des NT nötig.
 - **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; zwei Punkte behoben (siehe oben).
 - Hörbeispiele: `Tests/out/step4_*.wav` (aus der Fassung vor den letzten Korrekturen; Klang gleich).
+
+Nachtrag 26.11.2026, b11 läuft auf dem NT:
+- **b11 ist installiert** (Okay von Manfred): 30.568 Byte, von nt_helper geprüft; vorher war „Dub Machine Test“ geladen, Claude hat ein leeres Preset angelegt, installiert und „Dub Machine Test“ über den Datei-Browser neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
+- **Kurztest 16 Sekunden bestanden:** 50 Regler (49 + Bypass), Slot 17 %, Kern bis 20 %.
+- **Altes Preset lädt sauber:** EVOLVE 0, Evolve rate 8 bars, alle Ziele an, sonst wie gespeichert. Hall aus: Slot 17 %, gesamt 19 %.
+- **Mit Manfreds Klang** (SPACE 35, Feedback 55, EVOLVE 0): Slot 23 %, gesamt 21,5 %.
+- Hinweis für Claude: `edit_parameter` nimmt in dieser nt_helper-Sitzung die Regler nur beim Namen an (Nummern werden als Text gelesen).
