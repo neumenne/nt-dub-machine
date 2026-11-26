@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 26.11.2026, 21:47 (b13 läuft auf dem NT; Schritt 5 abgeschlossen; als Nächstes Schritt 6 planen)
+Zuletzt geändert: 26.11.2026, abends (Schluss für heute; b13 läuft auf dem NT; morgen: Schritt 6 planen)
 
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
