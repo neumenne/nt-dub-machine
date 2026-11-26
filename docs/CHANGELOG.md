@@ -231,3 +231,18 @@ Nachtrag 25.11.2026, b8 läuft auf dem NT:
 - **Kurztest 16 Sekunden bestanden:** 42 Regler, Slot 16 bis 17 %, Kern 19 %.
 - **Gemessen mit „Dub Machine Test“ (Hall aus, wie gespeichert):** Slot 16 %, gesamt 18 %. **Speicher:** DRAM 8.537.184 Byte von 16.777.216 (berechnet 8.537.168; Grenze 12 MB), SRAM 4.592 Byte, DTC 96, ITC 0. Mit Hall nicht neu gemessen; b8 rechnet dasselbe wie b7 (dort Slot 22 %, gesamt 24 %).
 - Das Preset steht wieder auf Manfreds gespeicherten Werten (Feedback 70, SPACE 0). **Schritt 3 (Hall) ist damit am Gerät abgeschlossen**, sofern Manfred nichts mehr auffällt.
+
+Nachtrag 26.11.2026, Fassung b9: Speicherplätze „User 1“ bis „User 4“ (am Mac fertig, noch nicht auf dem NT):
+- **Gebaut nach Manfreds freigegebenem Plan** (Entwurf vom `dsp-architect`, `docs/design/step6a-user-slots.md`). Seine Entscheidungen: Plätze im NT-Preset speichern, Speichern über den Regler „Save to“, LOOP wird mitgespeichert.
+- **Geprüft:** Mit Firmware 1.19.0 kann ein Plugin keine eigene Datei auf die SD-Karte schreiben. In den Entwickler-Dateien von Expert Sleepers gibt es das seit 21.10.2026 für eine kommende Firmware. Der Bau ist so angelegt, dass die gemeinsame Datei später dazukommen kann.
+- **Zwei neue Regler (43 insgesamt):** `SOUND` (Init, User 1 bis 4; Seite Performance) lädt einen Platz. `Save to` (–, User 1 bis 4; neue Seite „Presets“) speichert den aktuellen Klang; der NT fragt nach einer Bestätigung, danach springt der Regler zurück.
+- **Ein Platz speichert 23 Klangregler** (Seiten Performance, Dub Delay, Reverb, Rhythm). Looper, Tempo/Clock und Verkabelung bleiben unberührt.
+- **Unterschied zur gewünschten Lösung:** Jedes NT-Preset hat eigene vier Plätze, und ein gespeicherter Platz hält nur, wenn danach das NT-Preset gespeichert wird (Anzeige „SAVED U2 - SAVE PRESET“).
+- **Beim Laden eines NT-Presets wird kein Platz von selbst geladen;** alte Presets starten mit SOUND = Init und klingen wie bisher. „Init“ anwählen setzt die Klangregler auf die Startwerte.
+- **Ping pong blendet jetzt weich um** (vorher hartes Umschalten, hörbar als Knacken). Bei festem Ping pong klingt alles exakt wie vorher.
+- **Bekannt, für Manfreds Ohren:** Ändert ein Platz die Delay-Länge stark (zum Beispiel 1/16 auf 1 bar) und steht der Filter auf Soft, gibt es beim Laden einen kurzen lauten „Zip“ (gemessen bis 2,5 V Sprung). Das macht das Delay seit 0.1.1 auch beim Drehen von Hand; nicht geändert. Hörbeispiele: `Tests/out/b9_recall_division*.wav`.
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b9/NT_Dub_Machine.o`, 30.964 Byte (b8: 26.892), sha256 `0e40e2aa…`. Erste Displayzeile „NT DUB MACHINE 0.2 b9“. SRAM-Struktur etwa 1,6 KB (b8: 1,0 KB).
+- **Tests am Mac:** `sh Tests/run.sh` grün, neu `Tests/test_slots.cpp` (Speichern, Laden, Preset-Daten, Störfälle, 10.000 Zufallsvorgänge). Vergleich mit 0.1.1 weiter 0 V. Objektprüfung bestanden; die neuen Funktionen des NT, die das Plugin braucht, sind dort ausdrücklich eingetragen.
+- **Fehler, die Tests und Prüfung gefunden haben, alle behoben:** ein „Save to“-Wert aus einem geladenen Preset hätte einen Platz überschreiben können; Ping pong „aus“ startete mit einem kurzen Überblenden; Speichern mitten im Laden hätte eine Mischung gespeichert; das Laden eines Presets ist zusätzlich gegen gleichzeitiges Speichern abgesichert.
+- **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; drei Absicherungen und Kleinigkeiten eingebaut.
+- **Nur am Gerät zu klären:** ob b9 auf 1.19.0 überhaupt lädt (neue Funktionen des NT), wie die Bestätigung aussieht, ob Laden und Anzeige am NT wie erwartet reagieren, Verhalten beim Laden eines gespeicherten Presets (dafür muss ein NEUES Test-Preset gespeichert werden: nur mit Manfreds ausdrücklichem Ja).

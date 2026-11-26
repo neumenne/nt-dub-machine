@@ -45,14 +45,21 @@ class UserSlots {
     void clear(int slot) {
         store(slot, nullptr, 0);
     }
+    // True while a store is in progress (seen by a caller that interrupted it).
+    bool busy() const {
+        return (generation & 1u) != 0;
+    }
     // A consistent copy for a reader that the audio callback may interrupt (the NT calls
-    // serialise outside the audio callback): repeat if a store happened in between.
+    // serialise outside the audio callback): repeat if a store was in progress or happened in
+    // between. If no clean copy can be made the result is an empty record, never a torn one.
     void snapshot(int slot, Record &out) const {
         out.count = 0;
         if (!valid(slot))
             return;
         for (int attempt = 0; attempt < 4; ++attempt) {
             uint32_t before = generation;
+            if (before & 1u)
+                continue;
             const Record &r = record[slot];
             int n = r.count <= kCapacity ? r.count : 0;
             for (int i = 0; i < n; ++i)
@@ -61,6 +68,7 @@ class UserSlots {
             if (before == generation)
                 return;
         }
+        out.count = 0;
     }
 
   private:

@@ -112,7 +112,8 @@ static const _NT_parameter parameters[] = {
     {"Damping", 0, 100, 60, kNT_unitPercent, 0, nullptr},
     {"Wash", 0, 100, 0, kNT_unitPercent, 0, nullptr},
     // SOUND recalls a user slot (or the defaults, "Init"). "Save to" stores the current sound;
-    // the host asks the user to confirm the change (kNT_unitConfirm), then it springs back.
+    // the host asks the user to confirm the change (kNT_unitConfirm), then the plug-in sets it
+    // back to "-".
     {"SOUND", kSoundInit, kSoundLast, kSoundInit, kNT_unitHasStrings, 0, nullptr},
     {"Save to", 0, UserSlots::kSlots, 0, kNT_unitConfirm, 0, nullptr}};
 static_assert(ARRAY_SIZE(parameters) == pCount, "One table row per parameter");
@@ -162,8 +163,10 @@ enum Message { kNoMessage, kSavedMessage, kEmptyMessage, kLoadedMessage, kInitMe
 struct Algorithm : _NT_algorithm {
     Engine engine;
     UserSlots slots;
-    // Preset logic. All of it runs in step(), once per block (see presets()).
+    // Preset logic. It runs in step(), once per block (see presets()); construct and
+    // deserialise only set the guards, draw only reads the message.
     uint32_t latch = 0;       // samples during which SOUND is only followed, never recalled
+    uint32_t loadGuard = 0;   // samples after a preset load during which "Save to" cannot arm
     uint32_t messageLeft = 0; // samples the display message stays
     uint32_t saveHeld = 0;    // samples "Save to" has rested on its value
     int16_t lastSound = kSoundInit, saveValue = 0;
@@ -202,7 +205,13 @@ static void presets(Algorithm &a, int n) {
     const int sound = v[pSound], save = v[pSaveTo];
     const uint32_t block = (uint32_t)n;
     a.messageLeft = a.messageLeft > block ? a.messageLeft - block : 0;
-    // Save: only after "-" was seen outside the load latch (a preset loaded with a stuck value
+    a.loadGuard = a.loadGuard > block ? a.loadGuard - block : 0;
+    if (a.slots.busy()) {
+        // A preset load was interrupted in the middle of writing a slot: touch nothing now.
+        a.lastSound = (int16_t)sound;
+        return;
+    }
+    // Save: only after "-" was seen outside the load guard (a preset loaded with a stuck value
     // never saves, even if its values arrive a few blocks after construction), after the value
     // rested for a quarter second (a value merely passed while scrolling never saves, should a
     // host path skip the confirmation), and not in the middle of a recall (it would store a mix).
@@ -213,7 +222,7 @@ static void presets(Algorithm &a, int n) {
         a.saveHeld += block;
     }
     if (save == 0) {
-        if (!a.latch)
+        if (!a.loadGuard)
             a.saveArmed = true;
     } else if (a.saveArmed && a.recall < 0 && a.saveHeld >= seconds(.25f) && save >= 1 &&
                save <= UserSlots::kSlots) {
@@ -246,7 +255,7 @@ static void presets(Algorithm &a, int n) {
             int slot = sound - kSoundUser1;
             if (a.slots.empty(slot)) {
                 show(a, kEmptyMessage, slot + 1);
-            } else {
+            } else if (NT_algorithmIndex(&a) >= 0) {
                 a.recall = (int8_t)sound;
                 a.cursor = 0;
                 show(a, kLoadedMessage, slot + 1);
@@ -295,7 +304,8 @@ static _NT_algorithm *construct(const _NT_algorithmMemoryPtrs &p, const _NT_algo
     float *memory = (float *)p.dram;
     a->engine.init(memory, frames(s), NT_globals.sampleRate * 6, NT_globals.sampleRate,
                    memory + 2 * (frames(s) + NT_globals.sampleRate * 6));
-    a->latch = seconds(.5f); // the values of a loading preset arrive: follow SOUND, no recall
+    // The values of a loading preset arrive: follow SOUND, no recall, no save.
+    a->latch = a->loadGuard = seconds(.5f);
     return a;
 }
 static void step(_NT_algorithm *self, float *buses, int by4) {
@@ -402,20 +412,21 @@ static bool draw(_NT_algorithm *self) {
             while (*q && t < text + sizeof text - 1)
                 *t++ = *q++;
         };
+        const char number[2] = {digit, 0};
         switch (a.message) {
         case kSavedMessage:
             put("SAVED U");
-            *t++ = digit;
+            put(number);
             put(" - SAVE PRESET");
             break;
         case kEmptyMessage:
             put("U");
-            *t++ = digit;
+            put(number);
             put(" EMPTY");
             break;
         case kLoadedMessage:
             put("LOADED U");
-            *t++ = digit;
+            put(number);
             break;
         default:
             put("SOUND INIT");
@@ -479,12 +490,19 @@ static void serialise(_NT_algorithm *self, _NT_jsonStream &stream) {
 }
 static bool deserialise(_NT_algorithm *self, _NT_jsonParse &parse) {
     Algorithm &a = *static_cast<Algorithm *>(self);
-    a.recall = -1;
-    a.saveArmed = false;
-    a.latch = seconds(.5f); // a preset is loading: follow SOUND, no recall, no save
-    int members = 0;
+    // A preset is loading: follow SOUND, no recall, no save. The guards are set first and the
+    // running recall is stopped last, so nothing can restart in between; they are set again
+    // when the parse ends (guard()), so the half second counts from there.
+    auto guard = [&](bool result) {
+        a.latch = a.loadGuard = seconds(.5f);
+        a.saveArmed = false;
+        a.recall = -1;
+        return result;
+    };
+    guard(true);
+    int members = 0, version = 1;
     if (!parse.numberOfObjectMembers(members))
-        return false;
+        return guard(false);
     bool seen[UserSlots::kSlots] = {};
     for (int m = 0; m < members; ++m) {
         int slot = -1;
@@ -494,31 +512,33 @@ static bool deserialise(_NT_algorithm *self, _NT_jsonParse &parse) {
         if (slot >= 0) {
             int n = 0;
             if (!parse.numberOfArrayElements(n))
-                return false;
+                return guard(false);
             // Read every element (API 14 cannot skip a value); keep what fits.
             int16_t values[UserSlots::kCapacity];
             int kept = 0;
             for (int i = 0; i < n; ++i) {
                 int x = 0;
                 if (!parse.number(x))
-                    return false;
+                    return guard(false);
                 if (kept < UserSlots::kCapacity)
                     values[kept++] = (int16_t)limit(x, -32768, 32767);
             }
-            a.slots.store(slot, values, kept);
-            seen[slot] = true;
+            // A layout this build does not know (version above 1) is read and left out.
+            if (version == 1) {
+                a.slots.store(slot, values, kept);
+                seen[slot] = true;
+            }
         } else if (parse.matchName("dubUv")) {
-            int version = 0;
             if (!parse.number(version))
-                return false;
+                return guard(false);
         } else if (!parse.skipMember()) {
-            return false;
+            return guard(false);
         }
     }
     for (int k = 0; k < UserSlots::kSlots; ++k)
         if (!seen[k])
             a.slots.clear(k);
-    return true;
+    return guard(true);
 }
 static const _NT_factory factory = {.guid = NT_MULTICHAR('N', 'D', 'b', '1'),
                                     .name = "NT Dub Machine",

@@ -880,7 +880,8 @@ static void saveTest() {
         u.run(u.blocksFor(2.0));
         EXPECT(u.saves == 0 && slotIs(u, 2, S, pCount) && u.host.calls.empty());
     }
-    // Within 0.5 s after a save "-" does not arm yet; a second save needs "-" after that.
+    // A second save shortly after the first works: "-" arms again at once (only a preset load
+    // blocks arming for 0.5 s).
     {
         Unit u(0);
         u.pastLatch();
@@ -889,9 +890,7 @@ static void saveTest() {
         u.run(u.blocksFor(.1));
         u.v[pSaveTo] = 2; // 0.1 s after the first save
         u.run(u.blocksFor(1.0));
-        EXPECT(u.saves == 1 && u.a->slots.empty(1));
-        std::printf("     REPORT \"Save to\" set again within 0.5 s after a save (\"-\" only seen "
-                    "inside the latch) does not save; it needs \"-\" once more after the 0.5 s.\n");
+        EXPECT(u.saves == 2 && !u.a->slots.empty(1));
     }
     // Values that only pass. Each rests just under 0.25 s.
     for (int delay = 0; delay < 2; ++delay) {
@@ -1138,7 +1137,8 @@ static void jsonTest(bool soak) {
         EXPECT(fromJson(u, j));
         EXPECT(slotIs(u, 1, S, pCount) && slotIs(u, 3, T, pCount));
         EXPECT(u.a->slots.empty(0) && u.a->slots.empty(2));
-        // No version member, or a version this build does not know: the slots still load.
+        // No version member or version 1: the slots load. Any other version is a layout this
+        // build does not know: its arrays are read to the end and the slots stay empty.
         for (int version : {-1, 0, 2, 999}) {
             Unit w(0);
             fake::Json k;
@@ -1147,10 +1147,11 @@ static void jsonTest(bool soak) {
                 k.integer(version);
             }
             addSlot(k, 0, S, pCount);
-            EXPECT(fromJson(w, k) && slotIs(w, 0, S, pCount));
+            bool ok = fromJson(w, k);
+            EXPECT(ok && (version < 0 ? slotIs(w, 0, S, pCount) : w.a->slots.empty(0)));
         }
-        std::printf("     REPORT \"dubUv\" is read and ignored: a preset written by a later format "
-                    "(dubUv 2, 999) or without the member loads its arrays as format 1.\n");
+        std::printf("     \"dubUv\": without the member the arrays load as format 1; any other "
+                    "version (0, 2, 999) is read to the end and leaves the slots empty.\n");
     }
     // Arrays shorter and longer than this build's 43 values. A second slot follows each time: it
     // only loads correctly if the first array was consumed completely.
