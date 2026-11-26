@@ -246,3 +246,11 @@ Nachtrag 26.11.2026, Fassung b9: Speicherplätze „User 1“ bis „User 4“ (
 - **Fehler, die Tests und Prüfung gefunden haben, alle behoben:** ein „Save to“-Wert aus einem geladenen Preset hätte einen Platz überschreiben können; Ping pong „aus“ startete mit einem kurzen Überblenden; Speichern mitten im Laden hätte eine Mischung gespeichert; das Laden eines Presets ist zusätzlich gegen gleichzeitiges Speichern abgesichert.
 - **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; drei Absicherungen und Kleinigkeiten eingebaut.
 - **Nur am Gerät zu klären:** ob b9 auf 1.19.0 überhaupt lädt (neue Funktionen des NT), wie die Bestätigung aussieht, ob Laden und Anzeige am NT wie erwartet reagieren, Verhalten beim Laden eines gespeicherten Presets (dafür muss ein NEUES Test-Preset gespeichert werden: nur mit Manfreds ausdrücklichem Ja).
+
+Nachtrag 26.11.2026, b9 läuft auf dem NT:
+- **b9 ist installiert** (Okay von Manfred): 30.964 Byte, von nt_helper geprüft; leeres Preset „Init“ war geladen, danach „Dub Machine Test“ über den Datei-Browser neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
+- **b9 lädt auf Firmware 1.19.0:** Kurztest 16 Sekunden bestanden, 44 Regler (43 + Bypass), Slot 16 bis 17 %. Die neuen Funktionen des NT sind also vorhanden.
+- **Altes Preset lädt sauber:** SOUND = Init, Save to = –, Feedback weiter 70; kein Platz wurde von selbst geladen.
+- **Speichern und Laden über nt_helper geprüft:** SPACE 35 und Feedback 55 eingestellt, „Save to“ = User 1: SOUND springt auf User 1, „Save to“ zurück auf –. SOUND = Init: Lowpass 4500, Highpass 100 (Startwerte). SOUND = User 1: Lowpass 2500, Highpass 200, Feedback 55 wieder da. Die Anzeige in nt_helper folgt. Über nt_helper war keine Bestätigung nötig.
+- **CPU mit User 1 (Hall an):** Slot 22 %, gesamt 24 %, wie b8.
+- Offen: Manfreds Test am Gerät (Bestätigung am NT, Displaytexte, „Zip“ bei Wechsel der Delay-Länge); ob die Plätze das Speichern und Laden eines NT-Presets überstehen (braucht sein Ja und ein neues Test-Preset).
