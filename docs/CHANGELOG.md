@@ -268,3 +268,9 @@ Nachtrag 26.11.2026, Fassung b10: User-Plätze wieder entfernt (am Mac fertig, n
 - Kein eigenes Review für b10: gegenüber dem geprüften b8 kommen nur das in b9 geprüfte Ping-pong-Umblenden und ein Regler ohne Wirkung dazu.
 - **Weiter bekannt (seit 0.1.1, nicht geändert):** Springt die Delay-Länge stark (zum Beispiel 1/16 auf 1 bar, Filter Soft), gibt es einen kurzen lauten „Zip“. Hörbeispiele `Tests/out/b10_jump_division*.wav`. Wird für die eingebauten Presets in Schritt 6 wichtig.
 - Der Entwurf der User-Plätze bleibt als Notiz erhalten (`docs/design/step6a-user-slots.md`, Code im Git-Verlauf, Commit 9c33c07), falls eine spätere Firmware eine gemeinsame Datei auf der Karte erlaubt.
+
+Nachtrag 26.11.2026, b10 läuft auf dem NT:
+- **b10 ist installiert** (Okay von Manfred): 27.216 Byte, von nt_helper geprüft; leeres Preset „Init“ war geladen, danach „Dub Machine Test“ über den Datei-Browser neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
+- **Kurztest 16 Sekunden bestanden:** 43 Regler (42 + Bypass), Slot 16 bis 17 %, Kern 19 %.
+- **„Dub Machine Test“ lädt sauber:** 43 Regler, „Save to“ ist weg, SOUND = Init, alle übrigen Werte wie gespeichert (SPACE 0, Reverb decay 40, Damping 60). Hall aus: Slot 16 %, gesamt 18 %.
+- Damit ist der Ausflug zu den User-Plätzen abgeschlossen. Nächster Schritt laut Bauplan: Schritt 4 EVOLVE.
