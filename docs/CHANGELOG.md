@@ -301,3 +301,7 @@ Nachtrag 26.11.2026, b11 läuft auf dem NT:
 - Hörtest b11: nur Klangfarbe (Evolve tone) gefällt (Manfred).
 - Hörtest b11: nur Echo gegen Hall (Evolve feedback + space) gefällt (Manfred).
 - Hörtest b11: Halten (Feedback 110) mit EVOLVE 100 hält (Manfred).
+- Hörtest b11: mit SPACE 0 und EVOLVE 100 taucht kein Hall auf (Manfred); CPU danach Slot 17 %, gesamt 19 %.
+- **Ergebnis des Hörtests b11:** EVOLVE 0 klingt wie vorher; EVOLVE 50 gut und sanft; EVOLVE 100 passend (Bereiche bleiben); Klangfarbe allein und Echo gegen Hall allein gefallen; Halten bleibt gehalten; kein Hall bei SPACE 0. CPU mit EVOLVE 100 und Hall: Slot 23 %, gesamt 24,5 % (wie ohne EVOLVE). **Schritt 4 (EVOLVE) ist damit am Gerät abgeschlossen.** Startwerte bleiben (EVOLVE 0, Rate 8 Takte, alle Ziele an).
+- Die Regler am NT sind zurück auf den Werten des Presets (SPACE 0, Feedback 70, EVOLVE 0, Rate 8 Takte). Nichts gespeichert.
+- Noch nicht geprüft: eine CV auf EVOLVE legen (Zuweisung des NT), die Displayanzeige „EVO“ in der Plugin-Ansicht.
