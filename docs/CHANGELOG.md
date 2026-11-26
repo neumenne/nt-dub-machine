@@ -339,3 +339,9 @@ Nachtrag 26.11.2026, b12 läuft auf dem NT:
 - **Ergebnis des Tests b12:** THROW per Gate und per Regler ohne Knacken und angenehm; beim Halten baut es sich ruhig auf und klingt danach ruhig aus; Ducker pumpt schön, Akkord bleibt ruhig; Freeze-Gate folgt dem Gate. CPU mit Hall und Ducker: Slot 25 %, gesamt 24 bis 26,5 % (Grenze 35 %). Speicher: DRAM 8.537.184 Byte, SRAM 5.424 Byte. **Schritt 5 ist am Gerät abgeschlossen.**
 - **Manfreds Vorlieben:** Duck depth 100 statt 60, Duck release 80 statt 150 ms (Vorschlag: neue Startwerte in b13).
 - Die Regler am NT sind zurück auf den Werten des Presets (Feedback 70, DUB DELAY 45, SPACE 0, Duck 60/150, alle CV-Eingänge None). Nichts gespeichert. Am Gerät nicht geprüft: Aufnahme mit Freeze-Gate beenden; Overdub unter Freeze.
+
+Nachtrag 26.11.2026, Fassung b13: neue Startwerte des Duckers (am Mac fertig, noch nicht auf dem NT):
+- **Einzige Änderung gegenüber b12:** Duck depth startet bei 100 statt 60, Duck release bei 80 statt 150 ms. Das hat Manfred im Test von b12 besser gefallen.
+- Ohne Kabel an Duck CV ändert das nichts am Klang; alte Presets bekommen die neuen Startwerte nur, wenn ihnen diese Regler fehlen.
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b13/NT_Dub_Machine.o`, 32.668 Byte, sha256 `d9316963…`. Erste Displayzeile „NT DUB MACHINE 0.2 b13“.
+- **Tests am Mac:** `sh Tests/run.sh` grün, Objektprüfung bestanden. Kein eigenes Review (nur zwei Startwerte).

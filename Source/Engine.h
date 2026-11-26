@@ -25,7 +25,7 @@ struct Controls {
          evolveWidth = true;
     // Appended in Beta 0.2 step 5. throwOn false and no CV at the inputs change nothing.
     bool throwOn = false;
-    float duckDepth = .6f, duckRelease = .15f; // 0..1, seconds
+    float duckDepth = 1.f, duckRelease = .08f; // 0..1, seconds (owner's choice, b13)
 };
 // The controls EVOLVE may move, as the engine uses them (equal to Controls at depth 0).
 struct Effective {

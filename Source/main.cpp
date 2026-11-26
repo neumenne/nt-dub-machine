@@ -135,8 +135,8 @@ static const _NT_parameter parameters[] = {
     {"Evolve drift", 0, 1, 1, kNT_unitEnum, 0, offOn},
     {"Evolve width", 0, 1, 1, kNT_unitEnum, 0, offOn},
     {"THROW", 0, 1, 0, kNT_unitEnum, 0, offOn},
-    {"Duck depth", 0, 100, 60, kNT_unitPercent, 0, nullptr},
-    {"Duck release", 80, 300, 150, kNT_unitMs, 0, nullptr},
+    {"Duck depth", 0, 100, 100, kNT_unitPercent, 0, nullptr},
+    {"Duck release", 80, 300, 80, kNT_unitMs, 0, nullptr},
     NT_PARAMETER_CV_INPUT("Throw CV", 0, 0) NT_PARAMETER_CV_INPUT("Duck CV", 0, 0)
         NT_PARAMETER_CV_INPUT("Freeze CV", 0, 0)};
 static_assert(ARRAY_SIZE(parameters) == pCount, "One table row per parameter");

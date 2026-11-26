@@ -656,8 +656,8 @@ void adapterTests() {
           pDuckCv == 53 && pFreezeCv == 54);
     {
         static const Row s5[6] = {
-            {"THROW", 0, 1, 0, kNT_unitEnum},           {"Duck depth", 0, 100, 60, kNT_unitPercent},
-            {"Duck release", 80, 300, 150, kNT_unitMs}, {"Throw CV", 0, kNT_lastBus, 0, kNT_unitCvInput},
+            {"THROW", 0, 1, 0, kNT_unitEnum},           {"Duck depth", 0, 100, 100, kNT_unitPercent},
+            {"Duck release", 80, 300, 80, kNT_unitMs},  {"Throw CV", 0, kNT_lastBus, 0, kNT_unitCvInput},
             {"Duck CV", 0, kNT_lastBus, 0, kNT_unitCvInput},
             {"Freeze CV", 0, kNT_lastBus, 0, kNT_unitCvInput}};
         for (int i = 0; i < 6; ++i) {

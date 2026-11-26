@@ -648,8 +648,8 @@ static void bypassTest() {
         Unit u;
         u.block();
         const dub::Controls &c = u.e().c;
-        EXPECT(!c.throwOn && c.duckDepth == 60 * .01f && c.duckRelease == 150 * .001f);
-        EXPECT(std::fabs(c.duckDepth - .6f) < 1e-6f && std::fabs(c.duckRelease - .15f) < 1e-6f);
+        EXPECT(!c.throwOn && c.duckDepth == 100 * .01f && c.duckRelease == 80 * .001f);
+        EXPECT(std::fabs(c.duckDepth - 1.f) < 1e-6f && std::fabs(c.duckRelease - .08f) < 1e-6f);
         EXPECT(u.v[pThrowCv] == 0 && u.v[pDuckCv] == 0 && u.v[pFreezeCv] == 0);
     }
     Rng r(5151);
@@ -1635,8 +1635,8 @@ static void adapterTest() {
         const char *name;
         int min, max, def, unit;
     } rows[6] = {{"THROW", 0, 1, 0, kNT_unitEnum},
-                 {"Duck depth", 0, 100, 60, kNT_unitPercent},
-                 {"Duck release", 80, 300, 150, kNT_unitMs},
+                 {"Duck depth", 0, 100, 100, kNT_unitPercent},
+                 {"Duck release", 80, 300, 80, kNT_unitMs},
                  {"Throw CV", 0, kNT_lastBus, 0, kNT_unitCvInput},
                  {"Duck CV", 0, kNT_lastBus, 0, kNT_unitCvInput},
                  {"Freeze CV", 0, kNT_lastBus, 0, kNT_unitCvInput}};
@@ -1693,7 +1693,7 @@ static void adapterTest() {
     for (int i = 0; i < pCount; ++i)
         wrong += seen[i] != 1;
     EXPECT(wrong == 0);
-    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b12") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
+    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b13") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
     // The display: THROW only while the envelope is above 0, DUCK only while the duck envelope
     // is above 0 (colour 5..15 following it), FREEZE from the effective freeze.
     {
