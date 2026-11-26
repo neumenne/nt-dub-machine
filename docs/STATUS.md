@@ -1,11 +1,12 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 26.11.2026, 18:29 (b10 läuft auf dem NT; als Nächstes Schritt 4 EVOLVE planen)
+Zuletzt geändert: 26.11.2026 (b10 läuft auf dem NT; Schritt 4 EVOLVE als b11 am Mac in Arbeit, Plan freigegeben)
 
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b10** („NT DUB MACHINE 0.2 b10“, 27.216 Byte, installiert 26.11.2026 etwa 18:29 Uhr, ohne Aus-/Einschalten): dunkler Hall wie b8, Ping pong blendet weich um, SOUND zeigt nur „Init“ (Platzhalter für Schritt 6). Kein „Save to“ mehr, das Plugin speichert nichts Eigenes.
 - „Dub Machine Test“ ist neu geladen und steht auf den gespeicherten Werten. Nichts gespeichert.
+- **In Arbeit am Mac: b11 mit EVOLVE** (Plan freigegeben): ein Regler EVOLVE (0 = aus) bewegt langsam und im Takt Klangfarbe, Echo gegen Hall, Leiern und Breite; neue Seite „Evolve“ mit Rate (Start 8 Takte) und Zielen. Nur der Klang, nicht der Looper.
 
 ## 2. Wartet auf Manfred
 0. Freiwillig: kurz hören, ob alles klingt wie vorher, und im Plugin die erste Displayzeile „NT DUB MACHINE 0.2 b10“ ablesen.
@@ -24,4 +25,4 @@ Zuletzt geändert: 26.11.2026, 18:29 (b10 läuft auf dem NT; als Nächstes Schri
 - Offen: warum der Slot mal 16 %, mal 19 % zeigt; härtester Fall im eigenen Preset (BP, Resonance 100, Saturation 100, Feedback 110).
 
 ## 4. Nächster Schritt laut Bauplan
-- Schritt 4 im Bauplan (`docs/PLAN_v0.2.md`): **EVOLVE** planen (`dsp-architect`) und Manfred den Plan auf Deutsch zeigen.
+- b11 (EVOLVE) am Mac bauen, testen, prüfen; dann mit Manfreds Okay auf den NT und geführter Hörtest. Danach Schritt 5 (THROW, Ducker, CV-Eingänge).
