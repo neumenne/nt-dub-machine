@@ -1,6 +1,6 @@
 {
   "project": "NT Dub Machine",
-  "version": "0.2 b12 (b11 plus THROW, ducker, CV inputs; step 5)",
+  "version": "0.2 b13 (b12 with ducker defaults depth 100 / release 80 ms)",
   "date": "2026-11-26",
   "minimum_firmware": "1.19.0",
   "api_version": 14,
@@ -8,8 +8,8 @@
   "sdk_commit": "6975a630cb5f86de6f8c709f5467f4666bbd4579",
   "sdk_header_sha256": "ec609acff01f5b4f2afcc09ee4af1ee45807f19324c98e503f31b51c2d7da411",
   "compiler": "Arm GNU Toolchain 14.3.Rel1, GCC 14.3.1 20250623",
-  "plugin_sha256": "8becffa2873198e23ae7cf38422a47c20570f3d51f60d65dcb41ff8dd0c834bf",
-  "plugin_bytes": 32660,
+  "plugin_sha256": "d9316963cf5e9912d5f7a4ee893786303156e4c808f6a8ae4a402c98a31fb795",
+  "plugin_bytes": 32668,
   "factory_guid": "NDb1",
   "factory_arm_size_bytes": 96,
   "entry_section": ".text",
@@ -25,10 +25,10 @@
   "dsp_sources_unchanged": false,
   "regression_vs_0_1_1": "exactly 0 V difference at 44.1/48/96 kHz with the new parameters at default and input up to 5 V",
   "cpu_estimate_percent": "measured on device 2026-11-25 (b4): slot 16-19 at the owner's preset; test slot with defaults 15, worst case (BP, Resonance 100, Saturation 100, Feedback 110) 17",
-  "new_build_hardware_tested": true,
+  "new_build_hardware_tested": false,
   "hardware_smoke_test": "b4 installed 2026-11-25 and running after an NT power cycle (owner read 'NT DUB MACHINE 0.2 b4' on the display). Owner's preset 'Dub Machine Test', specification [16]: slot CPU 19 % (b3 shortly before: 16 %), cores 19/21-22 %, DRAM 8448016, SRAM 3936, DTC 80, ITC 0. smoke_test_plugin specification [8]: passed, 38 parameters, slot CPU 15 x5, core peak 37 with two instances, test slot removed. Worst case on a kept test slot [8] (BP, Resonance 100, Saturation 100, Feedback 110, other values default): slot 17 % x6; slot removed afterwards, owner's 38 values compared and unchanged. Not run: [16] and [32] (do not fit next to the loaded preset). Nothing saved on the device.",
   "published": false,
   "sent": false,
-  "build_label": "NT DUB MACHINE 0.2 b12",
-  "previous_build": "b11 (EVOLVE): sha256 ec6ee1bee4fa20fe2e0683691f9a114aa3f13bb03fc824b5c149a5cff3dffe49, 30568 bytes; on the device since 2026-11-26"
+  "build_label": "NT DUB MACHINE 0.2 b13",
+  "previous_build": "b12 (THROW, ducker, CV inputs): sha256 8becffa2873198e23ae7cf38422a47c20570f3d51f60d65dcb41ff8dd0c834bf, 32660 bytes; on the device since 2026-11-26"
 }
