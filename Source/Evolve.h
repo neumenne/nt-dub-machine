@@ -14,9 +14,12 @@ class Evolver {
     float depth() const {
         return d;
     }
-    // Restart the curves from their current values with generators seeded from seed.
+    // Seed the generators (Seed change, first start); the curves continue where they are.
     void reseed(int seed);
-    void restart(int seed, int rateBars);
+    // Start a new segment for every curve from its current value at bar 0. The generators are
+    // seeded from seed only when asked: a grid reset keeps them running, so a Reset that comes
+    // every few bars does not make the movement repeat.
+    void restart(int seed, int rateBars, bool seedGenerators = true);
     // Once per block of n samples.
     //   target    EVOLVE knob 0..1 (depth before smoothing)
     //   rateBars  segment length in bars for segments that start now

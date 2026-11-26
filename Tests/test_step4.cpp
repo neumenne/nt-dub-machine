@@ -463,6 +463,8 @@ static double plainSlope(const dub::Evolver &ev, int i, int n, double beatSample
 
 // =================================================================================================
 // E1: bypass. EVOLVE 0 (in every spelling) with any rate and target switch is b10 bit for bit.
+// (b11 also flushes the tape colour filter state below 1e-15 V once per block; the reference
+// does not. That can only differ after a long silence and by less than 1e-15 V.)
 struct Exactness {
     float worst = 0;
     long differing = 0, first = -1;
@@ -1104,8 +1106,11 @@ static void syncTest() {
                 }
             }
         }
-        EXPECT(rngDiff == 0 && planDiff == 0);
-        std::printf("     Reset after different pasts: generators %s, segment plan %s, distances "
+        // Since the b11 review a grid reset restarts the segments but keeps the generators
+        // running (a Reset every few bars must not make the movement repeat), so after different
+        // pasts the generators may differ; the segment plan must not.
+        EXPECT(planDiff == 0);
+        std::printf("     Reset after different pasts: generators %s (allowed), segment plan %s, distances "
                     "of the first new points %s (%ld differ, direction may differ by design)\n",
                     rngDiff ? "DIFFER" : "equal", planDiff ? "DIFFERS" : "equal",
                     distDiff ? "differ" : "equal", distDiff);

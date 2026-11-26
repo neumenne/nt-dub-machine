@@ -147,21 +147,30 @@ void Engine::prepareEvolve() {
     fx.space = c.space;
     fx.drift = c.drift;
     fx.width = c.width;
+    // The tone curve as used: it follows curve A, but stands still in hold (Feedback 100 % and
+    // above; a moving filter would drain the held echoes) and catches up afterwards at no more
+    // than a full swing per bar. Curve A itself never moves faster than that, so outside hold
+    // the two are the same. Depth still scales it, so EVOLVE 0 lands exactly on the knobs.
+    {
+        const bool hold = finiteOr(c.feedback, 0.f) >= 1.f;
+        if (!hold) {
+            const float target = evolver.value(0);
+            const float step = 2.f * (float)n / (4.f * (beatSamples > 1.f ? beatSamples : 1.f));
+            float delta = target - toneCurve;
+            if (delta > step)
+                delta = step;
+            else if (delta < -step)
+                delta = -step;
+            toneCurve = clamp(toneCurve + delta, -1.f, 1.f);
+        }
+    }
     const float d = evolver.depth();
     if (d == 0.f)
         return;
-    const float a = evolver.value(0), b = evolver.value(1), dr = evolver.value(2),
-                w = evolver.value(3);
+    const float a = toneCurve, b = evolver.value(1), dr = evolver.value(2), w = evolver.value(3);
     if (c.evolveTone) {
-        // In hold (Feedback 100 % and above) the filter stops moving: a moving filter would
-        // drain the held echoes. It stays where it was and moves on when hold ends.
-        const bool hold = finiteOr(c.feedback, 0.f) >= 1.f;
-        if (!hold) {
-            toneOffset = d * a * (a < 0.f ? .30f : .15f);
-            resonanceOffset = -.20f * d * a;
-        }
-        fx.tone = clamp(finiteOr(c.tone, 0.f) + toneOffset, -1.f, 1.f);
-        fx.resonance = clamp(finiteOr(c.resonance, 0.f) + resonanceOffset, 0.f, 1.f);
+        fx.tone = clamp(finiteOr(c.tone, 0.f) + d * a * (a < 0.f ? .30f : .15f), -1.f, 1.f);
+        fx.resonance = clamp(finiteOr(c.resonance, 0.f) - .20f * d * a, 0.f, 1.f);
     }
     if (c.evolveFeedback) {
         // Hold (100 % and above) is left alone. Below it EVOLVE never goes above 95 % (or above

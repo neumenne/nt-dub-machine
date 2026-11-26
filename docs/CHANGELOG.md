@@ -274,3 +274,17 @@ Nachtrag 26.11.2026, b10 läuft auf dem NT:
 - **Kurztest 16 Sekunden bestanden:** 43 Regler (42 + Bypass), Slot 16 bis 17 %, Kern 19 %.
 - **„Dub Machine Test“ lädt sauber:** 43 Regler, „Save to“ ist weg, SOUND = Init, alle übrigen Werte wie gespeichert (SPACE 0, Reverb decay 40, Damping 60). Hall aus: Slot 16 %, gesamt 18 %.
 - Damit ist der Ausflug zu den User-Plätzen abgeschlossen. Nächster Schritt laut Bauplan: Schritt 4 EVOLVE.
+
+Nachtrag 26.11.2026, Fassung b11: Schritt 4 EVOLVE (am Mac fertig, noch nicht auf dem NT):
+- **Gebaut nach Manfreds freigegebenem Plan** (Entwurf vom `dsp-architect`, `docs/design/step4-evolve.md`). Seine Entscheidungen: nur der Klang, nicht der Looper; Startwert alle 8 Takte eine neue Richtung.
+- **Neuer Regler `EVOLVE`** (Seite Performance, 0 = aus) und neue Seite „Evolve“: `Evolve rate` (4/8/16/32/64 Takte, Start 8), `Evolve tone`, `Evolve feedback`, `Evolve space`, `Evolve drift`, `Evolve width` (an/aus, alle an). 49 Regler insgesamt.
+- **Was es tut:** Vier langsame Zufallskurven im Takt bewegen Klangfarbe des Echos (eher ins Dunkle), Echo gegen Hall (Feedback hoch, Hall kleiner, und umgekehrt), Leiern und Stereobreite. Nie: Echozeit, Sättigung, Hall-Länge, Damping, MIX, Wash, Looper, Rhythmus. Was auf 0 steht, bleibt 0.
+- **Sicherheit:** Feedback nie über 95 % durch EVOLVE, „Halten“ bleibt unberührt; beim Halten steht auch die Klangfarbe still (sonst würde der gehaltene Akkord verklingen). Wash-Regel gilt weiter.
+- **Bei EVOLVE 0 klingt alles exakt wie b10.** Alte Presets laden mit EVOLVE 0.
+- **Anzeige:** „EVO“ oben rechts, solange EVOLVE an ist; es leuchtet heller und dunkler mit der Bewegung.
+- **Nebenbei behoben (alter Fehler seit 0.1.1):** Die Klangfärbung des Bandechos konnte in der Stille winzige Restwerte hinterlassen, die den Prozessor belasten können; sie werden jetzt einmal pro Block gelöscht. Vergleich mit 0.1.1 weiter 0 V.
+- **Fehler, die Tests und Prüfung gefunden haben, alle behoben:** Start nach dem Laden mit falscher Rate und Seed; möglicher Zahlenüberlauf bei absurden Rate-Werten; Sprung der Klangfarbe nach dem Halten; bei regelmäßigem Reset hätte sich die Bewegung immer gleich wiederholt.
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b11/NT_Dub_Machine.o`, 30.568 Byte (b10: 27.216), sha256 `ec6ee1be…`. Erste Displayzeile „NT DUB MACHINE 0.2 b11“.
+- **Tests am Mac:** `sh Tests/run.sh` grün, neu `Tests/test_step4.cpp` (exakt wie b10 bei EVOLVE 0, gleicher Seed gleiche Bewegung, Takt auch mit externer Clock, Grenzen, kein Hochschaukeln, kein Hall bei SPACE 0, keine Klicks, Dauertest). CPU geschätzt +0,1 bis 0,2 Punkte. Objektprüfung bestanden, keine neuen Funktionen des NT nötig.
+- **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; zwei Punkte behoben (siehe oben).
+- Hörbeispiele: `Tests/out/step4_*.wav` (aus der Fassung vor den letzten Korrekturen; Klang gleich).

@@ -20,8 +20,9 @@ void Evolver::reseed(int seed) {
         next(curve[i].rng); // spread neighbouring seeds
     }
 }
-void Evolver::restart(int seed, int rateBars) {
-    reseed(seed);
+void Evolver::restart(int seed, int rateBars, bool seedGenerators) {
+    if (seedGenerators)
+        reseed(seed);
     int r = rateBars < 1 ? 1 : (rateBars > 1024 ? 1024 : rateBars);
     bar = 0;
     barFrac = 0;
@@ -48,7 +49,7 @@ void Evolver::block(int n, float target, int rateBars, bool running, uint32_t ti
     if (ticks < lastTicks) {
         // The grid was reset (Reset, Run, clock source): start over from where we are.
         lastTicks = ticks;
-        restart(seedValue, r);
+        restart(seedValue, r, false);
     }
     bool downbeat = false;
     if (ticks != lastTicks) {

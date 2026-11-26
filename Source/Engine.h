@@ -64,7 +64,7 @@ class Engine {
     Effective fx;
     bool lastRunning = false;
     uint32_t evolveBlocks = 0, samplesSincePrepare = 0;
-    float knobTone = 0, knobResonance = 0, toneOffset = 0, resonanceOffset = 0;
+    float knobTone = 0, knobResonance = 0, toneCurve = 0;
     bool evolveStarted = false;
     void prepareEvolve();
     void prepareReverb();
@@ -92,7 +92,7 @@ class Engine {
     bool reverbOn() const {
         return reverbState == kReverbOn;
     }
-    // Depth of EVOLVE after smoothing (0 = off) and curve A, for the display.
+    // Depth of EVOLVE after smoothing (0 = off) and the curves (0 = A ... 3 = D), for the display.
     float evolveDepth() const {
         return evolver.depth();
     }
