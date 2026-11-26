@@ -295,3 +295,4 @@ Nachtrag 26.11.2026, b11 läuft auf dem NT:
 - **Altes Preset lädt sauber:** EVOLVE 0, Evolve rate 8 bars, alle Ziele an, sonst wie gespeichert. Hall aus: Slot 17 %, gesamt 19 %.
 - **Mit Manfreds Klang** (SPACE 35, Feedback 55, EVOLVE 0): Slot 23 %, gesamt 21,5 %.
 - Hinweis für Claude: `edit_parameter` nimmt in dieser nt_helper-Sitzung die Regler nur beim Namen an (Nummern werden als Text gelesen).
+- Hörtest b11: mit EVOLVE 0 klingt es wie vorher (Manfred). EVOLVE 50, Rate 4 Takte: Slot 23 %, gesamt 24,5 %.
