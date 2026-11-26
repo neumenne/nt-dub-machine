@@ -5,10 +5,10 @@ Zuletzt geändert: 26.11.2026, 19:45 (b11 mit EVOLVE läuft auf dem NT; Hörtest
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b11** („NT DUB MACHINE 0.2 b11“, 30.568 Byte, installiert 26.11.2026 etwa 19:45 Uhr, ohne Aus-/Einschalten): wie b10, dazu EVOLVE (Regler auf Performance, Seite „Evolve“).
-- „Dub Machine Test“ ist neu geladen; für den Hörtest stehen (nicht gespeichert): SPACE 35, Feedback 55, EVOLVE 100, Evolve rate 4 bars. CPU damit: Slot 23 %, gesamt 24,5 %.
+- „Dub Machine Test“ ist neu geladen; für den Hörtest stehen (nicht gespeichert): SPACE 35, Feedback 55, EVOLVE 100, Evolve rate 4 bars, nur Evolve tone an. CPU damit: Slot 23 %, gesamt 24,5 %.
 
 ## 2. Wartet auf Manfred
-0. **Hörtest b11, Schritt 3:** EVOLVE 50 war gut und sanft. Jetzt: EVOLVE 100 (Rate 4 Takte). Zu viel, passend oder zu wenig?
+0. **Hörtest b11, Schritt 4:** EVOLVE 100 ist passend. Jetzt nur die Klangfarbe: Evolve tone an, feedback/space/drift/width aus (EVOLVE 100, Rate 4). Gefällt die Bewegung allein?
 1. Danach führt Claude durch EVOLVE 50 und 100, einzelne Ziele, Halten und SPACE 0.
 2. **Neue Arbeitsweise (ab jetzt):** Claude installiert, lädt „Init“ und „Dub Machine Test“ selbst über das nt_helper-Fenster, stellt beim Hörtest die Regler ein und misst; Manfred sagt nur, was er hört. Dafür: Claude-App nicht im Vollbild, nt_helper auf demselben Schreibtisch offen, nt_helper nie beenden.
 3. In `.claude/settings.json` die Erlaubnis-Zeilen für nt_helper selbst eintragen oder bei der ersten Nachfrage „immer erlauben“ wählen (Claude darf seine eigenen Erlaubnisse nicht lockern; die Sperre für `edit_preset` ist eingetragen).
