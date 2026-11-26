@@ -89,7 +89,11 @@ template <class C> static void automate(C &c, uint32_t seed) {
     c.record = (seed >> 5) & 1;
     c.clear = (seed % 31) == 0;
     c.run = (seed % 29) != 0;
-    c.ping = (seed >> 7) & 1;
+    // Ping pong stays on its default (on) since b9: b9 cross-fades a Ping pong switch (20 ms)
+    // where 0.1.1 switched hard, so with a moving switch the two engines differ on purpose
+    // (0.63 V at 48 kHz when it was toggled here). Constant on / off against the b8 engine and
+    // the switch itself are tested in test_slots.cpp (T12, T9a).
+    c.ping = true;
     c.bpm = 60 + seed % 120;
     c.lowpass = 200 + seed % 15801;
     c.highpass = 10 + seed % 1991;

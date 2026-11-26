@@ -28,6 +28,10 @@ class Engine {
     int lastType = 0;
     Stereo lastSource;
     Smooth mixS, driftS, dubS, widthS, speedS, wetGate;
+    // Ping pong cross-fades (a user slot may switch it while echoes run). It starts on its
+    // target, so a constant setting is exactly the old hard switch.
+    Smooth pingS;
+    bool pingSet = false;
     float recordedBeatSamples = 24000;
     bool eventHeld = false;
     uint32_t loopCapacity = 0;

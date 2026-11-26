@@ -7,6 +7,8 @@ root=Path(__file__).resolve().parent.parent
 obj=root/'Plugin/NT_Dub_Machine.o'; blob=obj.read_bytes()
 header=root/'Vendor/distingnt/api.h'
 assert hashlib.sha256(header.read_bytes()).hexdigest()=='ec609acff01f5b4f2afcc09ee4af1ee45807f19324c98e503f31b51c2d7da411','Vendor api.h is not the audited v1.19.0 header'
+serialisation=root/'Vendor/distingnt/serialisation.h'
+assert hashlib.sha256(serialisation.read_bytes()).hexdigest()=='f60c0a471522dd191f594c550b43a9d5073a2361e30f88790b5b0a2e1e8c2e57','Vendor serialisation.h is not the official v1.19.0 header'
 assert blob[:7]==b'\x7fELF\x01\x01\x01','Expected ELF32 little endian'
 h=struct.unpack_from('<HHIIIIIHHHHHH',blob,16)
 assert h[0]==1 and h[1]==40,'Expected ARM relocatable object'
@@ -37,8 +39,17 @@ entry=asm.split('<pluginEntry>:',1)[1].split('\n\n',1)[0]
 assert re.search(r'moveq\s+r0, #14\b',entry),'Inspect generated version-selector code'
 undefined=subprocess.check_output([prefix+'nm','-u',str(obj)],text=True)
 actual={line.split()[-1] for line in undefined.splitlines() if line.strip()}
-assert actual=={'NT_drawText','NT_globals','NT_intToString','_GLOBAL_OFFSET_TABLE_','expf','memset'},actual
-print('PASS vendored api.h is the official v1.19.0 header (API14)')
+# Every import must exist in firmware 1.19.0 (API 14). Since b9 (user slots): the parameter
+# setter with its two index helpers, and the JSON methods used by serialise / deserialise.
+allowed={'NT_drawText','NT_globals','NT_intToString','_GLOBAL_OFFSET_TABLE_','expf','memset',
+ 'NT_setParameterFromAudio','NT_algorithmIndex','NT_parameterOffset',
+ '_ZN14_NT_jsonStream13addMemberNameEPKc','_ZN14_NT_jsonStream9openArrayEv',
+ '_ZN14_NT_jsonStream10closeArrayEv','_ZN14_NT_jsonStream9addNumberEi',
+ '_ZN13_NT_jsonParse21numberOfObjectMembersERi','_ZN13_NT_jsonParse9matchNameEPKc',
+ '_ZN13_NT_jsonParse10skipMemberEv','_ZN13_NT_jsonParse21numberOfArrayElementsERi',
+ '_ZN13_NT_jsonParse6numberERi'}
+assert actual==allowed,actual^allowed
+print('PASS vendored api.h and serialisation.h are the official v1.19.0 headers (API14)')
 print('PASS ELF32 ARM EABI / Cortex-M7 Thumb-2 / FPv5 hard-float')
 print('PASS pluginEntry global Thumb function in .text; version branch returns 14')
 print('PASS factory size 96 bytes; GUID NDb1 (0x3162444e)')

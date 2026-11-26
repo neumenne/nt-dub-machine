@@ -6,5 +6,6 @@
 // History: b1 step 1 (API 14, 16 s), b2 step 2, b3 hold above 100 % (all three showed
 // "0.2 dev"), b4 first build with this label, b5 clock-loss fallback ("EXT LOST"),
 // b6 plate reverb with Wash (step 3), b7 darker reverb (ceiling), defaults decay 40 / damping 30,
-// b8 default damping 60 (owner: 30 still too bright, 60 fits).
-#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b8"
+// b8 default damping 60 (owner: 30 still too bright, 60 fits),
+// b9 user slots (SOUND, Save to), stored in the NT preset.
+#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b9"

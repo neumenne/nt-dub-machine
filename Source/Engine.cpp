@@ -34,6 +34,8 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate, float *reverbM
         reverbState = kReverbClearing;
     }
     prepare();
+    // The first prepare() with the real controls decides where Ping pong starts.
+    pingSet = false;
 }
 void Engine::resetClock() {
     phase = 0;
@@ -104,6 +106,13 @@ void Engine::prepare() {
     if (!c.external || (clockLost && !measured))
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
     delayFeedback = c.feedback;
+    {
+        // Land exactly on 0 or 1 (a one-pole stalls just short of its target).
+        const float ping = c.ping ? 1.f : 0.f;
+        if (!pingSet || fabsf(ping - pingS.value) < 2.5e-4f || !isfinite(pingS.value))
+            pingS.value = ping;
+        pingSet = true;
+    }
     if (reverbPresent)
         prepareReverb();
 }
@@ -286,7 +295,7 @@ Stereo Engine::process(Stereo in, float clk, float rst) {
             send = send + reverb.wash() * gain;
     }
     Stereo echo = delay.process(send, beatSamples * delayBeats(c.division), feedback,
-                                c.ping ? 1.f : 0.f, mod, smooth);
+                                pingS.tick(c.ping ? 1.f : 0.f, smooth), mod, smooth);
     Stereo wet = colored + echo * amount;
     if (reverbState != kReverbOff) {
         // The reverb hears the full wet signal; SPACE only lowers what is heard directly.

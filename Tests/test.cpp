@@ -2,17 +2,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <distingnt/api.h>
 #include <limits>
 #include <vector>
+// The firmware imports (NT_globals, drawing, parameter writes, preset JSON) as host stand-ins.
+// The user slots (SOUND, Save to; build b9) have their own program: test_slots.cpp.
+#include "nt_fake.h"
 #include "../Source/Plugin.cpp"
-extern "C" {
-extern const _NT_globals NT_globals = {48000, 64, nullptr, 0, 0, 0};
-void NT_drawText(int, int, const char *, int, _NT_textAlignment, _NT_textSize) {}
-int NT_intToString(char *b, int32_t n) {
-    return std::snprintf(b, 24, "%d", n);
-}
-}
 static int checks = 0;
 #define CHECK(x)                                                                                   \
     do {                                                                                           \
@@ -549,8 +544,11 @@ void adapterTests() {
     CHECK(fac->calculateRequirements && fac->construct && fac->step && fac->draw);
     CHECK(fac->tags == (kNT_tagEffect | kNT_tagDelay));
     CHECK(!fac->initialise && !fac->calculateStaticRequirements);
-    CHECK(!fac->parameterString && !fac->serialise && !fac->deserialise);
+    // b9 (user slots): texts for SOUND / Save to, and the slots travel in the preset JSON.
+    CHECK(fac->parameterString && fac->serialise && fac->deserialise);
     CHECK(!fac->stringParameterBuffer);
+    CHECK(!fac->parameterChanged && !fac->midiRealtime && !fac->midiMessage && !fac->midiSysEx);
+    CHECK(!fac->hasCustomUi && !fac->customUi && !fac->setupUi && !fac->parameterUiPrefix);
     std::puts("PASS API14 metadata, NDb1 identity, factory specification and callbacks");
     CHECK(pluginEntry(kNT_selector_numFactories, 0) == 1);
     CHECK(pluginEntry(kNT_selector_factoryInfo, 1) == 0);
@@ -596,7 +594,7 @@ void adapterTests() {
         {"Output L", 0, 64, 13, kNT_unitAudioOutput}, {"Output R", 0, 64, 14, kNT_unitAudioOutput},
         {"Output mode", 0, 1, 0, kNT_unitOutputMode}, {"Clock", 0, 64, 3, kNT_unitCvInput},
         {"Reset CV", 0, 64, 4, kNT_unitCvInput}};
-    CHECK(pCount == 41 && ARRAY_SIZE(parameters) == 41);
+    CHECK(pCount == 43 && ARRAY_SIZE(parameters) == 43);
     for (int i = 0; i < 33; ++i) {
         const _NT_parameter &q = parameters[i];
         CHECK(std::strcmp(q.name, old[i].name) == 0);
@@ -619,6 +617,18 @@ void adapterTests() {
         CHECK(q.unit == added[i].unit && q.scaling == 0);
     }
     CHECK(parameters[pFilterType].enumStrings);
+    // b9: positions 41 and 42 are the two preset controls. SOUND 0-6 stays free for the
+    // built-in presets of a later step, so its minimum is 7 (Init) for now.
+    CHECK(pSound == 41 && pSaveTo == 42);
+    static const Row slots[2] = {{"SOUND", 7, 11, 7, kNT_unitHasStrings},
+                                 {"Save to", 0, 4, 0, kNT_unitConfirm}};
+    for (int i = 0; i < 2; ++i) {
+        const _NT_parameter &q = parameters[41 + i];
+        CHECK(std::strcmp(q.name, slots[i].name) == 0);
+        CHECK(q.min == slots[i].min && q.max == slots[i].max && q.def == slots[i].def);
+        CHECK(q.unit == slots[i].unit && q.scaling == 0 && !q.enumStrings);
+    }
+    CHECK(kNT_unitHasStrings == 16 && kNT_unitConfirm == 17);
     // The defaults of SPACE and Wash switch the reverb off: an old preset sounds as before.
     CHECK(parameters[pSpace].def == 0 && parameters[pWash].def == 0);
     for (int i = 0; i < pCount; ++i) { // display rules: ASCII, at most 16 characters
@@ -626,9 +636,11 @@ void adapterTests() {
         for (const char *ch = parameters[i].name; *ch; ++ch)
             CHECK(*ch >= 32 && *ch < 127);
     }
-    // Every parameter is reachable on exactly one page (SPACE on Performance).
+    // Every parameter is reachable on exactly one page (SPACE and SOUND on Performance,
+    // Save to alone on "Presets").
+    CHECK(parameterPages.numPages == 8);
     int seen[pCount] = {};
-    bool reverbPageFound = false;
+    bool reverbPageFound = false, presetPageFound = false, soundOnPerformance = false;
     for (uint32_t pg = 0; pg < parameterPages.numPages; ++pg) {
         const _NT_parameterPage &page = parameterPages.pages[pg];
         CHECK(std::strlen(page.name) <= 16);
@@ -648,8 +660,16 @@ void adapterTests() {
             CHECK(page.params[0] == pReverbDecay && page.params[1] == pDamping &&
                   page.params[2] == pWash);
         }
+        if (std::strcmp(page.name, "Presets") == 0) {
+            presetPageFound = true;
+            CHECK(page.numParams == 1 && page.params[0] == pSaveTo);
+        }
+        if (std::strcmp(page.name, "Performance") == 0) {
+            CHECK(page.numParams == 9);
+            soundOnPerformance = onPage[pSound] && onPage[pSpace] && !onPage[pSaveTo];
+        }
     }
-    CHECK(reverbPageFound);
+    CHECK(reverbPageFound && presetPageFound && soundOnPerformance);
     for (int i = 0; i < pCount; ++i)
         CHECK(seen[i] == 1);
     {
@@ -766,6 +786,8 @@ void adapterTests() {
     fac->step(a, z.data(), 6);
     CHECK(fabsf(z[12 * 24]) < 1e-5f);
     fac->draw(a);
+    // Nothing in this test touched SOUND or Save to: the plug-in never wrote a parameter.
+    CHECK(fake::strayCalls == 0 && fake::instances.empty());
     std::printf("PASS adapter: factory, routing, blocks 4/24/32/64; state %u bytes on host; DRAM "
                 "%u bytes (8s loop)\n",
                 r.sram, r.dram);
