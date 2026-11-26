@@ -1,11 +1,12 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 26.11.2026 (b11 mit EVOLVE läuft auf dem NT, Hörtest bestanden; Schritt 4 abgeschlossen)
+Zuletzt geändert: 26.11.2026 (b11 läuft auf dem NT; Schritt 5 THROW/Ducker/CV als b12 am Mac in Arbeit, Plan freigegeben)
 
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b11** („NT DUB MACHINE 0.2 b11“, 30.568 Byte, installiert 26.11.2026 etwa 19:45 Uhr, ohne Aus-/Einschalten): wie b10, dazu EVOLVE (Regler auf Performance, Seite „Evolve“).
 - **Hörtest b11 bestanden:** EVOLVE 50 „gut, sanft“, 100 „passend“, einzelne Ziele gefallen, Halten hält, kein Hall bei SPACE 0. **Schritt 4 ist abgeschlossen.** Die Regler stehen wieder auf den Preset-Werten; nichts gespeichert.
+- **In Arbeit am Mac: b12** (Plan freigegeben): THROW (Akkord laut ins Echo, solange an), Ducker (Kick drückt Echos und Hall weg), CV-Eingänge für Throw, Duck und Freeze.
 
 ## 2. Wartet auf Manfred
 0. Freiwillig: im Plugin-Display oben rechts „EVO“ ansehen (bei EVOLVE über 0) und einmal eine CV auf EVOLVE legen.
@@ -24,4 +25,4 @@ Zuletzt geändert: 26.11.2026 (b11 mit EVOLVE läuft auf dem NT, Hörtest bestan
 - Offen: warum der Slot mal 16 %, mal 19 % zeigt; härtester Fall im eigenen Preset (BP, Resonance 100, Saturation 100, Feedback 110).
 
 ## 4. Nächster Schritt laut Bauplan
-- Schritt 5 im Bauplan (`docs/PLAN_v0.2.md`): **THROW, Ducker, CV-Eingänge** planen (`dsp-architect`) und Manfred den Plan auf Deutsch zeigen.
+- b12 am Mac bauen, testen, prüfen; dann mit Manfreds Okay auf den NT und geführter Test (Pam's-Gates an den Eingängen 5, 6, 7). Danach Schritt 6 (eingebaute Presets).
