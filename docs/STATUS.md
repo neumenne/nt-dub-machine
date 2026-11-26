@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 26.11.2026, 07:52 (b9 mit User 1 bis 4 läuft auf dem NT; Test mit Manfred läuft)
+Zuletzt geändert: 26.11.2026 (b9 läuft auf dem NT; Manfred will keine User-Presets im Plugin; Klärung, was genau entfernt wird)
 
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
@@ -8,8 +8,8 @@ Zuletzt geändert: 26.11.2026, 07:52 (b9 mit User 1 bis 4 läuft auf dem NT; Tes
 - „Dub Machine Test“ ist neu geladen. Claude hat zum Test auf User 1 gespeichert (SPACE 35, Feedback 55, sonst die Preset-Werte); SOUND steht auf User 1. Nichts auf der Karte gespeichert.
 
 ## 2. Wartet auf Manfred
-0. **Test am NT:** auf der Seite „Presets“ den Regler „Save to“ auf User 2 stellen: Fragt der NT nach einer Bestätigung, und was zeigt das Display unten? Dann SOUND zwischen Init, User 1 und User 2 wechseln und hören.
-1. Entscheiden: Darf Claude ein NEUES Test-Preset speichern, um zu prüfen, ob die Plätze das Speichern und Laden überstehen?
+0. **Entscheiden:** Manfred möchte nicht, dass im Plugin User-Presets gespeichert werden (am NT fragt „Save to“ nicht nach, es speichert sofort). Soll die Funktion ganz entfernt werden (zurück zum Stand von b8), oder nur ruhen?
+1. Bis dahin: am NT läuft b9; „Save to“ auf der Seite „Presets“ bitte nicht anfassen. Die angefangene b10 (Speichern erst nach 1,5 s) ist gestoppt und nicht committet.
 2. **Neue Arbeitsweise (ab jetzt):** Claude installiert, lädt „Init“ und „Dub Machine Test“ selbst über das nt_helper-Fenster, stellt beim Hörtest die Regler ein und misst; Manfred sagt nur, was er hört. Dafür: Claude-App nicht im Vollbild, nt_helper auf demselben Schreibtisch offen, nt_helper nie beenden.
 3. In `.claude/settings.json` die Erlaubnis-Zeilen für nt_helper selbst eintragen oder bei der ersten Nachfrage „immer erlauben“ wählen (Claude darf seine eigenen Erlaubnisse nicht lockern; die Sperre für `edit_preset` ist eingetragen).
 
