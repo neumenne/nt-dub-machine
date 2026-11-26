@@ -298,3 +298,4 @@ Nachtrag 26.11.2026, b11 läuft auf dem NT:
 - Hörtest b11: mit EVOLVE 0 klingt es wie vorher (Manfred). EVOLVE 50, Rate 4 Takte: Slot 23 %, gesamt 24,5 %.
 - Hörtest b11: EVOLVE 50 bei Rate 4 Takte ist „gut, sanft“ (Manfred).
 - Hörtest b11: EVOLVE 100 ist „passend“ (Manfred); die Bereiche bleiben.
+- Hörtest b11: nur Klangfarbe (Evolve tone) gefällt (Manfred).
