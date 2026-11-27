@@ -83,3 +83,4 @@ To be filled in after the listening test, one row per sound.
 | Shimmer | clean change, fits as is |
 | Stutter | clean change, the 1/16 echoes fit (heard without a loop; REPEAT/CHAOS with a loop not yet judged) |
 | Clean | clean change, fits as is |
+| Init | clean change |

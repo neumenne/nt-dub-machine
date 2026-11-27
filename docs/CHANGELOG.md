@@ -375,3 +375,4 @@ Nachtrag 27.11.2026, b14 läuft auf dem NT:
 - Hörtest b14: Shimmer – Wechsel sauber, Klang passt (Manfred).
 - Hörtest b14: Stutter – Wechsel sauber (1/4 → 1/16), schnelle Echos passen (Manfred); ohne Loop gehört, REPEAT/CHAOS mit Loop noch nicht geprüft.
 - Hörtest b14: Clean – Wechsel sauber, Klang passt (Manfred).
+- Hörtest b14: Init – Wechsel sauber (Manfred). **Alle acht Klänge wechseln sauber und passen so, wie sie sind.**
