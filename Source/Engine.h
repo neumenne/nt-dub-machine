@@ -105,6 +105,14 @@ class Engine {
     // free-runs at the last measured tempo, or at the BPM parameter if none was ever measured.
     bool clockLost = false;
     uint32_t ticks = 0;
+    // Display meters (step 7, b16): the largest echo and reverb level (volts) since the adapter
+    // last reset them. They only observe the audio; nothing reads them inside the engine.
+    float echoPeak = 0, reverbPeak = 0;
+    void meterReverb(Stereo r) {
+        const float a = fabsf(r.l), b = fabsf(r.r), m = a > b ? a : b;
+        if (m > reverbPeak)
+            reverbPeak = m;
+    }
     // reverbMemory: PlateReverb::floatsNeeded(sampleRate) floats, or null for no reverb.
     void init(float *memory, uint32_t loopFrames, uint32_t delayFrames, float sampleRate,
               float *reverbMemory = nullptr);

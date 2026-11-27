@@ -128,7 +128,7 @@ Ursprünglicher Wunsch:
 4. **EVOLVE**-Modulator (taktgebunden, sanfte Zufallskurven). Gebaut als b11 (26.11.2026): nur Klang, kein eigener CV-Eingang (CV-Zuweisung des NT), EVOLVE-Regler ist zugleich die Tiefe.
 5. **THROW**, **Ducker**, neue CV-Eingänge. Gebaut als b12 (26.11.2026): THROW nur lauter ins Echo; Ducker drückt nur Echos und Hall (vor MIX); Eingänge Throw/Duck/Freeze CV, kein Evolve-CV.
 6. **Preset-System** (SOUND, Überblendung, Encoder-Druck = neu laden). Keine eigenen Speicherplätze (gestrichen, siehe Abschnitt 4a). Beim Preset-Wechsel muss ein Sprung der Delay-Länge sauber überblendet werden („Zip“). Gebaut als b14 (27.11.2026); Encoder-Druck kommt mit Schritt 7.
-7. **Eigene Oberfläche** (`hasCustomUi`, `customUi`, `setupUi`, `draw`).
+7. **Eigene Oberfläche** (`hasCustomUi`, `customUi`, `setupUi`, `draw`). Gebaut als b16 (27.11.2026), Entwurf `docs/design/step7-ui.md`; Encoder-Druck links lädt den Klang neu. Noch nicht am Gerät.
 8. Feintuning der Presets am Gerät mit Manfred → **Beta 0.2**.
 
 Nach **jedem** Schritt: `dsp-tester` → `realtime-reviewer` → Build + Audit → `nt-device-tester` → Manfred hört → Commit.

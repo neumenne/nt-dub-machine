@@ -1,17 +1,19 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026, 08:50 (b15 am Mac fertig, wartet auf Freigabe)
+Zuletzt geändert: 27.11.2026, 10:30 (b16 am Mac fertig; Übertragung später)
 
 ## 1. Stand jetzt
-- **Auf dem NT läuft b14** („NT DUB MACHINE 0.2 b14“, 35.000 Byte, installiert 27.11.2026 etwa 07:37 Uhr). Hörtest: alle acht Klänge sauber und passend.
-- **b15 ist am Mac fertig** (35.100 Byte): Die Echo-Länge blendet jetzt auch beim Drehen von Hand sauber um (Manfreds Wunsch). Tests, Objektprüfung und unabhängige Prüfung bestanden.
+- **Auf dem NT läuft b14** („0.2 b14“, 35.000 Byte, installiert 27.11.2026 etwa 07:37 Uhr).
+- **Am Mac fertig, noch nicht auf dem NT:** b15 (Echo-Länge auch von Hand sauber umblenden) und **b16** (Schritt 7: eigene Bedienung mit Encodern, Potis und Tasten, neues Display, kein „Zip“ nach Clear; 38.188 Byte). b16 enthält b15. Auf Manfreds Wunsch wird alles später zusammen übertragen.
 
 ## 2. Wartet auf Manfred
-1. **Freigabe für b15:** Darf Claude b15 auf den NT bringen? Claude lädt dafür „Init“ über den Datei-Browser, installiert, macht den Kurztest und lädt „Dub Machine Test“ wieder. Danach kurzer Hörtest: Delay division von Hand drehen, es soll sauber umblenden.
-2. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's-Ausgang prüfen); Eingang 5 funktioniert.
-3. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
+1. **Wenn du bereit bist:** Okay, b16 auf den NT zu bringen (Claude lädt „Init“ über den Datei-Browser, installiert, Kurztest, lädt „Dub Machine Test“ wieder). Danach Hörtest Schritt für Schritt: Echo-Länge von Hand drehen; jedes Bedienelement; ob das NT-Menü weiter erreichbar ist.
+2. Danach Schritt 8: die acht Klänge gemeinsam fein einstellen (dazu Stutter mit Loop).
+3. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
+4. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
 
 ## 3. Letzte Testergebnisse
+- Mac-Tests (b16): alle grün (neu `Tests/test_step7.cpp`), Objektprüfung bestanden, Review ohne schweren Fehler; Klang Sample für Sample gleich b15. CPU geschätzt 25–27 % mit SPACE 35.
 - Mac-Tests (b15): alle grün, Objektprüfung bestanden, unabhängige Prüfung ohne Fehler.
 - Mac-Tests (b14): alle grün (`sh Tests/run.sh`, neu `Tests/test_step6.cpp`), Objektprüfung bestanden, Review ohne schweren Fehler. CPU geschätzt höchstens etwa 28 % (Cloud).
 - **NT b14:** Kurztest bestanden (56 Regler, Slot 19 %). Mit Fog Slot 27 %, gesamt bis 30 % (Grenze 35 %).
@@ -24,4 +26,4 @@ Zuletzt geändert: 27.11.2026, 08:50 (b15 am Mac fertig, wartet auf Freigabe)
 - Offen: warum der Slot mal 16 %, mal 19 % zeigt; härtester Fall im eigenen Preset (BP, Resonance 100, Saturation 100, Feedback 110).
 
 ## 4. Nächster Schritt laut Bauplan
-- b15 mit Manfreds Okay auf den NT, kurzer Hörtest. Danach Schritt 7 (eigene Bedienoberfläche: Encoder, Potis, Tasten, THROW-Taste) planen.
+- b16 auf den NT (mit Manfreds Okay), Hörtest der Bedienung. Dann Schritt 8 (Feintuning der Klänge am Gerät mit Manfred) → Beta 0.2.

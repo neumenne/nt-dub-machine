@@ -12,7 +12,8 @@
 // b11 EVOLVE (step 4), b12 THROW, ducker, CV inputs (step 5),
 // b13 ducker defaults depth 100 / release 80 ms (owner's choice on the device),
 // b14 built-in sounds (step 6),
-// b15 head switch also for Delay division changes by hand (owner's choice).
+// b15 head switch also for Delay division changes by hand (owner's choice),
+// b16 own controls and display (step 7), no zip after Clear.
 // From b14 the display shows only the part after
 // "NT DUB MACHINE " (e.g. "0.2 b14"), dim at the right of the first line.
-#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b15"
+#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b16"

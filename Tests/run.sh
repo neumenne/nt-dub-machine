@@ -71,4 +71,17 @@ if [ "$s6" -ne 0 ]; then
     echo "FAILED: step 6 tests (see the FAIL lines above)"
     status=1
 fi
+# Build b16 (step 7: own controls, full-screen display, Clear places the head): the same two
+# flavours, through the adapter with the fake UI setter, NT_requestSetupUi and NT_drawShapeI,
+# and against the frozen b15 engine and delay (refb15). The long form runs the 5-minute FEEDBACK
+# 110 soak, prints the CPU estimate and writes Tests/out/step7_*.wav.
+s7=0
+${HOST_CXX:-clang++} -std=c++11 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_step7.cpp -o ../Build/host/test_step7
+../Build/host/test_step7 || s7=1
+${HOST_CXX:-clang++} -std=c++11 -O2 -ffp-contract=off -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_step7.cpp -o ../Build/host/test_step7_soak
+../Build/host/test_step7_soak --soak || s7=1
+if [ "$s7" -ne 0 ]; then
+    echo "FAILED: step 7 tests (see the FAIL lines above)"
+    status=1
+fi
 exit "$status"

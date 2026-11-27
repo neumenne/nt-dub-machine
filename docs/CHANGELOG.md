@@ -386,3 +386,15 @@ Nachtrag 27.11.2026, Fassung b15 (am Mac fertig, noch nicht auf dem NT):
 - **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b15/NT_Dub_Machine.o`, 35.100 Byte, sha256 `10102def…`. Objektprüfung bestanden.
 - **Tests am Mac:** `sh Tests/run.sh` grün; neu in `Tests/test_step6.cpp`: T11 (Drehen von Hand blendet um, Tempo gleitet, schnelles Drehen bleibt sauber) und T12 (Start). Die alten Vergleichsaufnahmen laufen mit dem alten Verhalten und bleiben exakt gleich.
 - **Unabhängige Prüfung:** kein Fehler. Hinweis für später: Nach „Clear“ gleitet die Echo-Länge wie schon immer kurz vom Anfang hoch (kurzer „Zip“, schon seit 0.1.1).
+
+Nachtrag 27.11.2026, Fassung b16: Schritt 7 eigene Bedienoberfläche (am Mac fertig, noch nicht auf dem NT; Auftrag von Manfred: „Bitte baue alles fertig“):
+- **Bedienung am NT, solange das Display der Dub Machine zu sehen ist:** Encoder links = SOUND, Encoder rechts = MIX, Poti links = TONE, Poti Mitte = FEEDBACK, Poti rechts = SPACE, Poti Mitte drücken = EVOLVE aus / langsam / schnell, Taste 1 halten = THROW, Taste 2 = FREEZE an/aus, Encoder links drücken = Klang neu laden.
+- Die Potis springen nicht (sie übernehmen erst, wenn sie den aktuellen Wert erreichen); nach einem Klangwechsel übernehmen sie von den neuen Werten.
+- **Neues Display (ganzer Bildschirm):** oben Klang, Tempo, Clock, Zustand (FREEZE, REC, LOOP …), Versionsnummer klein; in der Mitte laufen die Echos als Balken von links nach rechts und werden dunkler, der Hall als Nebel dahinter, EVOLVE als Linie; rechts kleine Hinweise (THROW, DUCK, EVO, RANDOM, LIM); unten TONE, FDBK, SPACE, MIX als Balken. Bei FREEZE steht das Bild still, bei THROW leuchten die Balken hell.
+- **Kein „Zip“ mehr nach Clear:** die Echo-Länge steht nach Clear sofort richtig.
+- **Klang unverändert:** Mit denselben Reglern klingt b16 Sample für Sample wie b15 (geprüft).
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b16/NT_Dub_Machine.o`, 38.188 Byte, sha256 `371a09b9…`. Objektprüfung bestanden (neu erlaubt: die offiziellen NT-Funktionen `NT_setParameterFromUi`, `NT_requestSetupUi`, `NT_drawShapeI`).
+- **Tests am Mac:** `sh Tests/run.sh` grün; neu `Tests/test_step7.cpp` (U1–U15: alle Bedienelemente, Potis, Display, Clear, CPU, 5 Minuten Dauertest mit Feedback 110 %). CPU geschätzt 25–27 % mit SPACE 35 (Grenze 35 %).
+- **Unabhängige Prüfung:** kein schwerer Fehler; behoben: THROW konnte hängen bleiben, wenn Taste 1 auf einem anderen Bildschirm losgelassen wird; Potis konnten nach einem Klangwechsel springen; kleinere Anzeige-Details.
+- **Am Gerät zu prüfen:** ob das NT-Menü weiter erreichbar ist (Encoder rechts drücken, Tasten 3/4 bleiben beim NT), Schrittweite von MIX, Werte für EVOLVE langsam/schnell.
+- Entwurf: `docs/design/step7-ui.md`.

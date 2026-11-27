@@ -203,10 +203,34 @@ struct Unit {
     int blocksFor(double s) const {
         return (int)std::ceil(s * kSr / frames);
     }
+    // b16 (step 7, full-screen display): draws, and returns the state word (right-aligned at
+    // x 222 on line 1). Every text drawn must be one the b16 layout knows (sound name, tempo,
+    // clock, state, build number, tags, the four bottom labels); anything else (such as the
+    // b9 preset notes) is counted in strayTexts.
+    long strayTexts = 0;
     std::string bottomLine() {
-        fake::drawn.clear();
+        fake::clearScreen();
         fac->draw(a);
-        return fake::lineAt(60);
+        std::string state = "<none>";
+        static const char *const tags[] = {"THROW", "DUCK", "EVO S", "EVO F", "RANDOM", "LIM", "SHORT"};
+        static const char *const bottom[] = {"TONE", "FDBK", "SPACE", "MIX"};
+        for (const fake::Text &t : fake::drawn) {
+            bool known = false;
+            if (t.x == 222 && t.y == 8)
+                state = t.s, known = true;
+            else if ((t.x == 0 && t.y == 8) || (t.x == 118 && t.y == 8) ||
+                     (t.x == 121 && t.y == 8 && t.s == "BPM") || (t.x == 142 && t.y == 7) ||
+                     (t.x == 255 && t.y == 7))
+                known = true;
+            else if (t.x == 222)
+                for (const char *w : tags)
+                    known = known || t.s == w;
+            else if (t.y == 62)
+                for (int k = 0; k < 4; ++k)
+                    known = known || (t.x == 64 * k && t.s == bottom[k]);
+            strayTexts += !known;
+        }
+        return state;
     }
 };
 
@@ -353,7 +377,9 @@ static void soundTest() {
     EXPECT(std::memcmp(ref.dram.data(), moved.dram.data(), ref.dram.size() * sizeof(float)) == 0);
     EXPECT(ref.guardsIntact() && moved.guardsIntact());
     std::string line = moved.bottomLine();
-    EXPECT(line == "RUN"); // no preset notes on the display any more
+    // No preset notes on the display any more. b16: the state word is "LOOP" (a loop is
+    // recorded, the transport runs), and nothing outside the b16 layout is drawn.
+    EXPECT(line == "LOOP" && moved.strayTexts == 0);
     std::printf("     SOUND moved through 0-6, 7, 8-12 and garbage every 18 ms for 20 s: %ld of "
                 "40000 blocks differ from an instance with SOUND = 7 (peak %.2f V); state of one "
                 "instance %u bytes on the host\n",
@@ -994,6 +1020,7 @@ static void soakRun(int frames, int moves, uint32_t seed) {
             u.bottomLine();
         }
     }
+    EXPECT(u.strayTexts == 0); // b16: only texts of the step 7 layout were drawn
     // Back to the defaults: the output is still alive and well behaved.
     for (int i = 0; i < pCount; ++i)
         u.v[i] = parameters[i].def;

@@ -245,14 +245,18 @@ struct Unit {
     long blocksFor(double s) const {
         return (long)std::ceil(s * kSr / frames);
     }
-    // The EVOLVE marker as drawn: found (x 200, y 24, "EVO") and its colour.
+    // The EVOLVE marker as drawn and its colour. b16 (step 7): a tiny tag "EVO S" (32 bars or
+    // slower) or "EVO F" in the tag column at x 222 (y 18..50); the word is checked against
+    // the rate. Any other text starting with "EVO" anywhere is a fault.
     bool marker(int &colour) {
-        fake::drawn.clear();
+        fake::clearScreen();
         fac->draw(a);
         bool found = false;
+        const char *want = v[pEvolveRate] >= 3 ? "EVO S" : "EVO F";
         for (const fake::Text &t : fake::drawn)
-            if (t.y == 24 && t.x != 4 && t.x != 196) { // b14: build number at x 196
-                CHECK(!found && t.x == 200 && t.s == "EVO");
+            if (t.s.compare(0, 3, "EVO") == 0) {
+                CHECK(!found && t.x == 222 && t.y >= 18 && t.y <= 50 && t.s == want &&
+                      t.size == kNT_textTiny);
                 found = true;
                 colour = t.colour;
             }
@@ -1753,7 +1757,8 @@ static void adapterTest() {
                     n + 1, n == 0 ? "owner's setting" : (n == 1 ? "BP hold 105, Wash 40" : "random"),
                     x.differing, x.worst);
     }
-    // The marker: absent at EVOLVE 0, present with depth above 0, colour 5..15 following curve A.
+    // The marker: absent at EVOLVE 0, present with EVOLVE above 0 (b16: the parameter, not the
+    // smoothed depth), colour 5..15 following curve A.
     {
         Unit u;
         u.v[pBpm] = 240;
@@ -1771,8 +1776,10 @@ static void adapterTest() {
             if (k % 10)
                 continue;
             bool shown = u.marker(colour);
-            float d = u.e().evolveDepth();
-            if (d == 0.f)
+            // b16: the tag follows the EVOLVE parameter (the mode the centre pot press sees),
+            // not the smoothed depth: it appears with the knob and goes with it.
+            const bool on = u.v[pEvolve] > 0;
+            if (!on)
                 shownAtZero += shown;
             else if (!shown)
                 ++absentWithDepth;
@@ -1792,16 +1799,16 @@ static void adapterTest() {
         bool goneAtEnd = !u.marker(colour);
         EXPECT(shownAtZero == 0 && absentWithDepth == 0 && wrongColour == 0 && mismatch == 0);
         EXPECT(shownBlocks > 1000 && distinct >= 3 && goneAtEnd);
-        std::printf("     EVO marker: shown in %ld checks (never at depth 0: %ld), absent with depth "
-                    "> 0 in %ld; colours %d distinct values, %ld outside 5..15, %ld off curve A; "
+        std::printf("     EVO marker (b16 tag \"EVO F\" at x 222): shown in %ld checks (shown at "
+                    "EVOLVE 0: %ld), absent with EVOLVE > 0 in %ld; colours %d distinct values, %ld outside 5..15, %ld off curve A; "
                     "gone after EVOLVE back to 0: %s\n",
                     shownBlocks, shownAtZero, absentWithDepth, distinct, wrongColour, mismatch,
                     goneAtEnd ? "yes" : "NO");
-        std::printf("     REPORT E10: version line \"%s\" (%zu characters) from x 4, EVO at x 200\n",
+        std::printf("     REPORT E10: version \"%s\" (%zu characters), b16 tag EVO S / EVO F at x 222\n",
                     DUB_BUILD_LABEL, std::strlen(DUB_BUILD_LABEL));
     }
     verdict("a b10 preset (42 values) loads with EVOLVE off and sounds as b10 bit for bit; the EVO "
-            "marker appears only with depth > 0, colour 5..15 from curve A");
+            "marker appears only with EVOLVE > 0, colour 5..15 from curve A");
 }
 
 // =================================================================================================

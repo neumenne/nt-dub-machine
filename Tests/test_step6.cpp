@@ -380,7 +380,8 @@ struct Unit {
         fac->draw(a);
         std::string s;
         int colour;
-        return textAt(4, 24, s, colour) ? s : std::string("<none>");
+        // b16 (step 7): the sound name at the very top left (x 0, y 8), full brightness.
+        return textAt(0, 8, s, colour) ? s : std::string("<none>");
     }
     long subnormalsInMemory() const {
         long t = 0;
@@ -2037,7 +2038,8 @@ static void tableTest() {
                 "Clean, Init (ASCII, <= 12, wrong %d); any other parameter / value: the number "
                 "(wrong %d)\n",
                 nameWrong, otherWrong);
-    // Display: name, "*" once a sound parameter differs, the build number right-aligned at 196.
+    // Display: name, "*" once a sound parameter differs, the build number right-aligned (b16:
+    // tiny and dim at the top right, x 255, y 7, colour 4).
     {
         Unit w;
         w.attach(0);
@@ -2047,10 +2049,14 @@ static void tableTest() {
         int colour = -1, align = -1;
         fake::drawn.clear();
         w.fac->draw(w.a);
-        bool labelOk = w.textAt(196, 24, label, colour, &align) && label == "0.2 b15" && colour == 6 &&
+        bool labelOk = w.textAt(255, 7, label, colour, &align) && label == "0.2 b16" && colour == 4 &&
                        align == kNT_textRight;
+        {
+            const fake::Text *t = fake::textAt(255, 7);
+            labelOk = labelOk && t && t->size == kNT_textTiny;
+        }
         EXPECT(labelOk);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b15") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b16") == 0);
         std::string l0 = line();
         w.v[pMix] = 51;
         std::string l1 = line();
@@ -2092,7 +2098,7 @@ static void tableTest() {
         std::printf("     first line: defaults \"%s\", MIX 51 \"%s\", Seed / LOOP moved \"%s\", "
                     "resting on Fog \"%s\", during the recall \"%s\", after \"%s\", Duck release 81 "
                     "\"%s\", back \"%s\", all eight recalled: %s, SOUND 12 \"%s\"; build number "
-                    "\"%s\" at x 196 colour %d %s\n",
+                    "\"%s\" at x 255 y 7 colour %d %s\n",
                     l0.c_str(), l1.c_str(), l2.c_str(), l3.c_str(), during.c_str(), l4.c_str(),
                     l5.c_str(), l6.c_str(), namesOk ? "names right" : "NAMES WRONG", l7.c_str(),
                     label.c_str(), colour, align == kNT_textRight ? "right-aligned" : "NOT right-aligned");
@@ -2206,7 +2212,7 @@ static void handSwitchTest() {
     {
         Unit u;
         EXPECT(dub::Engine().crossfadeAllDivisionChanges && u.e().crossfadeAllDivisionChanges);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b15") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b16") == 0);
         std::printf("     default crossfadeAllDivisionChanges: %s (engine and adapter); label \"%s\"\n",
                     u.e().crossfadeAllDivisionChanges ? "true" : "FALSE", DUB_BUILD_LABEL);
     }

@@ -289,6 +289,20 @@ struct Unit {
             }
         return found;
     }
+    // b16 (step 7): a tag in the tiny column at x 222 below the first line (y 18..50); found,
+    // its colour and line. The same word twice is a fault.
+    bool tagShown(const char *word, int &colour, int *y = nullptr) {
+        bool found = false;
+        for (const fake::Text &t : fake::drawn)
+            if (t.x == 222 && t.y >= 18 && t.s == word) {
+                CHECK(!found && t.y <= 50 && t.size == kNT_textTiny);
+                found = true;
+                colour = t.colour;
+                if (y)
+                    *y = t.y;
+            }
+        return found;
+    }
 };
 
 // ---- an engine with its own memory, prepare() every `frames` samples -------------------------
@@ -1697,7 +1711,7 @@ static void adapterTest() {
     for (int i = 0; i < pCount; ++i)
         wrong += seen[i] != 1;
     EXPECT(wrong == 0);
-    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b15") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
+    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b16") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
     // The display: THROW only while the envelope is above 0, DUCK only while the duck envelope
     // is above 0 (colour 5..15 following it), FREEZE from the effective freeze.
     {
@@ -1728,10 +1742,15 @@ static void adapterTest() {
             u.fac->draw(u.a);
             std::string s;
             int colour = -1;
-            bool th = u.textAt(160, 60, s, colour) && s == "THROW";
+            // b16: THROW and DUCK are tags at x 222 (THROW first, on top); FREEZE is the state
+            // right-aligned at x 222 on the first line.
+            int throwY = -1, duckY = -1;
+            bool th = u.tagShown("THROW", colour, &throwY);
             throwWrong += th != (u.e().throwLevel() > 0.f);
             throwShown += th;
-            bool du = u.textAt(226, 60, s, colour) && s == "DUCK";
+            bool du = u.tagShown("DUCK", colour, &duckY);
+            if (th && du)
+                throwWrong += !(throwY < duckY);
             duckWrong += du != (u.e().duckLevel() > .01f); // b12 review: shown above 0.01
             duckShown += du;
             if (du) {
@@ -1740,16 +1759,18 @@ static void adapterTest() {
                 if (colour >= 0 && colour < 16)
                     colours[colour] = 1;
             }
-            bool fr = u.textAt(160, 36, s, colour) && s == "FREEZE";
+            bool fr = u.textAt(222, 8, s, colour) && s == "FREEZE";
             freezeWrong += fr != u.e().frozen();
             freezeShown += fr;
-            // b14: the first line is the sound's name ("Init" at the defaults), the build number
-            // ("0.2 b15") right-aligned at x 196 in colour 6.
+            // b14: the first line is the sound's name ("Init" at the defaults); b16: at x 0, y 8,
+            // the build number ("0.2 b16") tiny, dim (colour 4), right-aligned at x 255, y 7.
             {
                 std::string l;
                 int lc = -1;
-                lineOk += u.textAt(4, 24, s, colour) && s == "Init" && u.textAt(196, 24, l, lc) &&
-                          l == "0.2 b15" && lc == 6;
+                const fake::Text *lt = fake::textAt(255, 7);
+                lineOk += u.textAt(0, 8, s, colour) && s == "Init" && u.textAt(255, 7, l, lc) &&
+                          l == "0.2 b16" && lc == 4 && lt && lt->size == kNT_textTiny &&
+                          lt->align == kNT_textRight;
             }
         }
         int distinct = 0;
@@ -1763,9 +1784,8 @@ static void adapterTest() {
                     "parameter); version line \"%s\"\n",
                     throwShown, throwWrong, duckShown, duckWrong, colourWrong, distinct, freezeShown,
                     freezeWrong, DUB_BUILD_LABEL);
-        std::printf("     DOUBT F7: \"THROW\" at x 160, y 60 shares the line with \"LOOP LENGTH "
-                    "LIMITED\" from x 4 (19 characters); check on the device that they do not "
-                    "overlap.\n");
+        std::printf("     b16: THROW and DUCK are tiny tags at x 222 (THROW above DUCK), FREEZE "
+                    "the state at x 222 on line 1 (the b12 overlap doubt F7 no longer applies).\n");
     }
     verdict("55 parameters (6 appended, ASCII, <= 16 characters), 9 pages incl. Duck after Evolve, "
             "Routing with 10 entries; display markers only while active");

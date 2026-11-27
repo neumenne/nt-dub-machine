@@ -548,7 +548,9 @@ void adapterTests() {
     CHECK(fac->parameterString && !fac->serialise && !fac->deserialise);
     CHECK(!fac->stringParameterBuffer);
     CHECK(!fac->parameterChanged && !fac->midiRealtime && !fac->midiMessage && !fac->midiSysEx);
-    CHECK(!fac->hasCustomUi && !fac->customUi && !fac->setupUi && !fac->parameterUiPrefix);
+    // b16 (step 7): own controls (hasCustomUi / customUi / setupUi, tested in test_step7.cpp);
+    // still no parameter UI prefix.
+    CHECK(fac->hasCustomUi && fac->customUi && fac->setupUi && !fac->parameterUiPrefix);
     std::puts("PASS API14 metadata, NDb1 identity, factory specification and callbacks");
     CHECK(pluginEntry(kNT_selector_numFactories, 0) == 1);
     CHECK(pluginEntry(kNT_selector_factoryInfo, 1) == 0);

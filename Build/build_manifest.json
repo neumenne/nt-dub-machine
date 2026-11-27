@@ -1,6 +1,6 @@
 {
   "project": "NT Dub Machine",
-  "version": "0.2 b15 (b14 plus head switch for every Delay division change, also by hand)",
+  "version": "0.2 b16 (b15 plus own controls and full-screen display, step 7; no zip after Clear)",
   "date": "2026-11-27",
   "minimum_firmware": "1.19.0",
   "api_version": 14,
@@ -8,8 +8,8 @@
   "sdk_commit": "6975a630cb5f86de6f8c709f5467f4666bbd4579",
   "sdk_header_sha256": "ec609acff01f5b4f2afcc09ee4af1ee45807f19324c98e503f31b51c2d7da411",
   "compiler": "Arm GNU Toolchain 14.3.Rel1, GCC 14.3.1 20250623",
-  "plugin_sha256": "10102def5cfbbd2ba9d42a76f1d80da5849be0e86b2053a181ba6206b252a71d",
-  "plugin_bytes": 35100,
+  "plugin_sha256": "371a09b9036672e4c73f3372ab62c77d21b3ad0d715679a5f451716e94fe762b",
+  "plugin_bytes": 38188,
   "factory_guid": "NDb1",
   "factory_arm_size_bytes": 96,
   "entry_section": ".text",

@@ -86,6 +86,9 @@ void Engine::prepare() {
     if (c.clear && !oldClear) {
         loop.clear();
         delay.clear();
+        // The cleared head sits at 1 sample: place it on the division below instead of letting
+        // it glide up through fresh input (a short pitched "zip" after every Clear before b16).
+        lastDivision = -1;
         tape.clear();
         // The reverb fades out, is flushed and comes back empty.
         flushWanted = reverbState != kReverbOff;
@@ -494,6 +497,13 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
         if (duckEnv > 0.f)
             duck = 1.f - depth * duckEnv;
     }
+    {
+        // Display meter (step 7): the echoes as heard, before the ducker.
+        const float a = fabsf(echo.l * amount), b = fabsf(echo.r * amount);
+        const float m = a > b ? a : b;
+        if (m > echoPeak)
+            echoPeak = m;
+    }
     Stereo wet;
     if (duck == 1.f) {
         // Exactly the path without a ducker.
@@ -502,9 +512,12 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
             // The reverb hears the full wet signal; SPACE only lowers what is heard directly.
             float mono = (wet.l + wet.r) * .5f;
             wet = wet * dirS.tick(dirTarget, smooth);
-            if (reverbState == kReverbOn)
-                wet = wet + reverb.process(mono * revInS.tick(1.f, smooth)) *
-                                revS.tick(revTarget, smooth);
+            if (reverbState == kReverbOn) {
+                const Stereo r = reverb.process(mono * revInS.tick(1.f, smooth));
+                const Stereo heard = r * revS.tick(revTarget, smooth);
+                wet = wet + heard;
+                meterReverb(heard);
+            }
         }
     } else {
         // Only the tail is ducked (echoes and the reverb return); the reverb still hears the
@@ -516,9 +529,12 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
             float mono = (wet.l + wet.r) * .5f;
             const float dir = dirS.tick(dirTarget, smooth);
             Stereo late = tail * dir;
-            if (reverbState == kReverbOn)
-                late = late + reverb.process(mono * revInS.tick(1.f, smooth)) *
-                                  revS.tick(revTarget, smooth);
+            if (reverbState == kReverbOn) {
+                const Stereo r = reverb.process(mono * revInS.tick(1.f, smooth));
+                const Stereo heard = r * revS.tick(revTarget, smooth);
+                late = late + heard;
+                meterReverb(heard);
+            }
             wet = colored * dir + late * duck;
         } else {
             wet = colored + tail * duck;
