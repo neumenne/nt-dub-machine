@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (b21 am Mac fertig, wartet auf Übertragung)
+Zuletzt geändert: 27.11.2026 (b21 auf dem NT, unter 35 %)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
@@ -10,7 +10,7 @@ Zuletzt geändert: 27.11.2026 (b21 am Mac fertig, wartet auf Übertragung)
 
 ## 2. Wartet auf Manfred
 1. b19-Hörtest bestanden (THROW deutlich, MIX gut lesbar, Stutter passt). Shimmer am NT 34 % (gesamt 36,5 %) → b20 soll sparen.
-2. b20 ist auf dem NT, spart aber keine CPU (Shimmer 35–36 %). Manfred: Grains umbauen → b21 (Grains in 16-Sample-Paketen) fertig. Okay zum Übertragen und Messen.
+2. **b21 läuft auf dem NT** (46.604 Byte). CPU: Shimmer 32 % (gesamt 34,5 %), Cloud 32 % (33,5 %), Stutter 30 % (32 %). Jetzt: kurz hören, ob Shimmer, Cloud und Stutter klingen wie vorher.
 3. Danach: Stutter mit Loop und CV auf EVOLVE.
 2. Offen aus Schritt 8: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE.
 3. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
