@@ -78,3 +78,4 @@ To be filled in after the listening test, one row per sound.
 |---|---|
 | Fog | clean change, fits as is |
 | Deep Water | clean change (incl. the division change), fits as is |
+| Tape Echo | clean change, fits as is |
