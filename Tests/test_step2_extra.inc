@@ -166,6 +166,8 @@ static void hotDryRegressionTest() {
     for (float volts : {5.f, 7.f, 10.f}) {
         Rig<ref011::Engine> a(sr);
         Rig<dub::Engine> b(sr);
+        // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+        b.e.crossfadeAllDivisionChanges = false;
         a.e.c.mix = b.e.c.mix = .4f;
         float minGain = 1, peak = 0, diff = 0;
         for (int i = 0; i < sr * 16; ++i) {

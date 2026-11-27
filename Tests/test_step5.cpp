@@ -534,6 +534,8 @@ struct Exactness {
 static Exactness engineExact(int sr, int seconds, uint32_t seed) {
     Rig11 a(sr);
     Rig12 b(sr);
+    // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+    b.e.crossfadeAllDivisionChanges = false;
     Rng controls(seed), inert(seed + 1), sig(seed + 2), cvs(seed + 3);
     Exactness x;
     double energy = 0;
@@ -582,6 +584,8 @@ static Exactness adapterExact(const int16_t *preset, int cvMode, double seconds,
     std::vector<float> mem((size_t)(8 + 6) * kSr * 2, 0.f),
         rev(dub::PlateReverb::floatsNeeded((float)kSr), 0.f);
     refb11::Engine ref;
+    // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+    u.e().crossfadeAllDivisionChanges = false;
     ref.init(mem.data(), 8u * kSr, 6u * kSr, (float)kSr, rev.data());
     Exactness x;
     for (long k = 0; k < (long)(seconds * kSr / 24); ++k) {
@@ -1693,7 +1697,7 @@ static void adapterTest() {
     for (int i = 0; i < pCount; ++i)
         wrong += seen[i] != 1;
     EXPECT(wrong == 0);
-    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b14") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
+    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b15") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
     // The display: THROW only while the envelope is above 0, DUCK only while the duck envelope
     // is above 0 (colour 5..15 following it), FREEZE from the effective freeze.
     {
@@ -1740,12 +1744,12 @@ static void adapterTest() {
             freezeWrong += fr != u.e().frozen();
             freezeShown += fr;
             // b14: the first line is the sound's name ("Init" at the defaults), the build number
-            // ("0.2 b14") right-aligned at x 196 in colour 6.
+            // ("0.2 b15") right-aligned at x 196 in colour 6.
             {
                 std::string l;
                 int lc = -1;
                 lineOk += u.textAt(4, 24, s, colour) && s == "Init" && u.textAt(196, 24, l, lc) &&
-                          l == "0.2 b14" && lc == 6;
+                          l == "0.2 b15" && lc == 6;
             }
         }
         int distinct = 0;

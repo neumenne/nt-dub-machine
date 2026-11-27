@@ -401,12 +401,21 @@ static float clickBar(float steadyA, float steadyB) {
 // B2: Ping pong alone, at the engine: b10 against the frozen b8 engine, which switches hard.
 // The left channel carries the chord, the right is silent, so the echoes alternate and a swap
 // of the feedback paths is as audible as it gets. Then the tail: no value in the denormal range.
+// Owner decision b15: Delay division changes head-switch by default, also the first one after
+// init (division 3 here, 4 in init's prepare); off for the current engine so the comparison with
+// b8 proves everything else is bit-identical (the head switch is tested in test_step6, T12 for
+// the start-up).
+static void legacyGlide(dub::Engine &e) {
+    e.crossfadeAllDivisionChanges = false;
+}
+template <class E> static void legacyGlide(E &) {}
 template <class E> struct PingRig {
     std::vector<float> mem;
     E e;
     long n = 0;
     explicit PingRig(bool ping) : mem((size_t)(4 + 6) * kSr * 2 + 32, 0.f) {
         e.init(mem.data() + 16, 4u * kSr, 6u * kSr, (float)kSr);
+        legacyGlide(e);
         e.c.ping = ping;
         e.c.mix = 1;
         e.c.dub = .6f;
@@ -550,6 +559,8 @@ struct Exactness {
 static Exactness exactRun(int sr, bool ping, bool beforeInit, bool automate, int seconds) {
     ExactRig<refb8::Engine> a(sr, ping, beforeInit);
     ExactRig<dub::Engine> b(sr, ping, beforeInit);
+    // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+    b.e.crossfadeAllDivisionChanges = false;
     Rng controls(77), sig(78);
     Exactness x;
     double energy = 0;
@@ -620,6 +631,8 @@ static Exactness adapterExactRun(bool ping, int bpm, int division, int seconds) 
     std::vector<float> mem((size_t)(8 + 6) * kSr * 2, 0.f),
         rev(PlateReverb::floatsNeeded((float)kSr), 0.f);
     refb8::Engine ref;
+    // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+    u.a->engine.crossfadeAllDivisionChanges = false;
     ref.init(mem.data(), 8u * kSr, 6u * kSr, (float)kSr, rev.data());
     Exactness x;
     for (long k = 0; k < (long)seconds * kSr / 24; ++k) {

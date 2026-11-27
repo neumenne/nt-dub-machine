@@ -42,11 +42,13 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate, float *reverbM
         reverb.init(reverbMemory, rate);
         reverbState = kReverbClearing;
     }
+    lastDivision = c.division; // this prepare() runs on default controls: leave the head alone
     prepare();
     // The first prepare() with the real controls decides where Ping pong starts and where
     // EVOLVE begins (rate and seed of the loading preset).
     pingSet = false;
     evolveStarted = false;
+    lastDivision = -1; // the first prepare() with the real controls places the delay head
 }
 void Engine::resetClock() {
     phase = 0;
@@ -131,8 +133,11 @@ void Engine::prepare() {
     delayFeedback = fx.feedback;
     if (c.division != lastDivision) {
         // A new Delay division: a head switch after a SOUND change (or always, if chosen);
-        // otherwise the delay time glides as it always has.
-        if (lastDivision >= 0 && (c.divisionJump || crossfadeAllDivisionChanges))
+        // otherwise the delay time glides as it always has. At the start (empty line) the head
+        // is simply placed on its target: nothing to cross-fade, and no glide from 1 sample.
+        if (lastDivision < 0 && crossfadeAllDivisionChanges)
+            delay.placeAt(beatSamples * delayBeats(c.division));
+        else if (lastDivision >= 0 && (c.divisionJump || crossfadeAllDivisionChanges))
             delay.jumpTo(beatSamples * delayBeats(c.division));
         else
             delay.cancelPending(); // a target from the closed window must not follow afterwards

@@ -1,5 +1,6 @@
-// Host tests for build b14 (plan step 6): the built-in sounds on SOUND and the head switch of the
-// delay (docs/design/step6-sounds.md).
+// Host tests for build b14/b15 (plan step 6): the built-in sounds on SOUND and the head switch of
+// the delay (docs/design/step6-sounds.md). b15 (owner's decision after the b14 listening test):
+// a Delay division change by hand head-switches too (Engine::crossfadeAllDivisionChanges = true).
 //
 // Through the real adapter (Source/main.cpp, firmware faked by Tests/nt_fake.h incl. the
 // parameter setter) and at the engine / delay, against the frozen b13 engine AND delay
@@ -27,6 +28,7 @@
 #include <cstring>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <math.h>
 #include <new>
 #include <stddef.h>
@@ -211,6 +213,7 @@ struct Unit {
     long onceAt = 0, spanFrom = 0, spanTo = 0;
     Rng noise{4711};
     Signal cv[3];
+    Signal clock; // b15: replaces the fixed 125 BPM pulses on bus 3 when set
     fake::Instance host;
     bool attached = false;
     Unit(const Unit &) = delete;
@@ -326,7 +329,8 @@ struct Unit {
         std::fill(buses.begin(), buses.end(), 0.f);
         for (int i = 0; i < frames; ++i) {
             input(pos + i, buses[(size_t)i], buses[(size_t)frames + i]);
-            buses[(size_t)2 * frames + i] = ((pos + i) % 5760) < 240 ? 5.f : 0.f; // 125 BPM, 4 PPQN
+            buses[(size_t)2 * frames + i] =
+                clock ? clock(pos + i) : (((pos + i) % 5760) < 240 ? 5.f : 0.f); // 125 BPM, 4 PPQN
             for (int k = 0; k < 3; ++k)
                 if (cv[k])
                     buses[(size_t)(4 + k) * frames + i] = cv[k](pos + i);
@@ -657,6 +661,8 @@ static Exactness adapterExact(const ExactCase &c, long *writes, float *peak) {
     std::vector<float> mem((size_t)(8 + 6) * kSr * 2, 0.f),
         rev(dub::PlateReverb::floatsNeeded((float)kSr), 0.f);
     refb13::Engine ref;
+    // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+    u.e().crossfadeAllDivisionChanges = false;
     ref.init(mem.data(), 8u * kSr, 6u * kSr, (float)kSr, rev.data());
     Rng r(c.moveSeed);
     Exactness x;
@@ -789,6 +795,8 @@ static void engineExact(int sr, int seconds, uint32_t seed, long *differing, flo
                         bool *memEqual, long *divisionChanges) {
     Rig13 a(sr);
     Rig14 b(sr);
+    // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+    b.e.crossfadeAllDivisionChanges = false;
     Rng controls(seed), sig(seed + 2), cvs(seed + 3);
     Exactness x;
     float th = 0, fr = 0, du = 0;
@@ -821,10 +829,12 @@ static void engineExact(int sr, int seconds, uint32_t seed, long *differing, flo
     *memEqual = std::memcmp(a.mem.data(), b.mem.data(), a.mem.size() * sizeof(float)) == 0 &&
                 std::memcmp(a.rev.data(), b.rev.data(), a.rev.size() * sizeof(float)) == 0;
 }
-// A hand change of the Delay division after a recall, once its 0.5 s window has passed: the old
-// glide (no head switch), the delay time moving gradually.
-static void handChangeAfterWindow(bool *glided, long *fadeBlocks, float *maxPerBlock) {
+// A hand change of the Delay division after a recall, once its 0.5 s window has passed. b15:
+// a head switch (default crossfadeAllDivisionChanges = true); legacy = false: the b13 glide.
+static void handChangeAfterWindow(bool legacy, bool *glided, long *fadeBlocks, float *maxPerBlock) {
     Unit u;
+    if (legacy)
+        u.e().crossfadeAllDivisionChanges = false;
     u.attach(0);
     u.source = kChord;
     u.run(u.blocksFor(.6));
@@ -842,7 +852,8 @@ static void handChangeAfterWindow(bool *glided, long *fadeBlocks, float *maxPerB
         u.block();
         *fadeBlocks += u.e().delay.switching();
         float d = u.e().delay.delay;
-        *maxPerBlock = fmaxf(*maxPerBlock, fabsf(d - last));
+        if (!(u.e().delay.switching() && k == 0)) // the block of the jump itself
+            *maxPerBlock = fmaxf(*maxPerBlock, fabsf(d - last));
         moving += fabsf(d - last) > 1.f;
         last = d;
     }
@@ -879,14 +890,26 @@ static void offPathTest() {
     bool glided;
     long fadeBlocks;
     float maxPerBlock;
-    handChangeAfterWindow(&glided, &fadeBlocks, &maxPerBlock);
+    handChangeAfterWindow(true, &glided, &fadeBlocks, &maxPerBlock);
     EXPECT(glided && fadeBlocks == 0);
-    std::printf("     hand change 1/8 dotted -> 1 bar 0.6 s after a recall: head switch blocks %ld, "
-                "the delay time glides (largest move %.0f samples per block, reaches 1 bar): %s\n",
+    std::printf("     legacy (crossfadeAllDivisionChanges false): hand change 1/8 dotted -> 1 bar "
+                "0.6 s after a recall: head switch blocks %ld, glides (largest move %.0f samples per "
+                "block, reaches 1 bar): %s\n",
                 fadeBlocks, maxPerBlock, glided ? "yes" : "NO");
-    EXPECT(!dub::Engine().crossfadeAllDivisionChanges);
-    verdict("no division change (or a change by hand outside the window): DubDelay and engine "
-            "bit-identical to b13; the hand change glides as before");
+    handChangeAfterWindow(false, &glided, &fadeBlocks, &maxPerBlock);
+    const bool switched = fadeBlocks >= 119 && fadeBlocks <= 121 && maxPerBlock < 1.f;
+    EXPECT(switched);
+    std::printf("     b15 default: the same hand change outside any window: head switch for %ld "
+                "blocks (60 ms = 120), largest move of the delay time between blocks outside the "
+                "jump %.2f samples: %s\n",
+                fadeBlocks, maxPerBlock, switched ? "head switch, no glide" : "NOT A HEAD SWITCH");
+    {
+        Unit u;
+        EXPECT(dub::Engine().crossfadeAllDivisionChanges && u.e().crossfadeAllDivisionChanges);
+    }
+    verdict("no division change: DubDelay and engine bit-identical to b13 (with the b15 switch off, "
+            "also with hand changes); b15 default true: a hand change outside any window "
+            "head-switches");
 }
 
 // =================================================================================================
@@ -924,9 +947,13 @@ struct ZipRun {
 // As clickRun of test_b10 B4: starts in `first`, records the chord into a 1-bar loop, plays 12 s,
 // then every differing parameter jumps to `second` and back three times, then a storm (every
 // 1 ms / 10 ms / 120 ms). headSwitch: each jump opens the window a recall would open.
-static ZipRun zipRun(const int16_t *first, const int16_t *second, bool headSwitch, const char *wav) {
+enum ZipMode { kWindow, kHand, kControl };
+static const char *const zipModeName[3] = {"WINDOW", "HAND", "CONTROL"};
+static ZipRun zipRun(const int16_t *first, const int16_t *second, int mode, const char *wav) {
     ZipRun out;
     Unit u;
+    if (mode == kControl)
+        u.e().crossfadeAllDivisionChanges = false; // the b13 glide
     u.source = kChord;
     for (int i = 0; i < pCount; ++i)
         if (i != pLoop)
@@ -968,7 +995,7 @@ static ZipRun zipRun(const int16_t *first, const int16_t *second, bool headSwitc
             for (int i = 0; i < pCount; ++i)
                 if (first[i] != second[i])
                     u.v[i] = target ? second[i] : first[i];
-            if (headSwitch)
+            if (mode == kWindow)
                 u.a->jumpWindow = kSr / 2; // what a recall sets
         }
         u.block();
@@ -1019,14 +1046,17 @@ static ZipRun zipRun(const int16_t *first, const int16_t *second, bool headSwitc
     out.bad = u.bad;
     out.tiny = u.tiny;
     if (wav)
-        writeWav(wav, lr, headSwitch ? "head switch: jumps at 2.0, 5.0 and 8.1 s, storm from 11.2 s"
-                                     : "CONTROL old glide: jumps at 2.0, 5.0 and 8.1 s, storm from 11.2 s");
+        writeWav(wav, lr, mode == kControl ? "CONTROL old glide: jumps at 2.0, 5.0 and 8.1 s, storm from 11.2 s"
+                                           : (mode == kHand ? "head switch by hand (b15): jumps at 2.0, 5.0 and 8.1 s, storm from 11.2 s"
+                                                            : "head switch in a recall window: jumps at 2.0, 5.0 and 8.1 s, storm from 11.2 s"));
     return out;
 }
 // The high band in the 100 ms after each of the three jumps, measured in a second pass (same
 // instance history, deterministic) so the main loop stays readable.
-static double hfAfterJumps(const int16_t *first, const int16_t *second, bool headSwitch) {
+static double hfAfterJumps(const int16_t *first, const int16_t *second, int mode) {
     Unit u;
+    if (mode == kControl)
+        u.e().crossfadeAllDivisionChanges = false;
     u.source = kChord;
     for (int i = 0; i < pCount; ++i)
         if (i != pLoop)
@@ -1049,7 +1079,7 @@ static double hfAfterJumps(const int16_t *first, const int16_t *second, bool hea
                 for (int i = 0; i < pCount; ++i)
                     if (first[i] != second[i])
                         u.v[i] = target ? second[i] : first[i];
-                if (headSwitch)
+                if (mode == kWindow)
                     u.a->jumpWindow = kSr / 2;
                 win = 0;
             }
@@ -1081,11 +1111,12 @@ static ZipCase makeZip(const char *name, const char *wav = nullptr) {
 }
 static const double kRateBar = 5.8e-4; // 1 cent of read-head speed (2^(1/1200) - 1)
 static int zipAbove = 0;
-static void zipCase(const ZipCase &c, bool headSwitch) {
-    std::string wav = c.wav ? std::string(c.wav) + (headSwitch ? "" : "_CONTROL_glide") : "";
-    ZipRun ab = zipRun(c.a, c.b, headSwitch, (c.wav && soak) ? wav.c_str() : nullptr),
-           ba = zipRun(c.b, c.a, headSwitch, nullptr);
-    double hfA = hfAfterJumps(c.a, c.b, headSwitch), hfB = hfAfterJumps(c.b, c.a, headSwitch);
+static void zipCase(const ZipCase &c, int mode) {
+    const bool headSwitch = mode != kControl;
+    std::string wav = c.wav ? std::string(c.wav) + (mode == kControl ? "_CONTROL_glide" : (mode == kHand ? "_hand" : "")) : "";
+    ZipRun ab = zipRun(c.a, c.b, mode, (c.wav && soak) ? wav.c_str() : nullptr),
+           ba = zipRun(c.b, c.a, mode, nullptr);
+    double hfA = hfAfterJumps(c.a, c.b, mode), hfB = hfAfterJumps(c.b, c.a, mode);
     float bar = clickBar(ab.steady, ba.steady), steady = fmaxf(ab.steady, ba.steady);
     float jump = fmaxf(ab.jump, ba.jump), storm = fmaxf(ab.storm, ba.storm);
     double hfSteady = std::fmax(ab.hfSteadyMax, ba.hfSteadyMax), hf = std::fmax(hfA, hfB);
@@ -1101,7 +1132,7 @@ static void zipCase(const ZipCase &c, bool headSwitch) {
     std::printf("     %-8s %-36s | steady %.4f | jump %.4f (x%5.2f) | storm %.4f | bar %.4f | HF>8k "
                 "100 ms after %.3g V^2s (%.0f dBFS) vs steady max %.3g (mean %.3g) x%.2f | read-head speed %.2g "
                 "smp/smp (steady %.2g) | peak %.2f V | %s\n",
-                headSwitch ? "SWITCH" : "CONTROL", c.name.c_str(), steady, jump, jump / steady,
+                zipModeName[mode], c.name.c_str(), steady, jump, jump / steady,
                 storm, bar, hf / kSr, hfDbfs, hfSteady / kSr, std::fmax(ab.hfSteadyMean, ba.hfSteadyMean) / kSr,
                 hf / (hfSteady > 0 ? hfSteady : 1e-30), rate, std::fmax(ab.rateSteady, ba.rateSteady),
                 fmaxf(ab.peak, ba.peak),
@@ -1133,7 +1164,7 @@ static void zipTest() {
                 "time per sample, block average, the block of the switch itself excluded) in the "
                 "0.5 s after each jump, criterion <= %.1e (1 cent). SWITCH: each jump opens the "
                 "0.5 s window a recall opens (Algorithm::jumpWindow); CONTROL: the same jumps "
-                "without it (the b13 glide).\n",
+                "without it and with crossfadeAllDivisionChanges false (the b13 glide); HAND (b15): the same jumps by hand, no window, the default switch on.\n",
                 kRateBar);
     std::vector<ZipCase> cases;
     ZipCase c = makeZip("1/16 <-> 1 bar (Soft, fb 70)", "step6_zip_16th_bar_soft");
@@ -1166,22 +1197,27 @@ static void zipTest() {
     cases.push_back(c);
     zipAbove = 0;
     for (ZipCase &k : cases)
-        zipCase(k, true);
+        zipCase(k, kWindow);
     int switchAbove = zipAbove;
     zipAbove = 0;
     for (ZipCase &k : cases)
-        zipCase(k, false);
-    std::printf("     REPORT T3: head switch %d of %zu cases fail a criterion; control (b13 glide) "
-                "%d of %zu fail (expected: most).\n",
-                switchAbove, cases.size(), zipAbove, cases.size());
+        zipCase(k, kHand);
+    int handAbove = zipAbove;
+    zipAbove = 0;
+    for (ZipCase &k : cases)
+        zipCase(k, kControl);
+    std::printf("     REPORT T3: head switch in a recall window %d of %zu cases fail a criterion; by "
+                "hand (b15 default, no window) %d of %zu; control (b13 glide, switch off) %d of %zu "
+                "fail (expected: most).\n",
+                switchAbove, cases.size(), handAbove, cases.size(), zipAbove, cases.size());
     EXPECT(zipAbove >= 1); // the detector sees the zip of the old glide
-    verdict("division changes inside a recall's window: no step above the bar, no high-band burst "
-            "above 2x steady, no read-head sweep; the old glide (control) fails");
+    verdict("division changes in a recall's window and by hand (b15): no step above the bar, no "
+            "high-band burst above 2x steady, no read-head sweep; the old glide (control) fails");
 }
 
 // =================================================================================================
 // T4: hold. Feedback 110 with division jumps during and between fades, 60 s.
-static void holdRun(int filterType, bool chordsKeepPlaying, const char *wav) {
+static void holdRun(int filterType, bool chordsKeepPlaying, const char *wav, bool byHand = false) {
     Unit u;
     baseSound(u.v);
     u.v[pFilterType] = (int16_t)filterType;
@@ -1208,7 +1244,8 @@ static void holdRun(int filterType, bool chordsKeepPlaying, const char *wav) {
         for (const Move &m : moves)
             if (t <= m.t && m.t < t + 24.0 / kSr) {
                 u.v[pDivision] = (int16_t)m.div;
-                u.a->jumpWindow = kSr / 2;
+                if (!byHand)
+                    u.a->jumpWindow = kSr / 2;
             }
         u.block();
         bool sw = u.e().delay.switching();
@@ -1257,10 +1294,10 @@ static void holdRun(int filterType, bool chordsKeepPlaying, const char *wav) {
     EXPECT(u.bad == 0 && u.tiny == 0 && u.peak <= 5.f && memBad == 0 && memMax <= 5.f);
     EXPECT(tinyMem == 0);
     EXPECT(fades >= 9 && maxFadeRun * 24 <= 2 * 2880 + 48 && !u.e().delay.switching());
-    std::printf("     %s fb 110%s: peak %.2f V, NaN/over %ld, denormal out %ld / memory %ld, line "
+    std::printf("     %s%s fb 110%s: peak %.2f V, NaN/over %ld, denormal out %ld / memory %ld, line "
                 "max %.2f V; head switches %ld (blocks with a pending target %ld, longest switch "
                 "%ld ms); RMS 2-5 s after vs 3 s before:%s%s\n",
-                filterType == 0 ? "Soft" : (filterType == 2 ? "BP" : "LP"),
+                byHand ? "by hand (b15), " : "", filterType == 0 ? "Soft" : (filterType == 2 ? "BP" : "LP"),
                 chordsKeepPlaying ? ", chord keeps playing (RMS reported)" : ", chord once at 0.5 s",
                 u.peak, u.bad, u.tiny, tinyMem, memMax, fades, pendings, maxFadeRun * 24 * 1000 / kSr,
                 line.c_str(), chordsKeepPlaying ? " (not judged: new chords add up)" : "");
@@ -1272,6 +1309,8 @@ static void holdTest() {
     holdRun(0, false, "step6_hold_soft_jumps");
     holdRun(2, false, "step6_hold_bp_jumps");
     holdRun(0, true, nullptr);
+    holdRun(0, false, "step6_hold_soft_jumps_hand", true);
+    holdRun(2, false, nullptr, true);
     verdict("Feedback 110 with head switches during and between fades for 60 s: finite, <= 5 V, "
             "no denormals, the held level stays within +-3 dB, no switch longer than two fades");
 }
@@ -1723,7 +1762,7 @@ static void recallTest() {
             line += b;
         }
         std::printf("     division write landing late (host delay), Fog -> Stutter:%s (window 0.5 s = "
-                    "1000 blocks; beyond it the old glide returns, judged only below 900)\n",
+                    "1000 blocks; since b15 a late write head-switches anyway, judged only below 900)\n",
                     line.c_str());
     }
     verdict("latch 0.5 s, 150 ms rest, only differing sound parameters, <= 8 per block, the other 25 "
@@ -2008,10 +2047,10 @@ static void tableTest() {
         int colour = -1, align = -1;
         fake::drawn.clear();
         w.fac->draw(w.a);
-        bool labelOk = w.textAt(196, 24, label, colour, &align) && label == "0.2 b14" && colour == 6 &&
+        bool labelOk = w.textAt(196, 24, label, colour, &align) && label == "0.2 b15" && colour == 6 &&
                        align == kNT_textRight;
         EXPECT(labelOk);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b14") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b15") == 0);
         std::string l0 = line();
         w.v[pMix] = 51;
         std::string l1 = line();
@@ -2088,6 +2127,177 @@ static void tableTest() {
             "line shows the name and \"*\" correctly, build number dim at the right");
 }
 
+// =================================================================================================
+// T11 (b15): head switch for hand changes by default. Tempo changes still glide (no division
+// change, no switch); a hand division storm through the adapter stays bounded.
+static void tempoGlideRun(bool external, long *switchBlocks, long *movingBlocks, float *maxMove,
+                          float *peak, long *bad) {
+    Unit u;
+    u.source = kChord;
+    u.v[pFeedback] = 80, u.v[pMix] = 60;
+    if (external) {
+        // 24 PPQN at about 117 BPM, every pulse +-1 ms off (deterministic jitter), 5 ms high;
+        // the tempo steps to about 90 BPM after 8 s.
+        u.v[pClockSource] = 1, u.v[pClock] = 3, u.v[pPpqn] = 2;
+        std::vector<long> *edges = new std::vector<long>();
+        Rng r(919);
+        double t = 0;
+        while (t < 20.0 * kSr) {
+            double period = (t < 8.0 * kSr ? 60.0 / 117.0 : 60.0 / 90.0) * kSr / 24.0;
+            t += period;
+            edges->push_back((long)(t + r.range(-48, 48)));
+        }
+        std::shared_ptr<std::vector<long>> keep(edges);
+        u.clock = [keep](long i) {
+            auto it = std::upper_bound(keep->begin(), keep->end(), i);
+            if (it == keep->begin())
+                return 0.f;
+            return (i - *(it - 1)) < 240 ? 5.f : 0.f;
+        };
+    }
+    *switchBlocks = *movingBlocks = 0;
+    *maxMove = 0;
+    float last = u.e().delay.delay;
+    for (long k = 0; k < u.blocksFor(20.0); ++k) {
+        if (!external && k % u.blocksFor(2.5) == 0 && k)
+            u.v[pBpm] = (int16_t)(k / u.blocksFor(2.5) % 2 ? 90 : 160); // tempo jumps by hand
+        u.block();
+        *switchBlocks += u.e().delay.switching();
+        float d = u.e().delay.delay;
+        if (k) { // block 0 places the head from the cleared state (start-up, checked in T12)
+            *movingBlocks += fabsf(d - last) > .5f;
+            *maxMove = fmaxf(*maxMove, fabsf(d - last));
+        }
+        last = d;
+    }
+    *peak = u.peak;
+    *bad = u.bad + u.tiny;
+}
+static void handStorm(double everyMs, double seconds, uint32_t seed, bool hold) {
+    Unit u;
+    u.source = kGated;
+    u.v[pFeedback] = hold ? 110 : 70, u.v[pMix] = 70, u.v[pSpace] = 35;
+    Rng r(seed);
+    const long every = std::max(1L, std::lround(everyMs * kSr / 1000.0 / 24.0));
+    long pendingWithoutFade = 0, fadeStarts = 0;
+    for (long k = 0; k < u.blocksFor(seconds); ++k) {
+        if (k % every == 0)
+            u.v[pDivision] = (int16_t)r.range(0, 9);
+        u.block();
+        const dub::DubDelay &d = u.e().delay;
+        pendingWithoutFade += d.hasPending && !d.switching();
+        fadeStarts += d.switching() && d.fadeLeft + 24 >= d.fadeLen;
+    }
+    u.run(u.blocksFor(.2)); // two fades at most
+    const dub::DubDelay &d = u.e().delay;
+    const float target = u.e().beatSamples * dub::Engine::delayBeats(u.v[pDivision]);
+    const bool settled = !d.switching() && !d.hasPending && fabsf(d.delay - target) < 1.f;
+    const long tinyMem = u.subnormalsInMemory();
+    EXPECT(u.bad == 0 && u.tiny == 0 && u.peak <= 5.f && tinyMem == 0 && u.guardsIntact());
+    EXPECT(pendingWithoutFade == 0 && settled);
+    std::printf("     Delay division by hand every %5.0f ms for %2.0f s, fb %d: %ld head switches, "
+                "peak %.2f V, NaN/over %ld, denormal out %ld / memory %ld, afterwards on the last "
+                "division: %s\n",
+                everyMs, seconds, hold ? 110 : 70, fadeStarts, u.peak, u.bad, u.tiny, tinyMem,
+                settled ? "yes" : "NO");
+}
+static void handSwitchTest() {
+    begin("T11");
+    {
+        Unit u;
+        EXPECT(dub::Engine().crossfadeAllDivisionChanges && u.e().crossfadeAllDivisionChanges);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b15") == 0);
+        std::printf("     default crossfadeAllDivisionChanges: %s (engine and adapter); label \"%s\"\n",
+                    u.e().crossfadeAllDivisionChanges ? "true" : "FALSE", DUB_BUILD_LABEL);
+    }
+    for (bool external : {false, true}) {
+        long sw, moving, bad;
+        float maxMove, peak;
+        tempoGlideRun(external, &sw, &moving, &maxMove, &peak, &bad);
+        // A glide, not a jump: the one-pole moves at most 2.5 % of the distance per block.
+        EXPECT(sw == 0 && moving > 50 && maxMove < 1500.f && bad == 0 && peak <= 5.f);
+        std::printf("     %s: head switch blocks %ld (must be 0), blocks with the delay time "
+                    "moving %ld, largest move %.0f samples per block (a glide), peak %.2f V\n",
+                    external ? "external clock 24 PPQN, +-1 ms jitter, 117 -> 90 BPM"
+                             : "BPM jumps by hand 120 -> 90 / 160 every 2.5 s",
+                    sw, moving, maxMove, peak);
+    }
+    const double s = soak ? 60 : 15;
+    for (double ms : {1.0, 10.0, 120.0})
+        handStorm(ms, s, 300 + (uint32_t)ms, false);
+    handStorm(10, s, 333, true);
+    handStorm(120, s, 334, true);
+    std::printf("     the judged hand changes (click bar, high band, read-head speed, also in hold) "
+                "are the HAND lines of T3 and the \"by hand\" lines of T4.\n");
+    verdict("b15: hand division changes head-switch by default; tempo changes (BPM, external clock "
+            "with jitter) still glide without a switch; hand division storms stay bounded");
+}
+
+// =================================================================================================
+// T12 (b15): the first block after construct. Engine::init runs prepare() with the default
+// Controls (Delay division 4 = 1/8 dotted), so a preset with any other division starts with a
+// head switch from the cleared read position (1 sample) to its target: for 60 ms the old head
+// reads the sample written just before, i.e. the input goes straight back into the loop.
+// Expected: no head switch from the cleared position at start-up (the delay starts on its
+// target, or at least behaves as in b13). Measured against an ideal start (the delay already on
+// its target) and against the b13 start (glide from 1 sample).
+static void startRun(int div, int fb, int mode, std::vector<float> &out, bool *switchedAtStart,
+                     float *oldHead) {
+    Unit u;
+    baseSound(u.v);
+    u.v[pFilterType] = 0, u.v[pDivision] = (int16_t)div, u.v[pFeedback] = (int16_t)fb;
+    u.v[pSpace] = 0, u.v[pWash] = 0;
+    u.source = kOnce;
+    u.onceAt = 0;
+    if (mode == 1)
+        u.e().crossfadeAllDivisionChanges = false; // the b13 start
+    if (mode == 2) {                                // ideal: already on the target
+        u.e().lastDivision = div;
+        u.e().delay.delay = 24000.f * dub::Engine::delayBeats(div);
+    }
+    out.clear();
+    for (long k = 0; k < u.blocksFor(6.0); ++k) {
+        u.block();
+        if (k == 0) {
+            *switchedAtStart = u.e().delay.switching();
+            *oldHead = u.e().delay.oldDelay;
+        }
+        for (int i = 0; i < 24; ++i) {
+            out.push_back(u.outL[i]);
+            out.push_back(u.outR[i]);
+        }
+    }
+}
+static void startupTest() {
+    begin("T12");
+    for (int fb : {70, 110})
+        for (int div : {0, 5, 9}) {
+            std::vector<float> o[3];
+            bool sw[3];
+            float old[3];
+            for (int m = 0; m < 3; ++m)
+                startRun(div, fb, m, o[m], &sw[m], &old[m]);
+            double e0 = 0, e1 = 0, sig = 0;
+            for (size_t i = 0; i < o[0].size(); ++i) {
+                e0 += std::pow((double)o[0][i] - o[2][i], 2);
+                e1 += std::pow((double)o[1][i] - o[2][i], 2);
+                sig += (double)o[2][i] * o[2][i];
+            }
+            const bool fromCleared = sw[0] && old[0] < 2.f;
+            EXPECT(!fromCleared);
+            std::printf("     preset Delay division %d, fb %3d, chord at 0 s: b15 start %s (old head "
+                        "at %.0f samples); deviation from an ideal start over 6 s: b15 %.1f dB, b13 "
+                        "start (glide from 1 sample) %.1f dB, relative to the signal\n",
+                        div, fb, sw[0] ? "HEAD-SWITCHES from the cleared position" : "no switch", old[0],
+                        10 * std::log10(e0 / sig), 10 * std::log10(e1 / sig));
+        }
+    std::printf("     division 4 (the init default) starts without a switch; the effect is small (see "
+                "the dB), but in hold it stays in the loop, and the hold DC blocker is excited (see "
+                "test_step3 R8, which assumes an exactly silent line).\n");
+    verdict("start-up: no head switch from the cleared read position for a preset whose Delay "
+            "division is not 1/8 dotted");
+}
+
 } // namespace st6
 
 int main(int argc, char **argv) {
@@ -2110,6 +2320,8 @@ int main(int argc, char **argv) {
     if (want("T4")) st6::holdTest();
     if (want("T5")) st6::transitionTest();
     if (want("T6")) st6::stormTest();
+    if (want("T11")) st6::handSwitchTest();
+    if (want("T12")) st6::startupTest();
     if (want("T8") && (st6::soak || !only.empty())) st6::soundRenders();
     if (want("T9") && (st6::soak || !only.empty())) st6::cpuEstimate();
     double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

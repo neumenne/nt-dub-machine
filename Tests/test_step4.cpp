@@ -483,6 +483,8 @@ struct Exactness {
 static Exactness engineExact(int sr, int seconds, uint32_t seed) {
     Rig10 a(sr);
     Rig11 b(sr);
+    // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+    b.e.crossfadeAllDivisionChanges = false;
     Rng controls(seed), off(seed + 1), sig(seed + 2);
     Exactness x;
     double energy = 0;
@@ -515,6 +517,8 @@ static Exactness switchGrid(double seconds) {
         for (int mask = 0; mask < 32; ++mask) {
             Rig10 a;
             Rig11 b;
+            // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+            b.e.crossfadeAllDivisionChanges = false;
             for (refb10::Controls *c : {&a.e.c}) {
                 c->space = .35f, c->wash = .3f, c->filterType = 2, c->resonance = .8f;
                 c->feedback = .8f, c->repeat = .6f, c->chaos = .5f, c->mix = 1, c->bpm = 240;
@@ -545,6 +549,8 @@ static Exactness adapterExact(const int16_t *preset, bool moveEvolveControls, in
     std::vector<float> mem((size_t)(8 + 6) * kSr * 2, 0.f),
         rev(dub::PlateReverb::floatsNeeded((float)kSr), 0.f);
     refb10::Engine ref;
+    // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+    u.e().crossfadeAllDivisionChanges = false;
     ref.init(mem.data(), 8u * kSr, 6u * kSr, (float)kSr, rev.data());
     Rng r(seed);
     Exactness x;

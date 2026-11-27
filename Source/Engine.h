@@ -98,8 +98,8 @@ class Engine {
     // (0.6 = down to 0.4, 0 = echoes stay as loud). The owner chose 0.6 by ear (2026-11-25).
     float directDip = .6f;
     // Tuning switch (not a parameter): head switch also for Delay division changes by hand.
-    // The owner decides by ear (2026-11-27: only on a SOUND change for now).
-    bool crossfadeAllDivisionChanges = false;
+    // The owner chose it by ear on the device (2026-11-27, b15): no gliding "zip" any more.
+    bool crossfadeAllDivisionChanges = true;
     bool clockLocked = false, randomActive = false, limited = false;
     // True while the source is external and no clock edge arrived for 2 s: the engine then
     // free-runs at the last measured tempo, or at the BPM parameter if none was ever measured.

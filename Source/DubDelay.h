@@ -60,7 +60,14 @@ class DubDelay {
     bool switching() const {
         return fadeLeft > 0;
     }
-    // Forget a waiting target (a newer change came by hand and glides instead).
+    // Put the read head straight onto a delay time (start-up, the line is empty): no fade.
+    void placeAt(float samples) {
+        delay = clampFinite(samples, 1.f, capacity - 2.f);
+        fadeLeft = 0;
+        hasPending = false;
+    }
+    // Forget a waiting target (only used when Engine::crossfadeAllDivisionChanges is false:
+    // a newer change by hand then glides instead).
     void cancelPending() {
         hasPending = false;
     }

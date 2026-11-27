@@ -420,6 +420,8 @@ static void bypassExactTest() {
         regressionPing = !(run & 1); // constantly on, then constantly off
         Rig<ref011::Engine> a(sr);
         RevRig b(sr);
+        // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+        b.e.crossfadeAllDivisionChanges = false;
         uint32_t seed = 7;
         float worst = 0;
         double wetEnergy = 0;
@@ -467,6 +469,8 @@ static void bypassExactTest() {
     for (int sr : {44100, 48000}) {
         Rig<ref011::Engine> a(sr);
         RevRig b(sr);
+        // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+        b.e.crossfadeAllDivisionChanges = false;
         uint32_t seed = 7;
         float worstExact = 0, worstOn = 0;
         bool memoryEqualWhileOn = true, wasOn = false, onInExact = false;
@@ -531,6 +535,8 @@ static void bypassExactTest() {
     for (int which = 0; which < 2; ++which) {
         Rig<ref011::Engine> a(48000);
         RevRig b(48000);
+        // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+        b.e.crossfadeAllDivisionChanges = false;
         a.e.c.dub = b.e.c.dub = .8f;
         a.e.c.feedback = b.e.c.feedback = .7f;
         (which ? b.e.c.wash : b.e.c.space) = .01f;
@@ -1317,6 +1323,11 @@ struct LawRig {
     RevRig r;
     long sinceClear = 1L << 40;
     explicit LawRig(bool strong) : r(48000, 2, strong) {
+        // Owner decision b15: Delay division changes head-switch by default, also the first one
+        // after init (9 here, 4 in init's prepare). That start-up switch reads the just-written
+        // samples for 60 ms, so the line is no longer exactly silent for 6 s, which this rig
+        // relies on. Off here; the start-up switch is tested in test_step6 T12.
+        r.e.crossfadeAllDivisionChanges = false;
         auto &c = r.e.c;
         c.mix = 1;
         c.dub = 0;

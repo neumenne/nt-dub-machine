@@ -379,3 +379,10 @@ Nachtrag 27.11.2026, b14 läuft auf dem NT:
 - **Entscheidung Manfred:** Auch das Drehen der Echo-Länge von Hand soll sauber umblenden (kein Gleiten/„Zip“ mehr). Kommt in der nächsten Fassung (`Engine::crossfadeAllDivisionChanges = true`).
 - Prüfung „Laden eines Presets mit SOUND ≠ Init“ auf Manfreds Wunsch ausgelassen. „Dub Machine Test“ wieder geladen (Feedback 70, Lowpass 2500 wie gespeichert); nichts von Hand gespeichert.
 - **Wichtiger Befund:** Der nt_helper-Befehl `new` (neues leeres Preset) schreibt sofort eine Datei auf die Karte. So entstand `/presets/DubSoundTst.json` (725 Byte, Startwerte, noch vor Fog); `/presets/Init.json` trägt das Datum vom 26.11.2026 (Claudes `new`-Aufrufe mit dem Namen „Init“ bei den Installationen). „Dub Machine Test.json“ ist unverändert (25.11.2026). Künftig wird `new` wie Speichern behandelt; für die Installation wird das vorhandene „Init“ über den Datei-Browser geladen.
+
+Nachtrag 27.11.2026, Fassung b15 (am Mac fertig, noch nicht auf dem NT):
+- **Echo-Länge auch von Hand sauber umblenden** (Entscheidung von Manfred): Jede Änderung von Delay division blendet wie ein Tonkopf-Wechsel in 60 ms um, kein Gleiten und kein „Zip“ mehr. Tempo-Änderungen (BPM, externe Clock) gleiten weiter weich.
+- **Start:** Beim Laden eines Presets steht die Echo-Länge sofort richtig (keine Überblendung vom leeren Zustand aus).
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b15/NT_Dub_Machine.o`, 35.100 Byte, sha256 `10102def…`. Objektprüfung bestanden.
+- **Tests am Mac:** `sh Tests/run.sh` grün; neu in `Tests/test_step6.cpp`: T11 (Drehen von Hand blendet um, Tempo gleitet, schnelles Drehen bleibt sauber) und T12 (Start). Die alten Vergleichsaufnahmen laufen mit dem alten Verhalten und bleiben exakt gleich.
+- **Unabhängige Prüfung:** kein Fehler. Hinweis für später: Nach „Clear“ gleitet die Echo-Länge wie schon immer kurz vom Anfang hoch (kurzer „Zip“, schon seit 0.1.1).

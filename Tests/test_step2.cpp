@@ -111,6 +111,8 @@ static void regressionRun(int sr) {
     {
         Rig<ref011::Engine> a(sr);
         Rig<dub::Engine> b(sr);
+        // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+        b.e.crossfadeAllDivisionChanges = false;
         uint32_t seed = 7;
         float worst = 0;
         double wetEnergy = 0;
@@ -285,6 +287,8 @@ static void hotRegressionTest() {
     for (int sr : {44100, 48000, 96000}) {
         Rig<ref011::Engine> a(sr);
         Rig<dub::Engine> b(sr);
+        // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+        b.e.crossfadeAllDivisionChanges = false;
         dub::Limiter lim;
         lim.init((float)sr);
         uint32_t seed = 11;
@@ -1215,6 +1219,8 @@ static void regressionSensitivityTest() {
     for (int which = 0; which < 3; ++which) {
         Rig<ref011::Engine> a(48000);
         Rig<dub::Engine> b(48000);
+        // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
+        b.e.crossfadeAllDivisionChanges = false;
         a.e.c.dub = b.e.c.dub = .8f;
         a.e.c.feedback = b.e.c.feedback = .7f;
         if (which == 0)
