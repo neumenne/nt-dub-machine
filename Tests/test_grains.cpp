@@ -1481,7 +1481,9 @@ static void pulseTest() {
             // b19: the voices run every second sample; a tick on the skipped sample is latched and
             // the grain starts on the next one, so "on the tick" means the tick's sample or the one
             // after it.
-            if (fresh && !tick && lastTick == i - 1)
+            // b21: the voices are rendered in chunks of GrainCloud::kChunk samples; a Pulse grain
+            // starts at the next chunk after its tick (at most kChunk samples, 0.33 ms, later).
+            if (fresh && !tick && lastTick >= 0 && i - lastTick <= dub::GrainCloud::kChunk)
                 ++late;
             else if (fresh && !tick)
                 ++offTick;
@@ -1492,12 +1494,12 @@ static void pulseTest() {
         const bool ok = offTick == 0 && doubles == 0 && starts > 0 && w.bad() == 0 &&
                         (k.density < 1 || starts >= tickN - 12) && starts <= tickN;
         EXPECT(ok);
-        std::printf("     %-30s: %ld ticks (gap %ld..%ld samples), %ld grains (%ld one sample after "
-                    "the tick), more than one sample off the tick %ld, two in one tick %ld%s\n",
+        std::printf("     %-30s: %ld ticks (gap %ld..%ld samples), %ld grains (%ld up to one chunk after "
+                    "the tick), more than one chunk off the tick %ld, two in one tick %ld%s\n",
                     k.name, tickN, minGap, maxGap, starts, late, offTick, doubles, ok ? "" : "  <-- FAIL");
     }
-    verdict("Pulse grains start on the 1/16 tick or one sample after it (b19: grains at half rate, a "
-            "tick on the skipped sample is latched), never two per tick; density 100 = one per tick");
+    verdict("Pulse grains start on the 1/16 tick or at most one chunk (16 samples) after it (b21: "
+            "chunk rendering), never two per tick; density 100 = one per tick");
 }
 
 // =================================================================================================

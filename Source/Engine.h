@@ -98,14 +98,6 @@ class Engine {
     float grainTarget = 0, feedTarget = 0, grainA = .3f, lastGrainLow = -1;
     // Clear: the grain bus fades from its last value to 0 over 5 ms instead of jumping.
     Stereo grainLp, grainLast;
-    // b19: the voices run every second sample (CPU); grainPrev/grainCur hold the last two
-    // results, the sample in between is their mean. tickLatched keeps a 1/16 tick that fell on
-    // a skipped sample for the next call.
-    Stereo grainPrev, grainCur;
-    bool grainOdd = false, tickLatched = false;
-    // Half rate only for grains at unison or pitched down: pitched up, the read runs faster than
-    // the line and half rate would fold high partials down (a faint metallic layer, review b19).
-    bool grainHalf = true;
     uint32_t clearLeft = 0, clearLen = 240;
     float invClear = 1.f / 240.f;
     bool grainWork = false;

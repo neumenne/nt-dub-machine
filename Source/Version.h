@@ -17,7 +17,8 @@
 // b17 grains (Beta 0.3): GrainCloud, nine parameters, Grain page,
 // b18 sounds Shimmer / Cloud / Stutter with grains, grain display (tag and sparkles),
 // b19 THROW stronger, Stutter GRAIN 85 / density 90, grains at half rate (CPU),
-// b20 64-bit frame reads/writes in the delay line and the looper (CPU; same values).
+// b20 64-bit frame reads/writes in the delay line and the looper (no saving, reverted in b21),
+// b21 grains rendered in 16-sample chunks (CPU), full rate for every pitch.
 // From b14 the display shows only the part after
 // "NT DUB MACHINE " (e.g. "0.2 b14"), dim at the right of the first line.
-#define DUB_BUILD_LABEL "NT DUB MACHINE 0.3 b20"
+#define DUB_BUILD_LABEL "NT DUB MACHINE 0.3 b21"

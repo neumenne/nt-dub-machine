@@ -439,3 +439,8 @@ Nachtrag 27.11.2026, b19 auf dem NT (Okay von Manfred):
 - Weniger Speicherzugriffe: Das Echo, die Grains und der Looper lesen und schreiben ein Stereo-Paar jetzt mit einem Zugriff statt zwei. Der Klang ist Sample für Sample gleich wie b19. Ob das am NT CPU spart, zeigt erst die Messung.
 - **b20 am NT (Okay von Manfred):** installiert auf leerem „Init“, Kurztest bestanden (65 Regler, Slot 20 %). Messung Shimmer: mit Grains Slot 35–36 % (b19: 34 %), ohne Grains 28 % (wie b19). **Die Änderung spart nichts, eher im Gegenteil**; sie wird wieder zurückgenommen. Die Grain-Kosten (etwa 6–7 Punkte bei Shimmer) entsprechen dem Rechenaufwand selbst, nicht dem Speicher.
 
+27.11.2026, Fassung b21 (am Mac fertig):
+- Der Speicher-Umbau aus b20 ist zurückgenommen (er sparte nichts).
+- **Grains werden in Paketen von 16 Samples gerechnet** statt Sample für Sample: Jede Stimme läuft in einer kurzen, schnellen Schleife. Alle Tonhöhen jetzt mit voller Rate (kein metallischer Beiklang möglich). Pulse-Stücke starten höchstens 0,33 ms nach dem Takt-Schlag.
+- Unabhängige Prüfung ohne schweren Fehler; ein Hinweis (eine Stimme, die im selben Paket endet, gibt ihren Platz sofort frei) ist eingebaut. Alle Mac-Tests grün.
+

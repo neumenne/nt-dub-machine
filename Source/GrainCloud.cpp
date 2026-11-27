@@ -9,6 +9,8 @@ float GrainCloud::ratio(int pitch) {
 void GrainCloud::init(float sampleRate, int seed) {
     sr = clamp(finiteOr(sampleRate, 48000.f), 8000.f, 192000.f);
     minDist = 32.f * sr / 48000.f;
+    if (minDist < kChunk + 4.f) // chunk rendering reads up to kChunk samples ahead
+        minDist = kChunk + 4.f;
     attack = sr * .002f;
     reseed(seed);
     clear();
@@ -25,6 +27,7 @@ void GrainCloud::clear() {
         v[i].on = false;
     active = 0;
     untilNext = 0;
+    flush();
 }
 void GrainCloud::configure(const GrainSettings &s, float b, int voices) {
     maxVoices = voices < 1 ? 1 : (voices > kVoices ? kVoices : voices);
@@ -44,7 +47,7 @@ void GrainCloud::configure(const GrainSettings &s, float b, int voices) {
     overlap = 1.f + 3.f * set.density;
 }
 bool GrainCloud::start(const DubDelay &line, float dist, float len, float speed, float gain,
-                       float pan, bool pulse, bool mono) {
+                       float pan, bool pulse, bool mono, int offset) {
     int free = -1;
     for (int i = 0; i < maxVoices && free < 0; ++i)
         if (!v[i].on)
@@ -72,6 +75,8 @@ bool GrainCloud::start(const DubDelay &line, float dist, float len, float speed,
     g.panR = pan < 0.f ? 1.f + pan : 1.f;
     g.pulse = pulse;
     g.mono = mono;
+    g.offset = offset;
+    g.fresh = true;
     g.on = true;
     ++active;
     return true;
@@ -146,5 +151,103 @@ Stereo GrainCloud::process(const DubDelay &line, bool spawn, bool tick, float n)
         }
     }
     return out;
+}
+// b21: kChunk samples at once. The voices already sounding are rendered first (a voice that
+// ends inside this chunk frees its slot for an onset in the same chunk, as per-sample code
+// did); then the onsets of this chunk are scheduled (on their exact sample, offset) and only
+// the new voices are rendered. Pulse onsets start at the chunk after their tick.
+void GrainCloud::render(const DubDelay &line, bool spawn) {
+    for (int m = 0; m < kChunk; ++m)
+        bufL[m] = bufR[m] = 0.f;
+    for (int i = 0; i < kVoices; ++i)
+        if (v[i].on)
+            renderVoice(v[i], line);
+    if (spawn) {
+        const float r = ratio(set.pitch);
+        if (set.mode == kPulse) {
+            if (tickPending && random() < set.density) {
+                const int k = 1 + (int)(random() * set.spray * 15.99f);
+                const float s = random() < set.reverse ? -r : r;
+                start(line, k * beat * .25f, pulseLen, s, 1.f, 0.f, true, false);
+            }
+        } else {
+            // untilNext: samples from the start of this chunk to the next onset.
+            float t = untilNext;
+            while (t < (float)kChunk) {
+                const int off = t > 0.f ? (int)t : 0;
+                float interval;
+                if (set.mode == kMist) {
+                    const float len = mistLen, hop = len / overlap;
+                    interval = hop * (.7f + .6f * random());
+                    const float dist = sr * (.05f + 3.f * set.spray * random());
+                    const float pan = (2.f * random() - 1.f) * set.spray;
+                    const float detune = 1.f + .0035f * (2.f * random() - 1.f); // about 6 cents
+                    const float s = (random() < set.reverse ? -r : r) * detune;
+                    const float gain = overlap > 2.f ? 2.f / overlap : 1.f;
+                    start(line, dist, len, s, gain, pan, false, true, off);
+                } else {
+                    const float len = shineLen;
+                    interval = .5f * len;
+                    const float s = random() < set.reverse ? -r : r;
+                    const float pan = (shineFlip ? .3f : -.3f) * set.spray;
+                    shineFlip = !shineFlip;
+                    start(line, minDist, len, s, 1.f, pan, false, false, off);
+                }
+                t += interval > 1.f ? interval : 1.f;
+            }
+            untilNext = t - (float)kChunk;
+        }
+    } else {
+        // When GRAIN comes back, the first grain waits 20 ms (a SOUND recall lands first).
+        untilNext = .02f * sr;
+    }
+    tickPending = false;
+    for (int i = 0; i < kVoices; ++i)
+        if (v[i].on && v[i].fresh) // started in this chunk (also in a slot freed above)
+            renderVoice(v[i], line);
+}
+// One voice over the rest of the chunk, from its offset, in one tight loop.
+void GrainCloud::renderVoice(Voice &g, const DubDelay &line) {
+    const float *d = line.frames();
+    const uint32_t cap = line.size();
+    const float capf = (float)cap, base = (float)line.writeIndex();
+    const float gl = g.gain * g.panL, gr = g.gain * g.panR;
+    for (int m = g.offset; m < kChunk; ++m) {
+        const float u = g.age * g.invLen;
+        float w;
+        if (g.pulse) {
+            const float a = g.age < attack ? g.age / attack : 1.f, e = 1.f - u;
+            w = a * a * (3.f - 2.f * a) * e * e;
+        } else {
+            const float x = 2.f * u - 1.f, x2 = x * x, h = (1.f - x2) * (1.f - .234f * x2);
+            w = h * h;
+        }
+        // The sample this output belongs to is written at base + m; the grain reads
+        // dist0 + step * age behind it (>= minDist > kChunk: already written).
+        float q = base + (float)m - (g.dist0 + g.step * g.age);
+        if (q < 0.f)
+            q += capf;
+        if (q >= capf)
+            q -= capf;
+        const uint32_t a = (uint32_t)q, b = (a + 1 == cap) ? 0 : a + 1;
+        const float t = q - (float)a, o = 1.f - t;
+        const float sl = d[2 * a] * o + d[2 * b] * t, sr2 = d[2 * a + 1] * o + d[2 * b + 1] * t;
+        if (g.mono) {
+            const float mm = (sl + sr2) * .5f * w;
+            bufL[m] += mm * gl;
+            bufR[m] += mm * gr;
+        } else {
+            bufL[m] += sl * w * gl;
+            bufR[m] += sr2 * w * gr;
+        }
+        g.age += 1.f;
+        if (g.age >= g.len) {
+            g.on = false;
+            --active;
+            break;
+        }
+    }
+    g.offset = 0;
+    g.fresh = false;
 }
 } // namespace dub

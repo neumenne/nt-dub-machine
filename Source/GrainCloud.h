@@ -32,6 +32,27 @@ class GrainCloud {
     // 0); tick: the engine's 1/16 tick since the last call. Returns the sum of the voices
     // (before level, filter and saturation); everything advances by n samples.
     Stereo process(const DubDelay &line, bool spawn, bool tick, float n = 1.f);
+    // b21: the engine takes one sample per call; the voices are rendered kChunk samples ahead in
+    // one tight loop per voice (much cheaper than a call per sample). Reads stay at least
+    // minDist > kChunk behind the write head, so the whole chunk reads written samples only.
+    // tick: the engine's 1/16 tick at this sample (Pulse starts at the next chunk, at most
+    // kChunk samples later: 0.33 ms at 48 kHz).
+    enum { kChunk = 16 };
+    Stereo nextSample(const DubDelay &line, bool spawn, bool tick) {
+        tickPending = tickPending || tick;
+        if (bufPos >= kChunk) {
+            render(line, spawn);
+            bufPos = 0;
+        }
+        const Stereo s(bufL[bufPos], bufR[bufPos]);
+        ++bufPos;
+        return s;
+    }
+    // Forget the rendered samples (the grain path went idle, or Clear).
+    void flush() {
+        bufPos = kChunk;
+        tickPending = false;
+    }
     bool idle() const {
         return active == 0;
     }
@@ -45,7 +66,8 @@ class GrainCloud {
     // other fields are only read after start() has set them.
     struct Voice {
         float dist0, step, len, invLen, age, gain, panL, panR;
-        bool on, pulse, mono;
+        int offset; // b21: first sample of the current chunk (a grain starting inside a chunk)
+        bool on, pulse, mono, fresh; // fresh: started in the chunk being rendered
     };
     Voice v[kVoices];
     int active = 0, maxVoices = kVoices;
@@ -53,7 +75,11 @@ class GrainCloud {
     GrainSettings set;
     float mistLen = 19200, shineLen = 7200, pulseLen = 3000, overlap = 2, attack = 96;
     float untilNext = 0;
-    bool shineFlip = false;
+    bool shineFlip = false, tickPending = false;
+    float bufL[kChunk], bufR[kChunk];
+    int bufPos = kChunk;
+    void render(const DubDelay &line, bool spawn);
+    void renderVoice(Voice &g, const DubDelay &line);
     uint32_t rng = 0x2545f491u;
     uint32_t next() {
         rng ^= rng << 13;
@@ -65,6 +91,6 @@ class GrainCloud {
         return (next() >> 8) * (1.f / 16777216.f);
     }
     bool start(const DubDelay &line, float dist, float len, float speed, float gain, float pan,
-               bool pulse, bool mono);
+               bool pulse, bool mono, int offset = 0);
 };
 } // namespace dub

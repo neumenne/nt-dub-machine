@@ -100,6 +100,13 @@ class DubDelay {
     uint32_t size() const {
         return capacity;
     }
+    // b21, for the grains' chunk rendering: the raw line and the index written next.
+    const float *frames() const {
+        return data;
+    }
+    uint32_t writeIndex() const {
+        return write;
+    }
     // Beta 0.3 grains: read the line 'distance' samples behind the write head (fractional,
     // linear interpolation), with the same rule as the echo tap: unwritten samples are zero.
     // Const: the echo path is untouched. distance is clamped to 1 .. capacity - 2.
