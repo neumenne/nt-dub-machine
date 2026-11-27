@@ -1,0 +1,49 @@
+# Bauplan NT Dub Machine – bis 1.0 und danach
+
+Stand 27.11.2026. Dokument für Manfred, Deutsch.
+
+## Offen bis 1.0 (daran wird jetzt gearbeitet)
+
+1. **CPU von Shimmer** unter 35 % bringen: b21 (Grains in 16-Sample-Paketen) am NT messen.
+2. **Prüfungen am Gerät:** Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE.
+3. **Lizenz** festlegen (Manfreds Entscheidung).
+4. **Fassung 1.0:** saubere Versionsanzeige im Display (ohne „bNN“).
+5. **Wo anbieten** (Manfreds Entscheidung), Mail an Os als Höflichkeit (Entwurf, Manfred schickt selbst).
+
+## Nach 1.0
+
+**Erst starten, wenn Manfred „Release vorbereiten“ sagt.** Bis dahin nur notiert, nichts davon umsetzen.
+
+### A. Release (NT Gallery)
+
+- `README.md` auf Englisch mit diesen Teilen:
+  - Overview
+  - Installation (NT Gallery, nt_helper, oder manuell nach `/programs/plug-ins/`)
+  - Inputs & Outputs
+  - Parameter-Tabelle mit Bereich und Default
+  - Presets
+  - Controls
+  - CV-Eingänge
+  - Lizenz
+- `LICENSE` (MIT) plus Hinweis auf die Expert-Sleepers-API-Lizenz.
+- Screenshots der eigenen Oberfläche in `docs/screens/`:
+  - je Werks-Preset, dazu FREEZE und THROW aktiv;
+  - jeweils im Original 256×64 und 8-fach vergrößert mit Nearest-Neighbor (2048×512);
+  - nur den Bildschirm auslesen, keine Presets speichern.
+- Finale `.o` bauen, Tag `v1.0.0`, Release mit der `.o` als Asset.
+- **Repo NICHT öffentlich schalten.** Das macht Manfred selbst.
+
+### B. Browser-Demo „NT Dub Machine Lab“
+
+- Ordner `web/`: den bestehenden DSP-Kern mit Emscripten nach WebAssembly kompilieren und in einem AudioWorklet laufen lassen. Es ist derselbe Code, keine Kopie.
+- Eine HTML-Seite im dunklen Stil mit:
+  - eingebautem Demo-Akkord (selbst erzeugt);
+  - Datei-Upload;
+  - Play/Loop;
+  - Presets wie im Plugin;
+  - Reglern EVOLVE, TONE, FEEDBACK, SPACE und MIX;
+  - Tasten FREEZE und THROW;
+  - Pixel-Display im 256×64-Look;
+  - WAV-Export;
+  - Download-Link zum Plugin.
+- Veröffentlichung über GitHub Pages, erst zusammen mit dem Release.

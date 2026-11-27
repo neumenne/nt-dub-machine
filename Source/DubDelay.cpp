@@ -119,7 +119,7 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     float t = q - i;
     // Unwritten buffer is logically zero: no large memset in the real-time clear path.
     auto get = [this](uint32_t n) {
-        return (filled == capacity || n < filled) ? loadFrame(data + 2 * n) : Stereo();
+        return (filled == capacity || n < filled) ? Stereo(data[2 * n], data[2 * n + 1]) : Stereo();
     };
     Stereo wet = mix(get(i), get(j), t);
     if (fadeLeft) {
@@ -199,8 +199,8 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
     // Saturation: unity gain for small signals, ceiling 5/drive volts, odd-symmetric (no DC).
     // With drive == 1 this is exactly the 0.1.1 expression 5 * sat(x / 5).
     float ceilingV = drive > 1.f ? 5.f / drive : 5.f;
-    storeFrame(data + 2 * write, ceilingV * sat(drive * tidy(safe(rec.l)) / 5.f),
-               ceilingV * sat(drive * tidy(safe(rec.r)) / 5.f));
+    data[2 * write] = ceilingV * sat(drive * tidy(safe(rec.l)) / 5.f);
+    data[2 * write + 1] = ceilingV * sat(drive * tidy(safe(rec.r)) / 5.f);
     if (filled < capacity)
         ++filled;
     if (++write == capacity)

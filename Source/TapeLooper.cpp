@@ -31,7 +31,7 @@ Stereo TapeLooper::at(double x) const {
         x -= length;
     uint32_t i = (uint32_t)x, j = (i + 1 == length) ? 0 : i + 1;
     float t = x - i;
-    return mix(loadFrame(data + 2 * i), loadFrame(data + 2 * j), t); // b20: 64-bit frame reads
+    return mix({data[2 * i], data[2 * i + 1]}, {data[2 * j], data[2 * j + 1]}, t);
 }
 Stereo TapeLooper::seam(double x) const {
     // Two read heads overlap the end and beginning; rescale to retain logical duration.
@@ -66,7 +66,8 @@ Stereo TapeLooper::process(Stereo in, bool frozen, bool overdub, bool reverse, f
             transition = previous;
             fadeLeft = fadeSize;
         } else {
-            storeFrame(data + write * 2, safe(in.l), safe(in.r));
+            data[write * 2] = safe(in.l);
+            data[write * 2 + 1] = safe(in.r);
             ++write;
             if (write >= wanted) {
                 length = write;
@@ -93,9 +94,8 @@ Stereo TapeLooper::process(Stereo in, bool frozen, bool overdub, bool reverse, f
     Stereo y = seam(pos);
     if (overdub && !frozen) {
         uint32_t i = (uint32_t)pos;
-        const Stereo old = loadFrame(data + i * 2);
-        storeFrame(data + i * 2, 5.f * sat((old.l * .995f + in.l * .25f) / 5.f),
-                   5.f * sat((old.r * .995f + in.r * .25f) / 5.f));
+        data[i * 2] = 5.f * sat((data[i * 2] * .995f + in.l * .25f) / 5.f);
+        data[i * 2 + 1] = 5.f * sat((data[i * 2 + 1] * .995f + in.r * .25f) / 5.f);
     }
     if (fadeLeft) {
         y = mix(transition, y, 1.f - (float)fadeLeft / fadeSize);
