@@ -1,15 +1,15 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (b18 mit Grains am Mac fertig; Übertragung später)
+Zuletzt geändert: 27.11.2026 (b18 auf dem NT installiert; Hörtest läuft)
 
 ## 1. Stand jetzt
-- **Auf dem NT läuft b14** („0.2 b14“, 35.000 Byte, installiert 27.11.2026 etwa 07:37 Uhr).
-- **Am Mac fertig, noch nicht auf dem NT:** b15 (Echo-Länge von Hand sauber umblenden), b16 (eigene Bedienung und Display), **b18** (Beta 0.3: Grains Mist/Shine/Pulse, neue Seite „Grain“, Cloud/Shimmer/Stutter mit Grains; 44.764 Byte, Display „0.3 b18“). b18 enthält alles davor.
+- **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
+- b18 enthält b15 (Echo-Länge von Hand sauber umblenden), b16 (eigene Bedienung und Display) und (Beta 0.3: Grains Mist/Shine/Pulse, neue Seite „Grain“, Cloud/Shimmer/Stutter mit Grains; 44.764 Byte, Display „0.3 b18“). b18 enthält alles davor.
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. **Wenn du bereit bist:** Okay, b18 auf den NT zu bringen (Claude lädt „Init“ über den Datei-Browser, installiert, Kurztest, lädt „Dub Machine Test“ wieder).
-2. Danach Hörtest Schritt für Schritt: Bedienung (Encoder, Potis, Tasten, NT-Menü erreichbar), Echo-Länge von Hand, dann Grains: Cloud, Shimmer, Stutter, und GRAIN von Hand in Mist/Shine/Pulse. CPU mit Cloud und Shimmer messen.
+1. Erledigt: b18 installiert (Okay von Manfred), „Dub Machine Test“ neu geladen.
+2. Jetzt Hörtest Schritt für Schritt: Bedienung (Encoder, Potis, Tasten, NT-Menü erreichbar), Echo-Länge von Hand, dann Grains: Cloud, Shimmer, Stutter, und GRAIN von Hand in Mist/Shine/Pulse. CPU mit Cloud und Shimmer messen.
 3. Offen aus Schritt 8: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE, MIX 1 % pro Raste, EVOLVE langsam/schnell.
 4. Zum Vorhören am Mac (ohne NT): `Tests/out/sound_Cloud_b18.wav`, `sound_Shimmer_b18.wav`, `sound_Stutter_b18.wav`, `grain_mist.wav`, `grain_shine12_feed.wav`, `grain_pulse.wav`.
 5. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
