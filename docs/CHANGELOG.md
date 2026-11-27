@@ -437,4 +437,5 @@ Nachtrag 27.11.2026, b19 auf dem NT (Okay von Manfred):
 
 27.11.2026, Fassung b20 (am Mac fertig):
 - Weniger Speicherzugriffe: Das Echo, die Grains und der Looper lesen und schreiben ein Stereo-Paar jetzt mit einem Zugriff statt zwei. Der Klang ist Sample für Sample gleich wie b19. Ob das am NT CPU spart, zeigt erst die Messung.
+- **b20 am NT (Okay von Manfred):** installiert auf leerem „Init“, Kurztest bestanden (65 Regler, Slot 20 %). Messung Shimmer: mit Grains Slot 35–36 % (b19: 34 %), ohne Grains 28 % (wie b19). **Die Änderung spart nichts, eher im Gegenteil**; sie wird wieder zurückgenommen. Die Grain-Kosten (etwa 6–7 Punkte bei Shimmer) entsprechen dem Rechenaufwand selbst, nicht dem Speicher.
 
