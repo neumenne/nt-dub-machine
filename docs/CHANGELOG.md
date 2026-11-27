@@ -350,3 +350,15 @@ Nachtrag 26.11.2026, b13 läuft auf dem NT:
 - **b13 ist installiert** (Okay von Manfred): 32.668 Byte, von nt_helper geprüft; leeres Preset angelegt, installiert, Kurztest, „Dub Machine Test“ über den Datei-Browser neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
 - **Kurztest 16 Sekunden bestanden:** 56 Regler, Slot 18 bis 19 %, Kern 22 %. Der Test-Slot zeigte die neuen Startwerte (Duck depth 100, Duck release 80): b13 rechnet.
 - **„Dub Machine Test“** lädt mit Duck depth 100 / release 80 (das Preset kennt diese Regler noch nicht, also gelten die Startwerte), alle CV-Eingänge None. Hall aus: Slot 19 %, gesamt 21 %.
+
+Nachtrag 27.11.2026, Fassung b14: Schritt 6 eingebaute Klänge (am Mac fertig, noch nicht auf dem NT):
+- **Gebaut nach Manfreds freigegebenem Plan** (Entwurf vom `dsp-architect`, `docs/design/step6-sounds.md`). Seine Entscheidungen: Überblenden der Echo-Länge erst nur beim Klangwechsel; der Ducker gehört zum Klang; ein neues Test-Preset „DubSoundTst“ darf gespeichert werden.
+- **SOUND mit acht Klängen:** Fog, Deep Water, Tape Echo, Cloud, Shimmer, Stutter, Clean, Init. Ein Klang setzt 30 Klangregler; Loop-Länge, Aufnahme, Tempo, Verkabelung, THROW, Seed und CV-Eingänge bleiben. Danach sind alle Regler frei; „*“ hinter dem Namen zeigt Änderungen. Beim Durchdrehen wird erst geladen, wenn SOUND 0,15 s steht. Beim Laden eines NT-Presets wird kein Klang von selbst geladen.
+- **Kein „Zip“ mehr beim Klangwechsel:** Ändert ein Klang die Echo-Länge, werden zwei Lesestellen 60 ms überblendet (wie ein Tonkopf-Wechsel), auch beim Halten. Von Hand gedreht gleitet die Echo-Länge wie bisher (Vergleich beim Hörtest).
+- **Anzeige:** erste Zeile Klangname, Versionsnummer kurz und blass rechts („0.2 b14“).
+- **Mit SOUND auf Init und ohne Drehen klingt alles exakt wie b13.** Keine neuen Regler (55).
+- **Datei:** `Plugin/NT_Dub_Machine.o` und feste Kopie `Build/b14/NT_Dub_Machine.o`, 35.000 Byte (b13: 32.668), sha256 `8803382c…`.
+- **Tests am Mac:** `sh Tests/run.sh` grün, neu `Tests/test_step6.cpp`: alle 56 Wechsel sauber, Sprünge der Echo-Länge unter der Knack-Grenze (altes Gleiten bis 22-mal darüber), Halten stabil, jeder Klang klingt aus. CPU geschätzt höchstens etwa 28 % (Cloud, Grenze 35 %). Objektprüfung bestanden (wieder die drei NT-Funktionen zum Setzen von Reglern, wie in b9).
+- **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; Kleinigkeiten behoben (veraltete Echo-Länge nach dem Fenster, „*“ kurz nach dem Wechsel).
+- **Bekannte Grenze:** Wird SOUND in einem laufenden Plugin von außen gesetzt (z. B. nt_helper schreibt ein Preset Regler für Regler zurück), wird der Klang geladen und überschreibt die übrigen Werte. Prüfen am Gerät mit „DubSoundTst“.
+- Hörbeispiele: `Tests/out/sound_*.wav` (ein Klang je Datei), `Tests/out/step6_zip_*.wav` (Wechsel gegen altes Gleiten).

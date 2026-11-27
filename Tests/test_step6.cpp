@@ -2029,7 +2029,9 @@ static void tableTest() {
             if (w.a->recall >= 0)
                 during = line();
         }
-        w.run(4); // the cursor walks over the rest of the table (values already equal)
+        // The cursor walks over the rest of the table; since the review the "*" also stays hidden
+        // for the first 50 ms of the window (late writes may still be landing).
+        w.run(w.blocksFor(.06));
         std::string l4 = line();
         w.v[pDuckRelease] = 81;
         std::string l5 = line();

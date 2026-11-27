@@ -134,6 +134,8 @@ void Engine::prepare() {
         // otherwise the delay time glides as it always has.
         if (lastDivision >= 0 && (c.divisionJump || crossfadeAllDivisionChanges))
             delay.jumpTo(beatSamples * delayBeats(c.division));
+        else
+            delay.cancelPending(); // a target from the closed window must not follow afterwards
         lastDivision = c.division;
     }
     {

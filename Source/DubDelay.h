@@ -60,6 +60,10 @@ class DubDelay {
     bool switching() const {
         return fadeLeft > 0;
     }
+    // Forget a waiting target (a newer change came by hand and glides instead).
+    void cancelPending() {
+        hasPending = false;
+    }
     void clear() {
         write = filled = 0;
         delay = 1;

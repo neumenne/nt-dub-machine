@@ -59,7 +59,16 @@ once a loop is recorded.
 ## Display
 
 First line: the sound name, with `*` once a sound parameter differs from it; the build number
-small and dim at the right ("0.2 b14").
+dim at the right ("0.2 b14").
+
+## Known limits
+
+- A SOUND value written into a running slot (for example by nt_helper restoring a slot parameter
+  by parameter, more than 0.5 s after the slot was created) recalls that sound after 150 ms and
+  overwrites the values written before it. An NT preset load is expected to construct a fresh
+  instance (latch); to be verified on the device.
+- The same sound cannot be re-applied after editing without turning to another sound first (the
+  encoder press of step 7 will reload).
 
 ## Owner's corrections (step 8)
 

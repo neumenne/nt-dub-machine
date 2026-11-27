@@ -48,9 +48,9 @@ enum Param {
     pReverbDecay,
     pDamping,
     pWash,
-    // Appended in Beta 0.2 b10. For now SOUND has the single value "Init" and does nothing: it
-    // holds the place of the built-in presets of plan step 6. The plug-in stores no presets of
-    // its own (owner's decision, 2026-11-26; user slots were tried in b9 and removed).
+    // Appended in Beta 0.2 b10 (inert), built-in sounds since b14 (step 6): SOUND 0..7 recalls
+    // 30 sound parameters (see soundParams). The plug-in stores no presets of its own (owner's
+    // decision, 2026-11-26; user slots were tried in b9 and removed).
     pSound,
     // Appended in Beta 0.2 b11 (step 4, EVOLVE). EVOLVE 0 (the default) changes nothing.
     pEvolve,
@@ -383,10 +383,12 @@ static bool draw(_NT_algorithm *self) {
     char text[24];
     {
         // First line: the sound's name, with "*" once a sound parameter differs from it (not
-        // while a recall is still writing); the build number small and dim on the right.
+        // while resting, recalling or just after a recall, while the last writes land); the
+        // build number dim on the right.
         const int sound = limitInt(a.v[pSound], kSoundFirst, kSoundInit);
         bool edited = false;
-        if (a.recall < 0 && a.seenSound == a.lastSound) // not while resting or recalling
+        if (a.recall < 0 && a.seenSound == a.lastSound &&
+            a.jumpWindow < NT_globals.sampleRate * 9 / 20)
             for (int k = 0; k < kSoundParams && !edited; ++k)
                 edited = a.v[soundParams[k]] != soundValue(sound, k);
         int t = 0;
