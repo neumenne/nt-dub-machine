@@ -377,3 +377,5 @@ Nachtrag 27.11.2026, b14 läuft auf dem NT:
 - Hörtest b14: Clean – Wechsel sauber, Klang passt (Manfred).
 - Hörtest b14: Init – Wechsel sauber (Manfred). **Alle acht Klänge wechseln sauber und passen so, wie sie sind.**
 - **Entscheidung Manfred:** Auch das Drehen der Echo-Länge von Hand soll sauber umblenden (kein Gleiten/„Zip“ mehr). Kommt in der nächsten Fassung (`Engine::crossfadeAllDivisionChanges = true`).
+- Prüfung „Laden eines Presets mit SOUND ≠ Init“ auf Manfreds Wunsch ausgelassen. „Dub Machine Test“ wieder geladen (Feedback 70, Lowpass 2500 wie gespeichert); nichts von Hand gespeichert.
+- **Wichtiger Befund:** Der nt_helper-Befehl `new` (neues leeres Preset) schreibt sofort eine Datei auf die Karte. So entstand `/presets/DubSoundTst.json` (725 Byte, Startwerte, noch vor Fog); `/presets/Init.json` trägt das Datum vom 26.11.2026 (Claudes `new`-Aufrufe mit dem Namen „Init“ bei den Installationen). „Dub Machine Test.json“ ist unverändert (25.11.2026). Künftig wird `new` wie Speichern behandelt; für die Installation wird das vorhandene „Init“ über den Datei-Browser geladen.
