@@ -362,3 +362,9 @@ Nachtrag 27.11.2026, Fassung b14: Schritt 6 eingebaute Klänge (am Mac fertig, n
 - **Unabhängige Prüfung (`realtime-reviewer`):** kein schwerer Fehler; Kleinigkeiten behoben (veraltete Echo-Länge nach dem Fenster, „*“ kurz nach dem Wechsel).
 - **Bekannte Grenze:** Wird SOUND in einem laufenden Plugin von außen gesetzt (z. B. nt_helper schreibt ein Preset Regler für Regler zurück), wird der Klang geladen und überschreibt die übrigen Werte. Prüfen am Gerät mit „DubSoundTst“.
 - Hörbeispiele: `Tests/out/sound_*.wav` (ein Klang je Datei), `Tests/out/step6_zip_*.wav` (Wechsel gegen altes Gleiten).
+
+Nachtrag 27.11.2026, b14 läuft auf dem NT:
+- **b14 ist installiert** (Okay von Manfred): 35.000 Byte (die frühere Angabe 34.932 stammte vom Bau vor den Review-Korrekturen), von nt_helper geprüft; leeres Preset war geladen, installiert, Kurztest, „Dub Machine Test“ über den Datei-Browser neu geladen. Kein Aus-/Einschalten, nichts gespeichert.
+- **Kurztest 16 Sekunden bestanden:** 56 Regler, Slot 19 %, Kern 22 %.
+- **„Dub Machine Test“ lädt mit SOUND = Init** und den gespeicherten Werten (Lowpass 2500, Highpass 200); Hall aus Slot 19 %, gesamt 20 %.
+- **SOUND = Fog über nt_helper:** nach 0,15 s sind alle Werte da (z. B. Lowpass 4500, TONE −35, LP, SPACE 45, Wash 20, EVOLVE 50). Die Rückschreibung des Plugins funktioniert am Gerät. CPU mit Fog: Slot 27 %, gesamt bis 30 % (Grenze 35 %).
