@@ -398,3 +398,6 @@ Nachtrag 27.11.2026, Fassung b16: Schritt 7 eigene Bedienoberfläche (am Mac fer
 - **Unabhängige Prüfung:** kein schwerer Fehler; behoben: THROW konnte hängen bleiben, wenn Taste 1 auf einem anderen Bildschirm losgelassen wird; Potis konnten nach einem Klangwechsel springen; kleinere Anzeige-Details.
 - **Am Gerät zu prüfen:** ob das NT-Menü weiter erreichbar ist (Encoder rechts drücken, Tasten 3/4 bleiben beim NT), Schrittweite von MIX, Werte für EVOLVE langsam/schnell.
 - Entwurf: `docs/design/step7-ui.md`.
+
+Nachtrag 27.11.2026, Handbuch:
+- Neues Handbuch auf Deutsch: `docs/HANDBUCH.md` (Schnellstart, Bedienung ab b16, Display, die acht Klänge, alle Regler je Seite, Tipps). README auf den Stand von b16 gebracht. Am Plugin nichts geändert.
