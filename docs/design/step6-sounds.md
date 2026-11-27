@@ -84,3 +84,5 @@ To be filled in after the listening test, one row per sound.
 | Stutter | clean change, the 1/16 echoes fit (heard without a loop; REPEAT/CHAOS with a loop not yet judged) |
 | Clean | clean change, fits as is |
 | Init | clean change |
+
+Owner decision 2026-11-27 after the hand comparison: the head switch for every Delay division change, also by hand (`crossfadeAllDivisionChanges = true`, next build).
