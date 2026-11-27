@@ -416,3 +416,11 @@ Nachtrag 27.11.2026, Handbuch:
 - **Rechenlast (Schätzung):** Cloud 31 %, Shimmer 32 %, Stutter 29 % (Grenze 35 %). Dafür nehmen Mist und Pulse bei laufendem Hall höchstens zwei Stimmen. Am NT zu messen.
 - Dateien: `Build/b17/NT_Dub_Machine.o` (44.108 Byte, Zwischenstand), `Build/b18/NT_Dub_Machine.o` (44.764 Byte, sha256 `38b2bb51…`). Display „0.3 b18“.
 
+Nachtrag 27.11.2026, b18 auf dem NT (Okay von Manfred):
+- Installiert auf leerem „Init“, Kurztest bestanden (65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber (Slot 22 %, gesamt 23,5 %). Display zeigt „0.3 b18“ (Manfred).
+- Hörtest Bedienung (Manfred): Echo-Balken laufen; TONE, FEEDBACK, SPACE auf den Potis ohne Sprung; MIX 1 % pro Raste passt; FREEZE auf Taste 2 geht; EVOLVE-Umschalter und die Werte langsam/schnell passen; SOUND auf dem linken Encoder sauber, Neu-Laden geht; das NT-Menü bleibt erreichbar.
+- **THROW auf Taste 1 wirkt (Anzeige „THROW“), ist aber zu schwach** („sehr leicht, minimal“). → stärker machen.
+- Grains (Manfred): **Cloud gefällt, Shimmer gefällt, Stutter zu wenig** → mit GRAIN 85 und Grain density 90 „jetzt gut“.
+- **CPU am NT:** Cloud Slot 31 %, gesamt 34,5 %; **Shimmer Slot 33 %, gesamt 36 %** (über der Grenze 35 %); Stutter Slot 29 %, gesamt 32,5 %; Stutter mit GRAIN 85/Density 90 Slot 31 %. Kerne bis 38 %. → Grains sparsamer machen.
+- Zum Schluss „Dub Machine Test“ über den Datei-Browser neu geladen (GRAIN 0, Slot 20 %). Nichts gespeichert.
+

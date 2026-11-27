@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (b18 auf dem NT installiert; Hörtest läuft)
+Zuletzt geändert: 27.11.2026 (b18 auf dem NT, Hörtest gemacht)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
@@ -8,14 +8,14 @@ Zuletzt geändert: 27.11.2026 (b18 auf dem NT installiert; Hörtest läuft)
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. Erledigt: b18 installiert (Okay von Manfred), „Dub Machine Test“ neu geladen.
-2. Jetzt Hörtest Schritt für Schritt: Bedienung (Encoder, Potis, Tasten, NT-Menü erreichbar), Echo-Länge von Hand, dann Grains: Cloud, Shimmer, Stutter, und GRAIN von Hand in Mist/Shine/Pulse. CPU mit Cloud und Shimmer messen.
-3. Offen aus Schritt 8: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE, MIX 1 % pro Raste, EVOLVE langsam/schnell.
-4. Zum Vorhören am Mac (ohne NT): `Tests/out/sound_Cloud_b18.wav`, `sound_Shimmer_b18.wav`, `sound_Stutter_b18.wav`, `grain_mist.wav`, `grain_shine12_feed.wav`, `grain_pulse.wav`.
-5. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
-6. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
+1. Okay für b19: THROW deutlich stärker, Stutter mit GRAIN 85 und Grain density 90, Grains sparsamer (Shimmer war am NT über 35 %).
+2. Offen aus Schritt 8: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE.
+3. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
+4. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
 
 ## 3. Letzte Testergebnisse
+- **Hörtest b18 (Manfred):** Bedienung komplett gut (Potis ohne Sprung, MIX 1 %, FREEZE, EVOLVE langsam/schnell, SOUND, NT-Menü erreichbar). THROW zu schwach. Cloud und Shimmer gefallen, Stutter zu wenig (mit GRAIN 85 / Density 90 gut).
+- **CPU b18 am NT:** Cloud 31 % (gesamt 34,5 %), Shimmer 33 % (gesamt 36 %, zu hoch), Stutter 29 % (gesamt 32,5 %).
 - Mac-Tests (b18): alle grün (neu `Tests/test_grains.cpp`), Objektprüfung bestanden, unabhängige Prüfung ohne schweren Fehler. Mit GRAIN 0 Sample für Sample gleich b16; Fog, Deep Water, Tape Echo, Clean, Init unverändert.
 - CPU geschätzt (b18): Cloud 31 %, Shimmer 32 %, Stutter 29 % (Grenze 35 %). Ein strengerer Bezug ergibt bis 35,4 %. Erst die Messung am NT entscheidet.
 - Mac-Tests (b16): alle grün; Klang gleich b15. CPU geschätzt 25–27 % mit SPACE 35.
@@ -24,5 +24,5 @@ Zuletzt geändert: 27.11.2026 (b18 auf dem NT installiert; Hörtest läuft)
 - Speicher am NT (b12): DRAM 8.537.184 Byte, SRAM 5.424 Byte. Grains brauchen keinen neuen DRAM.
 
 ## 4. Nächster Schritt laut Bauplan
-- b18 auf den NT (mit Manfreds Okay), Hörtest Bedienung und Grains, CPU messen.
+- b19: THROW stärker, Stutter-Werte, Grains sparsamer; dann am NT messen.
 - Dann Werte nach Gehör (Schritt 8 und Grains) → Beta 0.2/0.3 fertig.
