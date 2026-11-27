@@ -73,3 +73,7 @@ dim at the right ("0.2 b14").
 ## Owner's corrections (step 8)
 
 To be filled in after the listening test, one row per sound.
+
+| Sound | Owner (2026-11-27) |
+|---|---|
+| Fog | clean change, fits as is |
