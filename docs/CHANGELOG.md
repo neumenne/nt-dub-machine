@@ -372,3 +372,4 @@ Nachtrag 27.11.2026, b14 läuft auf dem NT:
 - Hörtest b14: Deep Water – Wechsel sauber (auch der Wechsel der Echo-Länge 1/8 punktiert → 1/4 punktiert), Klang passt (Manfred).
 - Hörtest b14: Tape Echo – Wechsel sauber, Klang passt (Manfred).
 - Hörtest b14: Cloud – Wechsel sauber (Echo-Länge 1/8 punktiert → 1/2), Klang passt (Manfred). CPU mit Cloud: Slot 27 %, gesamt 29 %.
+- Hörtest b14: Shimmer – Wechsel sauber, Klang passt (Manfred).

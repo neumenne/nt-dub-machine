@@ -6,10 +6,10 @@ Zuletzt geändert: 27.11.2026, 07:37 (b14 läuft auf dem NT; Hörtest der acht K
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
 - **Auf dem NT läuft b14** („NT DUB MACHINE 0.2 b14“, 35.000 Byte, installiert 27.11.2026 etwa 07:37 Uhr, ohne Aus-/Einschalten): acht Klänge auf SOUND, Wechsel der Echo-Länge ohne „Zip“.
 - **Test b12 bestanden:** THROW (Gate und Regler), Halten mit Würfen, Ducker, Freeze-Gate. **Schritt 5 ist abgeschlossen.** Die Regler stehen wieder auf den Preset-Werten; nichts gespeichert.
-- Hörtest läuft: am NT steht gerade SOUND = Shimmer (nicht gespeichert).
+- Hörtest läuft: am NT steht gerade SOUND = Stutter (nicht gespeichert).
 
 ## 2. Wartet auf Manfred
-0. **Hörtest b14, Klang 5 von 8: Shimmer** (Fog, Deep Water, Tape Echo, Cloud: sauber, passt). Wechsel sauber? Klang passt?
+0. **Hörtest b14, Klang 6 von 8: Stutter** (Fog bis Shimmer: sauber, passt). Stutter braucht einen aufgenommenen Loop (Record arm, 1 Takt). Wechsel sauber? Klang passt?
 1. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's-Ausgang prüfen); an Eingang 5 funktioniert alles.
 2. **Neue Arbeitsweise (ab jetzt):** Claude installiert, lädt „Init“ und „Dub Machine Test“ selbst über das nt_helper-Fenster, stellt beim Hörtest die Regler ein und misst; Manfred sagt nur, was er hört. Dafür: Claude-App nicht im Vollbild, nt_helper auf demselben Schreibtisch offen, nt_helper nie beenden.
 3. In `.claude/settings.json` die Erlaubnis-Zeilen für nt_helper selbst eintragen oder bei der ersten Nachfrage „immer erlauben“ wählen (Claude darf seine eigenen Erlaubnisse nicht lockern; die Sperre für `edit_preset` ist eingetragen).
