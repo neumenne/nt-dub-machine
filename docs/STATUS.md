@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (b13 läuft auf dem NT; Plan für Schritt 6 „eingebaute Klänge“ liegt Manfred zur Freigabe vor)
+Zuletzt geändert: 27.11.2026 (b13 läuft auf dem NT; Schritt 6 „eingebaute Klänge“ als b14 am Mac in Arbeit, Plan freigegeben)
 
 ## 1. Stand jetzt
 - Schritt 2 mit „Halten“ ist gehört, gemessen und damit am Gerät abgeschlossen (bis auf die zwei kleinen Punkte unten).
@@ -8,7 +8,7 @@ Zuletzt geändert: 27.11.2026 (b13 läuft auf dem NT; Plan für Schritt 6 „ein
 - **Test b12 bestanden:** THROW (Gate und Regler), Halten mit Würfen, Ducker, Freeze-Gate. **Schritt 5 ist abgeschlossen.** Die Regler stehen wieder auf den Preset-Werten; nichts gespeichert.
 
 ## 2. Wartet auf Manfred
-0. **Plan für Schritt 6 freigeben** (acht Klänge für SOUND: Fog, Deep Water, Tape Echo, Cloud, Shimmer, Stutter, Clean, Init; sauberer Wechsel der Echo-Länge ohne „Zip“; Klangname im Display). Entschieden: Überblenden erst nur beim Klangwechsel, Ducker gehört zum Klang, ein neues Test-Preset „DubSoundTst“ darf gespeichert werden.
+0. Nichts Dringendes; b14 (acht Klänge für SOUND) wird am Mac gebaut und getestet.
 1. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's-Ausgang prüfen); an Eingang 5 funktioniert alles.
 2. **Neue Arbeitsweise (ab jetzt):** Claude installiert, lädt „Init“ und „Dub Machine Test“ selbst über das nt_helper-Fenster, stellt beim Hörtest die Regler ein und misst; Manfred sagt nur, was er hört. Dafür: Claude-App nicht im Vollbild, nt_helper auf demselben Schreibtisch offen, nt_helper nie beenden.
 3. In `.claude/settings.json` die Erlaubnis-Zeilen für nt_helper selbst eintragen oder bei der ersten Nachfrage „immer erlauben“ wählen (Claude darf seine eigenen Erlaubnisse nicht lockern; die Sperre für `edit_preset` ist eingetragen).
