@@ -444,4 +444,5 @@ Nachtrag 27.11.2026, b19 auf dem NT (Okay von Manfred):
 - **Grains werden in Paketen von 16 Samples gerechnet** statt Sample für Sample: Jede Stimme läuft in einer kurzen, schnellen Schleife. Alle Tonhöhen jetzt mit voller Rate (kein metallischer Beiklang möglich). Pulse-Stücke starten höchstens 0,33 ms nach dem Takt-Schlag.
 - Unabhängige Prüfung ohne schweren Fehler; ein Hinweis (eine Stimme, die im selben Paket endet, gibt ihren Platz sofort frei) ist eingebaut. Alle Mac-Tests grün.
 - **b21 am NT (Okay von Manfred):** installiert auf leerem „Init“, Kurztest bestanden (65 Regler, Slot 19–20 %). CPU: **Shimmer Slot 32 %, gesamt 34,5 %** (b20: 35–36 %), Cloud 32 % (gesamt 33,5 %), Stutter 30 % (gesamt 32 %). Damit bleiben alle Klänge unter 35 %.
+- Hörtest b21 (Manfred): Shimmer klingt wie vorher. **Stutter mit Loop** (REPEAT 60, CHAOS 40, Pulse-Grains): gefällt; CPU mit Loop Slot 32 %, gesamt 34,5 %. **CV auf EVOLVE** (NT-Zuweisung, Eingang 5, 0–5 V = 0–100 %): Klang verändert sich sauber mit der Spannung. Danach „Dub Machine Test“ neu geladen (Zuweisung weg, Slot 19 %). Nichts gespeichert.
 

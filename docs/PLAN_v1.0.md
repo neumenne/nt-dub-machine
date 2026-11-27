@@ -4,8 +4,8 @@ Stand 27.11.2026. Dokument für Manfred, Deutsch.
 
 ## Offen bis 1.0 (daran wird jetzt gearbeitet)
 
-1. **CPU von Shimmer** unter 35 % bringen: b21 (Grains in 16-Sample-Paketen) am NT messen.
-2. **Prüfungen am Gerät:** Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE.
+1. ~~CPU von Shimmer unter 35 %~~ **erledigt** (b21: Shimmer Slot 32 %, gesamt 34,5 %).
+2. ~~Prüfungen am Gerät: Stutter mit Loop, CV auf EVOLVE~~ **erledigt** (27.11.2026, beides gut).
 3. **Lizenz** festlegen (Manfreds Entscheidung).
 4. **Fassung 1.0:** saubere Versionsanzeige im Display (ohne „bNN“).
 5. **Wo anbieten** (Manfreds Entscheidung), Mail an Os als Höflichkeit (Entwurf, Manfred schickt selbst).

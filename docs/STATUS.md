@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (b21 auf dem NT, unter 35 %)
+Zuletzt geändert: 27.11.2026 (b21 auf dem NT; alle Gerätetests bis 1.0 erledigt)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
@@ -9,14 +9,14 @@ Zuletzt geändert: 27.11.2026 (b21 auf dem NT, unter 35 %)
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. b19-Hörtest bestanden (THROW deutlich, MIX gut lesbar, Stutter passt). Shimmer am NT 34 % (gesamt 36,5 %) → b20 soll sparen.
-2. **b21 läuft auf dem NT** (46.604 Byte). CPU: Shimmer 32 % (gesamt 34,5 %), Cloud 32 % (33,5 %), Stutter 30 % (32 %). Jetzt: kurz hören, ob Shimmer, Cloud und Stutter klingen wie vorher.
-3. Danach: Stutter mit Loop und CV auf EVOLVE.
-2. Offen aus Schritt 8: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE.
-3. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
-4. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
+1. **Lizenz** fürs Plugin festlegen (frei für alle, z. B. MIT, oder nur gegen Bezahlung).
+2. **Wo anbieten** (z. B. NT Gallery, GitHub, eigene Seite) und ob die Mail an Os als Entwurf kommen soll.
+3. Danach baue ich Fassung 1.0 (Display ohne „bNN“). Release-Arbeiten erst bei „Release vorbereiten“ (`docs/PLAN_v1.0.md`).
+4. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
+5. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
 
 ## 3. Letzte Testergebnisse
+- **b21 am NT:** Shimmer 32 % (gesamt 34,5 %), Cloud 32 %, Stutter 30 %; Shimmer klingt wie vorher; Stutter mit Loop gut; CV auf EVOLVE sauber.
 - **Hörtest b18 (Manfred):** Bedienung komplett gut (Potis ohne Sprung, MIX 1 %, FREEZE, EVOLVE langsam/schnell, SOUND, NT-Menü erreichbar). THROW zu schwach. Cloud und Shimmer gefallen, Stutter zu wenig (mit GRAIN 85 / Density 90 gut).
 - **CPU b18 am NT:** Cloud 31 % (gesamt 34,5 %), Shimmer 33 % (gesamt 36 %, zu hoch), Stutter 29 % (gesamt 32,5 %).
 - Mac-Tests (b18): alle grün (neu `Tests/test_grains.cpp`), Objektprüfung bestanden, unabhängige Prüfung ohne schweren Fehler. Mit GRAIN 0 Sample für Sample gleich b16; Fog, Deep Water, Tape Echo, Clean, Init unverändert.
@@ -27,5 +27,5 @@ Zuletzt geändert: 27.11.2026 (b21 auf dem NT, unter 35 %)
 - Speicher am NT (b12): DRAM 8.537.184 Byte, SRAM 5.424 Byte. Grains brauchen keinen neuen DRAM.
 
 ## 4. Nächster Schritt laut Bauplan
-- b19 übertragen und prüfen. Danach Punkte ab 3 der Veröffentlichung besprechen (Lizenz, Fassung 1.0, wo anbieten).
+- Lizenz und Ort klären, dann Fassung 1.0 bauen (`docs/PLAN_v1.0.md`).
 - Dann Werte nach Gehör (Schritt 8 und Grains) → Beta 0.2/0.3 fertig.
