@@ -76,7 +76,7 @@ bool GrainCloud::start(const DubDelay &line, float dist, float len, float speed,
     ++active;
     return true;
 }
-Stereo GrainCloud::process(const DubDelay &line, bool spawn, bool tick) {
+Stereo GrainCloud::process(const DubDelay &line, bool spawn, bool tick, float n) {
     if (spawn) {
         const float r = ratio(set.pitch);
         if (set.mode == kPulse) {
@@ -85,7 +85,7 @@ Stereo GrainCloud::process(const DubDelay &line, bool spawn, bool tick) {
                 const float s = random() < set.reverse ? -r : r;
                 start(line, k * beat * .25f, pulseLen, s, 1.f, 0.f, true, false);
             }
-        } else if ((untilNext -= 1.f) <= 0.f) {
+        } else if ((untilNext -= n) <= 0.f) {
             if (set.mode == kMist) {
                 const float len = mistLen, hop = len / overlap;
                 untilNext = hop * (.7f + .6f * random());
@@ -139,7 +139,7 @@ Stereo GrainCloud::process(const DubDelay &line, bool spawn, bool tick) {
         } else {
             out = out + Stereo(s.l * w * g.panL, s.r * w * g.panR);
         }
-        g.age += 1.f;
+        g.age += n;
         if (g.age >= g.len) {
             g.on = false;
             --active;

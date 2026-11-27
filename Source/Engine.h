@@ -98,6 +98,14 @@ class Engine {
     float grainTarget = 0, feedTarget = 0, grainA = .3f, lastGrainLow = -1;
     // Clear: the grain bus fades from its last value to 0 over 5 ms instead of jumping.
     Stereo grainLp, grainLast;
+    // b19: the voices run every second sample (CPU); grainPrev/grainCur hold the last two
+    // results, the sample in between is their mean. tickLatched keeps a 1/16 tick that fell on
+    // a skipped sample for the next call.
+    Stereo grainPrev, grainCur;
+    bool grainOdd = false, tickLatched = false;
+    // Half rate only for grains at unison or pitched down: pitched up, the read runs faster than
+    // the line and half rate would fold high partials down (a faint metallic layer, review b19).
+    bool grainHalf = true;
     uint32_t clearLeft = 0, clearLen = 240;
     float invClear = 1.f / 240.f;
     bool grainWork = false;
@@ -118,6 +126,10 @@ class Engine {
     // Tuning switch (not a parameter): head switch also for Delay division changes by hand.
     // The owner chose it by ear on the device (2026-11-27, b15): no gliding "zip" any more.
     bool crossfadeAllDivisionChanges = true;
+    // Tuning values (not parameters): THROW raises the send towards
+    // clamp(throwScale * DUB DELAY, throwMin, throwMax). b12..b18: 2 / 1 / 2 (owner on the device,
+    // b18: "very slight, minimal"); b19: 4 / 1.5 / 3, about twice as strong again.
+    float throwScale = 4.f, throwMin = 1.5f, throwMax = 3.f;
     bool clockLocked = false, randomActive = false, limited = false;
     // True while the source is external and no clock edge arrived for 2 s: the engine then
     // free-runs at the last measured tempo, or at the BPM parameter if none was ever measured.

@@ -66,6 +66,12 @@ static const char *testName = "";
 namespace st7 {
 using dub::Stereo;
 static bool soak = false;
+// b19 made THROW stronger (Engine::throwScale / throwMin / throwMax 4 / 1.5 / 3). The frozen
+// references (b11..b16) have the b12..b18 tuning clamp(2 DUB DELAY, 1, 2): every bit-exact
+// comparison with THROW active sets it on the engine under test.
+static void b18Throw(dub::Engine &e) {
+    e.throwScale = 2.f, e.throwMin = 1.f, e.throwMax = 2.f;
+}
 static void begin(const char *name) {
     testName = name;
     failedHere = 0;
@@ -903,7 +909,7 @@ static void displayTest() {
         const fake::Text *name = fake::textAt(0, 8), *label = fake::textAt(255, 7),
                          *tempo = fake::textAt(118, 8), *bpm = fake::textAt(121, 8);
         EXPECT(name && name->s == "Init" && name->colour == 15 && name->size == kNT_textNormal);
-        EXPECT(label && label->s == "0.3 b18" && label->colour == 4 && label->size == kNT_textTiny &&
+        EXPECT(label && label->s == "0.3 b19" && label->colour == 4 && label->size == kNT_textTiny &&
                label->align == kNT_textRight);
         EXPECT(tempo && tempo->s == "120" && tempo->align == kNT_textRight && bpm && bpm->s == "BPM");
         // Bottom labels and bars: four boxes, the FDBK mark at 100 %.
@@ -974,7 +980,7 @@ static void displayTest() {
         EXPECT(s0 == "" && s1 == "FREEZE" && s2 == "STOP" && (s3 == "REC" || s3 == "ARMED"));
         std::printf("     line 1: \"%s\" x 0, tempo \"%s\" right at 118, label \"%s\" tiny colour %d "
                     "right at 255; state: \"%s\" / \"%s\" / \"%s\" / \"%s\"\n",
-                    name ? "Init" : "?", "120", "0.3 b18", 4, s0.c_str(), s1.c_str(), s2.c_str(),
+                    name ? "Init" : "?", "120", "0.3 b19", 4, s0.c_str(), s1.c_str(), s2.c_str(),
                     s3.c_str());
     }
     // Random states through the adapter: everything stays on the screen, at most 5 tags.
@@ -1279,6 +1285,7 @@ static long compareB15(bool flag, bool clears, double seconds, uint32_t seed, lo
     Rig16 a;
     Rig15 b;
     a.e.crossfadeAllDivisionChanges = b.e.crossfadeAllDivisionChanges = flag;
+    b18Throw(a.e); // THROW is among the random controls; b15 has the b12..b18 tuning
     Rng r(seed), na(1), nb(1);
     long differ = 0;
     bool lastClear = false;
@@ -1323,6 +1330,136 @@ static void exactTest() {
                 seconds, d0, d1, d2, c2);
     verdict("meters only observe: b16 engine bit-identical to b15 without Clear, and with Clear "
             "when crossfadeAllDivisionChanges is false (the b15 glide)");
+}
+
+// =================================================================================================
+// U16 (b19): the THROW tuning. Engine::throwScale / throwMin / throwMax 2 / 1 / 2 is the b12..b18
+// THROW: bit-identical to the frozen b15 engine with THROW held on a chord. The b19 default
+// (4 / 1.5 / 3) raises the thrown echo more; the dB difference is reported (DUB DELAY 45, MIX 40,
+// Feedback 70). THROW stays bounded near hold (Feedback 95..110) and with Saturation 0 / 100.
+// Writes Tests/out/throw_b18_vs_b19.wav: THROW off, then b18 tuning, then b19 tuning (8 s each).
+// Chord 1 s from 0.5 s (20 ms fades), THROW held 0.5..1.5 s; 8 s. Echo energy from 1.6 s to 8 s
+// (the thrown echoes after the chord) goes to *tail.
+template <class R> static void throwRun(R &r, bool throwOn, std::vector<float> &lr, double *tail) {
+    r.e.c.dub = .45f, r.e.c.mix = .4f, r.e.c.feedback = .7f;
+    const long n = 8L * kSr, a = kSr / 2, b = kSr + kSr / 2;
+    *tail = 0;
+    for (long i = 0; i < n; ++i) {
+        r.e.c.throwOn = throwOn && i >= a && i < b;
+        Stereo in;
+        if (i >= a && i < b) {
+            long k = i - a;
+            float g = fminf(1.f, fminf(k / (.02f * kSr), (b - i) / (.02f * kSr)));
+            in = Stereo(g * chordL[(size_t)k], g * chordR[(size_t)k]);
+        }
+        Stereo y = r.step(in);
+        lr.push_back(y.l), lr.push_back(y.r);
+        if (i >= kSr * 16 / 10)
+            *tail += (double)y.l * y.l + (double)y.r * y.r;
+    }
+}
+static void throwTuningTest() {
+    begin("U16");
+    {
+        EXPECT(dub::Engine().throwScale == 4.f && dub::Engine().throwMin == 1.5f &&
+               dub::Engine().throwMax == 3.f);
+        std::vector<float> l15, lOld, lNew, lOff, wav;
+        double t15, tOld, tNew, tOff;
+        bool memEqual;
+        {
+            Rig15 q;
+            Rig16 r;
+            b18Throw(r.e);
+            throwRun(q, true, l15, &t15);
+            throwRun(r, true, lOld, &tOld);
+            memEqual = std::memcmp(r.mem.data(), q.mem.data(), r.mem.size() * sizeof(float)) == 0;
+        }
+        {
+            Rig16 r;
+            throwRun(r, true, lNew, &tNew);
+        }
+        {
+            Rig16 r;
+            throwRun(r, false, lOff, &tOff);
+        }
+        long differ = 0, differNew = 0;
+        for (size_t i = 0; i < l15.size(); ++i) {
+            differ += std::memcmp(&l15[i], &lOld[i], sizeof(float)) != 0;
+            differNew += std::memcmp(&l15[i], &lNew[i], sizeof(float)) != 0;
+        }
+        const double dOld = 10 * std::log10(tOld / tOff), dNew = 10 * std::log10(tNew / tOff),
+                     dDiff = 10 * std::log10(tNew / tOld);
+        // Nominal first-echo send: b18 T = clamp(0.9, 1, 2) = 1 (x 2.22, +6.9 dB), b19
+        // T = clamp(1.8, 1.5, 3) = 1.8 (x 4, +12.0 dB): +5.1 dB, less where the loop saturates.
+        EXPECT(differ == 0 && memEqual && differNew > 0);
+        EXPECT(dDiff >= 3.0 && dDiff <= 6.0);
+        std::printf("     DUB DELAY 45, MIX 40, Feedback 70, chord 1 s thrown: b18 tuning vs frozen "
+                    "b15 %ld samples differ, memory %s; b19 tuning differs in %ld\n",
+                    differ, memEqual ? "equal" : "DIFFERS", differNew);
+        std::printf("     thrown echo (1.6..8 s) vs THROW off: b18 tuning %+.2f dB, b19 tuning %+.2f "
+                    "dB; b19 vs b18 %+.2f dB (nominal +5.1 dB, allowed +3.0..+6.0)\n",
+                    dOld, dNew, dDiff);
+        wav = lOff;
+        wav.insert(wav.end(), lOld.begin(), lOld.end());
+        wav.insert(wav.end(), lNew.begin(), lNew.end());
+        writeWav("throw_b18_vs_b19", wav,
+                 "DUB 45 MIX 40 FB 70, chord thrown 0.5..1.5 s: 0-8 s THROW off, 8-16 s b18 tuning, "
+                 "16-24 s b19 tuning");
+    }
+    // Bounded: b19 tuning near hold and with Saturation 0 / 100, THROW toggled (0.35 s every
+    // 0.7 s), stabs (2.5x chord) or full-scale noise with SPACE 35.
+    {
+        const double seconds = soak ? 30 : 6;
+        long bad = 0, over = 0, lineBad = 0, runs = 0;
+        float peak = 0, lineMax = 0, revMax = 0;
+        for (float fb : {.95f, 1.f, 1.05f, 1.1f})
+            for (float sat : {0.f, 1.f})
+                for (float dub : {.45f, 1.f})
+                    for (int src = 0; src < 2; ++src) {
+                        Rig16 r;
+                        r.e.c.feedback = fb, r.e.c.saturation = sat, r.e.c.dub = dub, r.e.c.mix = 1;
+                        r.e.c.space = src ? .35f : 0.f;
+                        Rng nz(900 + runs);
+                        for (long i = 0; i < (long)(seconds * kSr); ++i) {
+                            r.e.c.throwOn = (i % (kSr * 7 / 10)) < kSr * 35 / 100;
+                            Stereo y = r.step(signal(src ? kNoise : kStab, i, nz));
+                            if (!std::isfinite(y.l) || !std::isfinite(y.r))
+                                ++bad;
+                            else {
+                                float m = fmaxf(fabsf(y.l), fabsf(y.r));
+                                peak = fmaxf(peak, m);
+                                over += m > 5.f;
+                            }
+                            if (i % (kSr / 4) == kSr / 4 - 1)
+                                for (size_t j = 0; j < 2 * (size_t)r.e.delay.filled; ++j) {
+                                    float x = r.e.delay.data[j];
+                                    if (!std::isfinite(x))
+                                        ++lineBad;
+                                    else
+                                        lineMax = fmaxf(lineMax, fabsf(x));
+                                }
+                        }
+                        if (r.e.reverbPresent) {
+                            const float *b = r.e.reverb.memoryBegin();
+                            for (uint32_t j = 0; j < r.e.reverb.memoryFloats(); ++j)
+                                if (!std::isfinite(b[j]))
+                                    ++lineBad;
+                                else
+                                    revMax = fmaxf(revMax, fabsf(b[j]));
+                        }
+                        ++runs;
+                    }
+        // The line ceiling is 5 * sat(x / 5): a float rounding of up to 1e-5 V above 5 V is the
+        // saturator (the same with the b18 tuning: 5.00000048 V), not a THROW overshoot.
+        EXPECT(bad == 0 && over == 0 && lineBad == 0 && lineMax <= 5.00001f && peak > .5f);
+        std::printf("     b19 THROW toggled, Feedback 95/100/105/110 x Saturation 0/100 x DUB 45/100 x "
+                    "stabs / full-scale noise + SPACE 35: %ld runs of %.0f s, peak %.2f V, NaN/Inf "
+                    "%ld, above 5 V %ld, delay line max %.9g V (non-finite %ld), reverb memory max "
+                    "%.2f V\n",
+                    runs, seconds, peak, bad, over, lineMax, lineBad, revMax);
+    }
+    verdict("b19 THROW: b18 tuning bit-identical to b15, b19 tuning raises the thrown echo; bounded "
+            "near hold and with Saturation 0 / 100");
 }
 
 // =================================================================================================
@@ -1625,6 +1762,7 @@ int main(int argc, char **argv) {
     if (want("U13")) st7::clearTest();
     if (want("U14")) st7::cpuTest();
     if (want("U15")) st7::soakTest();
+    if (want("U16")) st7::throwTuningTest();
     auto t1 = std::chrono::steady_clock::now();
     const double s = std::chrono::duration<double>(t1 - t0).count();
     if (failures)

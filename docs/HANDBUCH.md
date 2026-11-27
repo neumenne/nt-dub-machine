@@ -1,11 +1,10 @@
-# NT Dub Machine – Handbuch (Beta 0.3, Fassung b18)
+# NT Dub Machine – Handbuch (Beta 0.3, Fassung b19)
 
 Ein einfacher Akkord rein, ein sich entwickelnder Dub-Akkord raus.
 Die NT Dub Machine ist ein Plugin für den Expert Sleepers disting NT (Firmware 1.19.0 oder neuer).
 
-> Stand 27.11.2026. Die Bedienung mit Encodern, Potis und Tasten (Abschnitt 2) kommt mit b16,
-> die Grains (Seite Grain, Abschnitt 5) mit b17/b18. Beides ist am Gerät noch nicht geprüft. Bis dahin läuft
-> auf dem NT b14: dort geht alles über das normale Parameter-Menü, ohne Grains.
+> Stand 27.11.2026. Bedienung und Grains sind seit b18 am Gerät geprüft. Englische Fassung:
+> `docs/MANUAL.md`.
 
 ---
 
@@ -28,7 +27,7 @@ Gilt, solange das Display der Dub Machine zu sehen ist.
 |---|---|
 | Encoder links drehen | **SOUND**: einen der acht Klänge wählen |
 | Encoder links drücken | den gewählten Klang neu laden (zurück zu seinen Werten) |
-| Encoder rechts drehen | **MIX**: trocken ↔ nass, 1 % pro Raste |
+| Encoder rechts drehen | **MIX**: trocken ↔ nass, 1 % pro Raste (wird beim Drehen groß in der Mitte angezeigt) |
 | Poti links | **TONE**: dunkel ↔ hell (Mitte = neutral) |
 | Poti Mitte | **FEEDBACK**: 0 bis 110 % |
 | Poti rechts | **SPACE**: Hall |
@@ -64,6 +63,8 @@ TONE [==|  ]  FDBK [====:]  SPACE [==  ]  MIX [===  ]
   MIST / SHINE / PULSE (Grains laufen), RANDOM (Rhythmus-Ereignis), LIM (Begrenzer arbeitet), SHORT (Loop gekürzt, weil der Speicher
   nicht reicht).
 - **Unten:** Balken für TONE, FDBK (Strich bei 100 %), SPACE und MIX.
+- Nach dem Drehen eines Reglers blendet der NT selbst für ein paar Sekunden eine Hinweiszeile
+  über die Balken. Deshalb zeigt die Dub Machine MIX beim Drehen groß in der Mitte an.
 
 ---
 
@@ -212,15 +213,15 @@ unter 60 BPM), wird er gekürzt und das Display zeigt SHORT.
   klingt nicht aus. Mit Filter BP hält es am sichersten.
 - **Hall dosieren:** SPACE 35, Reverb decay 40 passt gut zu Feedback 55.
 - **Echos bei Kick wegdrücken:** Kick-Gate an „Duck CV“, Duck depth 100, Duck release 80 ms.
-- **Wurf ins Echo:** Taste 1 kurz halten, während ein Akkord klingt, dann loslassen.
+- **Wurf ins Echo:** Taste 1 kurz halten, während ein Akkord klingt, dann loslassen (ab b19 deutlich kräftiger).
 - **Glanz:** Grain mode Shine, Grain pitch +12, GRAIN 45, Grain feed 35 (wie im Klang Shimmer).
 
 ---
 
 ## 7. Gut zu wissen
 
-- Rechenlast am NT: etwa 16–19 % ohne Hall, bis etwa 27 % mit Hall, mit Hall und Grains
-  geschätzt bis etwa 31–35 % (Grenze 35 %; am Gerät noch zu messen).
+- Rechenlast am NT: etwa 16–20 % ohne Hall, bis etwa 27 % mit Hall, mit Hall und Grains
+  etwa 30–33 % (Grenze 35 %).
 - Der Begrenzer am Ausgang hält alles bei ±5 V.
 - Alte Presets laden weiter. Fehlende neue Regler bekommen ihren Startwert.
 - Der Loop wird nicht gespeichert. Nach dem Ausschalten ist er weg.

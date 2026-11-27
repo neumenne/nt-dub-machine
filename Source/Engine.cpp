@@ -95,7 +95,8 @@ void Engine::prepare() {
         lastDivision = -1;
         tape.clear();
         grains.clear(); // the line they read is empty now
-        grainLp = {};
+        grainLp = grainPrev = grainCur = {};
+        grainOdd = tickLatched = false;
         if (grainWork) // the last grain sound fades out over 5 ms (no click)
             clearLeft = clearLen;
         // The reverb fades out, is flushed and comes back empty.
@@ -206,7 +207,8 @@ void Engine::prepareGrains() {
     grainWork = grainTarget > 0.f || grainS.value > 0.f || feedS.value > 0.f || !grains.idle() ||
                 clearLeft > 0;
     if (!grainWork) {
-        grainLp = grainLast = {};
+        grainLp = grainLast = grainPrev = grainCur = {};
+        grainOdd = tickLatched = false;
         return;
     }
     // CPU: while the reverb runs Mist and Pulse use two voices (Pulse three without it), so the
@@ -218,6 +220,7 @@ void Engine::prepareGrains() {
     else if (g.mode == GrainCloud::kMist && reverbState == kReverbOn)
         voices = 2;
     grains.configure(g, beatSamples, voices);
+    grainHalf = c.grainPitch <= 3; // unison or pitched down (see Engine.h)
     // The grain bus is darkened like the loop: a one-pole at the loop low-pass, moved by TONE.
     {
         float low = clamp(finiteOr(c.lowpass, 4500.f), 200.f, sr * .4f);
@@ -500,13 +503,13 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
         // Idle: nothing to do (the fade waits on its target for the next throw).
         throwFadeS.value = throwFade;
     } else {
-        // THROW: the send rises from amount towards T = clamp(2 amount, 1, 2) while held.
+        // THROW: the send rises from amount towards T = clamp(throwScale amount, throwMin, throwMax) while held.
         throwG += ((throwing ? 1.f : 0.f) - throwG) * (throwing ? throwAtk : throwRel);
         if (!throwing && throwG < 1e-5f)
             throwG = 0.f;
         const float fade = throwFadeS.tick(throwFade, smooth);
         if (throwG > 0.f) {
-            float target = clamp(2.f * amount, 1.f, 2.f);
+            float target = clamp(throwScale * amount, throwMin, throwMax);
             target = 1.f + (target - 1.f) * fade;
             if (target < amount)
                 target = amount;
@@ -534,7 +537,20 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
     if (grainWork) {
         // Beta 0.3: grains read the line before this sample is written (always behind the head).
         const float level = grainS.tick(grainTarget, smooth);
-        const Stereo raw = grains.process(delay, grainTarget > 0.f, tick);
+        Stereo raw;
+        if (!grainHalf) {
+            raw = grains.process(delay, grainTarget > 0.f, tick || tickLatched, 1.f);
+            grainPrev = grainCur = raw;
+            grainOdd = tickLatched = false;
+        } else if ((grainOdd = !grainOdd)) {
+            grainPrev = grainCur;
+            grainCur = grains.process(delay, grainTarget > 0.f, tick || tickLatched, 2.f);
+            tickLatched = false;
+            raw = (grainPrev + grainCur) * .5f;
+        } else {
+            tickLatched = tickLatched || tick;
+            raw = grainCur;
+        }
         grainLp = grainLp + (raw + grainLp * (-1.f)) * grainA;
         Stereo bus = grainLp * level;
         if (clearLeft) {

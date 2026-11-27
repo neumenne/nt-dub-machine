@@ -72,6 +72,12 @@ namespace st6 {
 using dub::Stereo;
 typedef std::function<float(long)> Signal;
 static bool soak = false;
+// b19 made THROW stronger (Engine::throwScale / throwMin / throwMax 4 / 1.5 / 3). The frozen
+// references (b11..b16) have the b12..b18 tuning clamp(2 DUB DELAY, 1, 2): every bit-exact
+// comparison with THROW active sets it on the engine under test.
+static void b18Throw(dub::Engine &e) {
+    e.throwScale = 2.f, e.throwMin = 1.f, e.throwMax = 2.f;
+}
 static void begin(const char *name) {
     testName = name;
     failedHere = 0;
@@ -107,7 +113,8 @@ struct Rng {
 // The 39 sound parameters in the order of the design table, and one row per sound. b18 (Beta
 // 0.3, docs/design/step9-grains.md): the nine grain parameters appended; Fog, Deep Water, Tape
 // Echo and Clean get the grain defaults, Cloud / Shimmer / Stutter grains, and Cloud Feedback
-// 85 -> 80, Shimmer Feedback 70 -> 65 (the grains add energy).
+// 85 -> 80, Shimmer Feedback 70 -> 65 (the grains add energy). b19 (owner on the device):
+// Stutter GRAIN 55 -> 85, Grain density 60 -> 90.
 enum { kN = 39 };
 static const int kDesignParams[kN] = {
     pRepeat,     pDrift,      pDub,         pChaos,      pMix,         pFeedback,
@@ -131,7 +138,7 @@ static const int kDesign[7][kN] = {
     {0, 45, 50, 0, 40, 60, 4500, 120, 4, 0, 80, 1, 2, -20, 0, 0, 55, 20, 30, 70, 5, 0, 1, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},
     {0, 20, 60, 0, 60, 80, 4500, 80, 7, 1, 130, 1, 2, -25, 1, 0, 20, 60, 70, 70, 35, 50, 4, 1, 1, 1, 1, 1, 100, 200, 50, 0, 3, 75, 60, 70, 20, 15, 1},
     {0, 10, 50, 0, 50, 65, 6000, 300, 5, 1, 140, 1, 2, 15, 3, 20, 10, 50, 60, 40, 30, 40, 3, 1, 0, 1, 0, 1, 100, 80, 45, 1, 6, 60, 15, 50, 0, 35, 1},
-    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80, 55, 2, 3, 30, 50, 60, 30, 0, 1},
+    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80, 85, 2, 3, 30, 50, 90, 30, 0, 1},
     {0, 5, 40, 0, 30, 35, 8000, 80, 3, 1, 100, 1, 2, 10, 0, 0, 0, 15, 30, 60, 0, 0, 1, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1}};
 // What a recall of `sound` must leave in parameter p (k-th sound parameter). Init = defaults.
 static int16_t want(int sound, int k) {
@@ -674,6 +681,7 @@ static Exactness adapterExact(const ExactCase &c, long *writes, float *peak) {
     refb13::Engine ref;
     // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
     u.e().crossfadeAllDivisionChanges = false;
+    b18Throw(u.e()); // b19 made THROW stronger; the frozen b13 engine has the b12..b18 tuning
     ref.init(mem.data(), 8u * kSr, 6u * kSr, (float)kSr, rev.data());
     Rng r(c.moveSeed);
     Exactness x;
@@ -808,6 +816,7 @@ static void engineExact(int sr, int seconds, uint32_t seed, long *differing, flo
     Rig14 b(sr);
     // Owner decision b15: hand division changes head-switch by default; off here so the frozen comparison proves everything else is bit-identical (the head switch is tested in test_step6).
     b.e.crossfadeAllDivisionChanges = false;
+    b18Throw(b.e); // b19 made THROW stronger; the frozen b13 engine has the b12..b18 tuning
     Rng controls(seed), sig(seed + 2), cvs(seed + 3);
     Exactness x;
     float th = 0, fr = 0, du = 0;
@@ -2069,14 +2078,14 @@ static void tableTest() {
         int colour = -1, align = -1;
         fake::drawn.clear();
         w.fac->draw(w.a);
-        bool labelOk = w.textAt(255, 7, label, colour, &align) && label == "0.3 b18" && colour == 4 &&
+        bool labelOk = w.textAt(255, 7, label, colour, &align) && label == "0.3 b19" && colour == 4 &&
                        align == kNT_textRight;
         {
             const fake::Text *t = fake::textAt(255, 7);
             labelOk = labelOk && t && t->size == kNT_textTiny;
         }
         EXPECT(labelOk);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b18") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b19") == 0);
         std::string l0 = line();
         w.v[pMix] = 51;
         std::string l1 = line();
@@ -2232,7 +2241,7 @@ static void handSwitchTest() {
     {
         Unit u;
         EXPECT(dub::Engine().crossfadeAllDivisionChanges && u.e().crossfadeAllDivisionChanges);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b18") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b19") == 0);
         std::printf("     default crossfadeAllDivisionChanges: %s (engine and adapter); label \"%s\"\n",
                     u.e().crossfadeAllDivisionChanges ? "true" : "FALSE", DUB_BUILD_LABEL);
     }

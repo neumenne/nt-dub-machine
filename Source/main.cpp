@@ -216,13 +216,14 @@ static_assert(ARRAY_SIZE(soundNames) == kSoundInit + 1, "One name per SOUND valu
 // One row per built-in sound, values in parameter units, in the order of soundParams.
 static const int16_t sounds[kBuiltIn][kSoundParams] = {
     // REP DRF DUB CHA MIX  FB    LP   HP DIV PP WID DEN CPX TONE FLT RES SAT SPC DEC DMP WSH EVO RT  T  F  S  D  W DDP DREL
-    // then GRAIN MODE PITCH SIZE SPRAY DENS REV FEED EVG (b18; Cloud FB 85->80, Shimmer FB 70->65)
+    // then GRAIN MODE PITCH SIZE SPRAY DENS REV FEED EVG (b18; Cloud FB 85->80, Shimmer FB 70->65;
+    // b19 Stutter GRAIN 55->85, density 60->90, owner on the device)
     {0, 30, 60, 0, 45, 70, 4500, 100, 4, 1, 110, 1, 2, -35, 1, 10, 30, 45, 55, 60, 20, 50, 3, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},  // Fog
     {0, 15, 55, 5, 40, 65, 3000, 250, 6, 1, 100, 1, 2, -10, 2, 45, 25, 35, 40, 60, 15, 60, 2, 1, 0, 0, 0, 0, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},  // Deep Water
     {0, 45, 50, 0, 40, 60, 4500, 120, 4, 0, 80, 1, 2, -20, 0, 0, 55, 20, 30, 70, 5, 0, 1, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},  // Tape Echo
     {0, 20, 60, 0, 60, 80, 4500, 80, 7, 1, 130, 1, 2, -25, 1, 0, 20, 60, 70, 70, 35, 50, 4, 1, 1, 1, 1, 1, 100, 200, 50, 0, 3, 75, 60, 70, 20, 15, 1},  // Cloud
     {0, 10, 50, 0, 50, 65, 6000, 300, 5, 1, 140, 1, 2, 15, 3, 20, 10, 50, 60, 40, 30, 40, 3, 1, 0, 1, 0, 1, 100, 80, 45, 1, 6, 60, 15, 50, 0, 35, 1},  // Shimmer
-    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80, 55, 2, 3, 30, 50, 60, 30, 0, 1},  // Stutter
+    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80, 85, 2, 3, 30, 50, 90, 30, 0, 1},  // Stutter
     {0, 5, 40, 0, 30, 35, 8000, 80, 3, 1, 100, 1, 2, 10, 0, 0, 0, 15, 30, 60, 0, 0, 1, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1}};  // Clean
 enum { kColumns = 54 }; // 54 columns x 4 pixels = the left 216 pixels of the display
 struct Algorithm : _NT_algorithm {
@@ -248,6 +249,10 @@ struct Algorithm : _NT_algorithm {
     // write late, and a turning pot writes every frame).
     uint8_t ownWrite[3] = {};
     bool throwByButton = false;
+    // b19: samples during which draw() shows MIX large in the middle (the NT's own hint line
+    // covers the bottom bars for a few seconds after an encoder turn). Set by customUi(),
+    // counted down by step().
+    volatile uint32_t mixShow = 0;
     // Display history (written by step(), read by draw()): one column per 1/32 note, newest at
     // index head, older ones to the right. Levels 0..15; throwMark: THROW was active.
     uint8_t echoCol[kColumns] = {}, reverbCol[kColumns] = {}, grainCol[kColumns] = {};
@@ -370,6 +375,10 @@ static void history_step(Algorithm &a, int n) {
     e.echoPeak = e.reverbPeak = e.grainPeak = 0.f;
     a.colThrow = a.colThrow || e.throwLevel() > .05f;
     a.colSamples += (uint32_t)n;
+    {
+        const uint32_t left = a.mixShow; // one read: customUi() may set it meanwhile
+        a.mixShow = left > (uint32_t)n ? left - (uint32_t)n : 0;
+    }
     const float bpm = clampFinite(e.tempo(), 20.f, 400.f);
     const uint32_t every = (uint32_t)(NT_globals.sampleRate * 60.f / bpm / 8.f); // 1/32 note
     if (a.colSamples < every)
@@ -621,6 +630,20 @@ static bool draw(_NT_algorithm *self) {
             lastY = y;
         }
     }
+    if (a.mixShow) {
+        // MIX large in the middle while the right encoder turns (the NT's hint line covers the
+        // bottom bars then). The value shown is the parameter, so a late write shows up too.
+        char m[12] = "MIX ";
+        NT_intToString(m + 4, v[pMix]);
+        int t = 4;
+        while (m[t] && t < 9)
+            ++t;
+        m[t++] = '%';
+        m[t] = 0;
+        NT_drawShapeI(kNT_rectangle, 56, 16, 160, 46, 0);
+        NT_drawShapeI(kNT_box, 56, 16, 160, 46, 8);
+        NT_drawText(108, 38, m, 15, kNT_textCentre, kNT_textLarge);
+    }
     // Tags, tiny, on the right of the middle.
     int ty = 18;
     auto tag = [&](const char *word, int colour) {
@@ -684,8 +707,10 @@ static void customUi(_NT_algorithm *self, const _NT_uiData &d) {
     auto released = [&](uint32_t b) { return !(d.controls & b) && (d.lastButtons & b); };
     if (d.encoders[0])
         set(pSound, a.v[pSound] + d.encoders[0]);
-    if (d.encoders[1])
+    if (d.encoders[1]) {
         set(pMix, a.v[pMix] + d.encoders[1]);
+        a.mixShow = NT_globals.sampleRate * 2; // two seconds
+    }
     auto pot = [&](int i) { return clamp(finiteOr(d.pots[i], 0.f), 0.f, 1.f); };
     if (d.controls & kNT_potL) {
         a.synced[0] = (int16_t)limitInt((int)(pot(0) * 200.f + .5f) - 100, -100, 100);

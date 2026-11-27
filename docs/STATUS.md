@@ -1,14 +1,15 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (b18 auf dem NT, Hörtest gemacht)
+Zuletzt geändert: 27.11.2026 (b19 am Mac fertig, wartet auf Übertragung)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
+- **Am Mac fertig:** b19 (THROW kräftiger, Stutter mit mehr Grains, weniger CPU, MIX groß im Display; 45.268 Byte). Englisches Handbuch `docs/MANUAL.md`.
 - b18 enthält b15 (Echo-Länge von Hand sauber umblenden), b16 (eigene Bedienung und Display) und (Beta 0.3: Grains Mist/Shine/Pulse, neue Seite „Grain“, Cloud/Shimmer/Stutter mit Grains; 44.764 Byte, Display „0.3 b18“). b18 enthält alles davor.
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. Okay für b19: THROW deutlich stärker, Stutter mit GRAIN 85 und Grain density 90, Grains sparsamer (Shimmer war am NT über 35 %).
+1. Okay, b19 auf den NT zu bringen; danach Hörtest THROW, MIX-Anzeige, Stutter, CPU mit Shimmer; dann Stutter mit Loop und CV auf EVOLVE.
 2. Offen aus Schritt 8: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE.
 3. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
 4. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
@@ -24,5 +25,5 @@ Zuletzt geändert: 27.11.2026 (b18 auf dem NT, Hörtest gemacht)
 - Speicher am NT (b12): DRAM 8.537.184 Byte, SRAM 5.424 Byte. Grains brauchen keinen neuen DRAM.
 
 ## 4. Nächster Schritt laut Bauplan
-- b19: THROW stärker, Stutter-Werte, Grains sparsamer; dann am NT messen.
+- b19 übertragen und prüfen. Danach Punkte ab 3 der Veröffentlichung besprechen (Lizenz, Fassung 1.0, wo anbieten).
 - Dann Werte nach Gehör (Schritt 8 und Grains) → Beta 0.2/0.3 fertig.

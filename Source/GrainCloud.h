@@ -27,9 +27,11 @@ class GrainCloud {
     // Once per block. beat: samples per quarter note.
     // maxVoices: 1..kVoices (Mist uses fewer while the reverb runs, to save CPU).
     void configure(const GrainSettings &s, float beat, int maxVoices = kVoices);
-    // Per sample. spawn: new grains may start (GRAIN above 0); tick: the engine's 1/16 tick.
-    // Returns the sum of the voices (before level, filter and saturation).
-    Stereo process(const DubDelay &line, bool spawn, bool tick);
+    // Every n-th sample (b19: the engine calls it every second sample, n = 2, to halve the
+    // cost; the grains are dark, so 24 kHz is plenty). spawn: new grains may start (GRAIN above
+    // 0); tick: the engine's 1/16 tick since the last call. Returns the sum of the voices
+    // (before level, filter and saturation); everything advances by n samples.
+    Stereo process(const DubDelay &line, bool spawn, bool tick, float n = 1.f);
     bool idle() const {
         return active == 0;
     }

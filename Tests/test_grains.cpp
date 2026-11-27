@@ -1,7 +1,9 @@
 // Host tests for builds b17 / b18 (Beta 0.3, grains): Source/GrainCloud.*, DubDelay::readBack, the
 // grain path in Engine and the nine parameters 55..63 of the adapter (docs/design/step9-grains.md
 // and the Verification list G1..G12 of the Beta 0.3 plan). b18: G13 the grain sounds Cloud,
-// Shimmer, Stutter recalled through SOUND (Tests/out/sound_*_b18.wav), G14 the grain display.
+// Shimmer, Stutter recalled through SOUND (Tests/out/sound_*_b19.wav since b19), G14 the grain
+// display. b19: grains at half rate, THROW tuning (frozen comparisons use b18Throw), Stutter
+// GRAIN 85 / density 90.
 //
 // Through the real adapter (Source/main.cpp, firmware faked by Tests/nt_fake.h) and at the
 // engine / module level, against the frozen b16 engine, delay AND adapter (Tests/refb16). Build
@@ -68,6 +70,12 @@ static const char *testName = "";
 namespace tg {
 using dub::Stereo;
 static bool soak = false;
+// b19 made THROW stronger (Engine::throwScale / throwMin / throwMax 4 / 1.5 / 3). The frozen
+// references (b11..b16) have the b12..b18 tuning clamp(2 DUB DELAY, 1, 2): every bit-exact
+// comparison with THROW active sets it on the engine under test.
+static void b18Throw(dub::Engine &e) {
+    e.throwScale = 2.f, e.throwMin = 1.f, e.throwMax = 2.f;
+}
 static void begin(const char *name) {
     testName = name;
     failedHere = 0;
@@ -534,6 +542,7 @@ template <class A, class B> static void copyShared(A &a, const B &b) {
 static long compareEngine(double seconds, uint32_t seed, bool otherGrain, long *clears) {
     Rig17 a;
     Rig16 b;
+    b18Throw(a.e); // THROW is among the random controls; b16 has the b12..b18 tuning
     if (otherGrain) {
         a.e.c.grainMode = 1, a.e.c.grainPitch = 6, a.e.c.grainSize = 1, a.e.c.grainSpray = 1;
         a.e.c.grainDensity = 1, a.e.c.grainReverse = 1, a.e.c.grainFeed = 1;
@@ -569,6 +578,7 @@ struct Pair {
     explicit Pair(int frames = 24) : cur(false, frames), ref(true, frames) {
         cur.attach(5);
         ref.attach(6);
+        b18Throw(cur.e()); // scenarios with THROW (G1, G10): b16 has the b12..b18 tuning
     }
     void set(int p, int value) {
         cur.v[p] = (int16_t)value;
@@ -958,18 +968,34 @@ static void clickTest() {
 
 // =================================================================================================
 // G4 / G5 at module level: a DubDelay holding a steady sine (Feedback 0), one GrainCloud.
+// half (b19): the voices run every second sample with n = 2 exactly as Engine::process calls
+// them (the compute sample gives the mean of the last two results, the other the last result;
+// a tick on the skipped sample is latched). half false: every sample, n = 1 (b17 / b18).
 struct Module {
     std::vector<float> mem;
     dub::DubDelay line;
     dub::GrainCloud g;
     VoiceWatch w;
-    explicit Module(float sr = kSr) : mem((size_t)(6 * sr) * 2 + 8, 0.f) {
+    bool half, odd = false, latched = false;
+    Stereo prev, cur;
+    explicit Module(float sr = kSr, bool half_ = false) : mem((size_t)(6 * sr) * 2 + 8, 0.f), half(half_) {
         line.init(mem.data(), (uint32_t)(6 * sr));
         line.filters(sr, 16000, 10);
         g.init(sr, 1);
     }
     Stereo step(Stereo in, bool spawn = true, bool tick = false) {
-        Stereo y = g.process(line, spawn, tick);
+        Stereo y;
+        if (!half) {
+            y = g.process(line, spawn, tick);
+        } else if ((odd = !odd)) {
+            prev = cur;
+            cur = g.process(line, spawn, tick || latched, 2.f);
+            latched = false;
+            y = (prev + cur) * .5f;
+        } else {
+            latched = latched || tick;
+            y = cur;
+        }
         w.check(g, line);
         line.process(in, 24000, 0, 0, 0, 1);
         return y;
@@ -990,12 +1016,13 @@ static void rippleTest() {
     }
     std::printf("     window sum of two voices at half hop: %.4f .. %.4f (%.3f dB ripple)\n", wmin,
                 wmax, dB(wmax / wmin));
-    double ripple[3];
+    double ripple[3], ripple0Full = 0;
     const int sprays[3] = {0, 30, 100};
-    for (int k = 0; k < 3; ++k) {
-        Module m;
+    // k 0..2: b19 half rate (as the engine runs it); k 3: spray 0 at full rate (b18) for reference.
+    for (int k = 0; k < 4; ++k) {
+        Module m(kSr, k < 3);
         dub::GrainSettings s;
-        s.mode = dub::GrainCloud::kShine, s.pitch = 3, s.spray = sprays[k] * .01f, s.size = .5f;
+        s.mode = dub::GrainCloud::kShine, s.pitch = 3, s.spray = sprays[k % 3] * .01f, s.size = .5f;
         m.g.configure(s, 24000);
         std::vector<double> y;
         for (long i = 0; i < 4L * kSr; ++i) {
@@ -1014,14 +1041,18 @@ static void rippleTest() {
                 lo = std::fmin(lo, r), hi = std::fmax(hi, r);
             }
         }
-        ripple[k] = dB(hi / std::fmax(lo, 1e-12));
-        std::printf("     Shine pitch 0, spray %3d, 375 Hz sine 0.5 V: envelope %.4f .. %.4f V RMS, "
+        const double rp = dB(hi / std::fmax(lo, 1e-12));
+        if (k < 3)
+            ripple[k] = rp;
+        else
+            ripple0Full = rp;
+        std::printf("     %s Shine pitch 0, spray %3d, 375 Hz sine 0.5 V: envelope %.4f .. %.4f V RMS, "
                     "ripple %.2f dB%s\n",
-                    sprays[k], lo, hi, ripple[k],
-                    k == 0 ? "" : "  (REPORT: the two voices read at different jittered distances)");
+                    k < 3 ? "half rate (b19)" : "full rate (b18)", sprays[k % 3], lo, hi, rp,
+                    k % 3 == 0 ? "" : "  (REPORT: the two voices read at different jittered distances)");
         EXPECT(m.w.bad() == 0);
     }
-    EXPECT(dB(wmax / wmin) < .1 && ripple[0] < .5);
+    EXPECT(dB(wmax / wmin) < .1 && ripple[0] < .5 && ripple0Full < .5);
     if (ripple[1] >= .5)
         std::printf("     DOUBT Shine at pitch 0 with the default spray 30 is not an even copy: "
                     "%.1f dB envelope ripple on a sine (spray 100: %.1f dB), because the jitter "
@@ -1067,7 +1098,8 @@ static void pitchTest() {
     for (const Case &k : cases) {
         // The read speed of every grain against the equal-tempered ratio.
         const double tableCents = 1200 * std::log2(dub::GrainCloud::ratio(k.pitch) / k.ratio);
-        Module m;
+        for (int half = 1; half >= 0; --half) {
+        Module m(kSr, half != 0);
         dub::GrainSettings s;
         s.mode = dub::GrainCloud::kShine, s.pitch = k.pitch, s.spray = 0, s.size = .5f;
         m.g.configure(s, 24000);
@@ -1087,10 +1119,10 @@ static void pitchTest() {
         const double want = 440.0 * k.ratio, got = centroidNear(y, want, &strongest, &level);
         const double cents = 1200 * std::log2(got / want);
         const double leak = toneAt(y, 440.0);
-        std::printf("     Shine %-3s on 440 Hz: centroid %.2f Hz (want %.2f Hz, %+.2f cents); "
+        std::printf("     %s Shine %-3s on 440 Hz: centroid %.2f Hz (want %.2f Hz, %+.2f cents); "
                     "strongest line %.2f Hz (%+.1f cents) at %.3f V; grain read speed %+.3f cents "
                     "(table %+.3f); 440 Hz left %.0f dB below\n",
-                    k.name, got, want, cents, strongest, 1200 * std::log2(strongest / want), level,
+                    half ? "half rate (b19)" : "full rate (b18)", k.name, got, want, cents, strongest, 1200 * std::log2(strongest / want), level,
                     speedCents, tableCents, dB(level / std::fmax(leak, 1e-12)));
         // The strongest line must be the one of the set 440 + m / hop nearest to the target.
         const double hopHz = kSr / (.5 * kSr * (.06 + .19 * .5));
@@ -1101,12 +1133,106 @@ static void pitchTest() {
                         k.name, cents, 1200 * std::log2(strongest / want), hopHz);
         EXPECT(nearest && speedCents < .1 && std::fabs(tableCents) < .05 && level > .1 &&
                m.w.bad() == 0);
+        }
     }
     std::printf("     REPORT inherent to a two-voice shifter: the output lines sit at 440 Hz + m x "
                 "12.9 Hz (hop 3720 samples at size 50), so a shifted tone is a cluster around the "
                 "target, not one line (-7: lines at 285.2 and 298.1 Hz around 293.7 Hz)\n");
     verdict("Shine pitch: read speeds exact to the table, strongest output line the grid line nearest "
             "the target (+12, -7, +5, -12 on 440 Hz)");
+}
+
+// =================================================================================================
+// G15 (b19): the half rate. The voices run at 24 kHz and are linearly interpolated back to 48 kHz
+// (mean of the last two results, then the last result: a [0.5 1 0.5] kernel, one sample late,
+// |H(f)| = cos^2(pi f / 48 kHz)). A shifted tone at f0 then has an image at 24 kHz - f0, and a
+// shifted tone above 12 kHz folds (aliases) to 24 kHz - f0. Measured at the module (line
+// low-pass 6 kHz / high-pass 300 Hz as Shimmer, then the engine's grain one-pole at 7 kHz =
+// Shimmer's 6 kHz moved by TONE +15), Shine +12, spray 0, size 50, half vs full rate, as band
+// power (+-300 Hz, FFT 65536, Hann: a two-voice shifter gives a cluster of lines, not one).
+// Criterion for shifted tones up to 12 kHz: the image is no stronger than the kernel and the
+// one-pole predict (+2 dB): nothing but the interpolation image, no aliasing. Above: REPORT.
+static void fft(std::vector<double> &re, std::vector<double> &im) {
+    const size_t n = re.size();
+    for (size_t i = 1, j = 0; i < n; ++i) {
+        size_t bit = n >> 1;
+        for (; j & bit; bit >>= 1)
+            j ^= bit;
+        j ^= bit;
+        if (i < j)
+            std::swap(re[i], re[j]), std::swap(im[i], im[j]);
+    }
+    for (size_t len = 2; len <= n; len <<= 1) {
+        const double a = -2 * kPi / len;
+        for (size_t i = 0; i < n; i += len)
+            for (size_t k = 0; k < len / 2; ++k) {
+                const double c = std::cos(a * k), sn = std::sin(a * k);
+                const double xr = re[i + k + len / 2] * c - im[i + k + len / 2] * sn;
+                const double xi = re[i + k + len / 2] * sn + im[i + k + len / 2] * c;
+                re[i + k + len / 2] = re[i + k] - xr, im[i + k + len / 2] = im[i + k] - xi;
+                re[i + k] += xr, im[i + k] += xi;
+            }
+    }
+}
+static double bandPower(const std::vector<double> &pw, double f, double halfWidth) {
+    const double binHz = (double)kSr / (2.0 * (pw.size() - 1));
+    double p = 0;
+    for (long b = (long)((f - halfWidth) / binHz); b <= (long)((f + halfWidth) / binHz); ++b)
+        if (b >= 0 && b < (long)pw.size())
+            p += pw[(size_t)b];
+    return p;
+}
+static double onePoleDb(float a, double f) {
+    const double w = 2 * kPi * f / kSr, r = 1 - a;
+    return dB(a / std::sqrt(1 - 2 * r * std::cos(w) + r * r));
+}
+static void halfRateTest() {
+    begin("G15");
+    const float a7 = dub::onePole((float)kSr, 7000.f);
+    const double fins[] = {440, 1000, 2000, 3000, 4500, 6500, 8000};
+    const size_t N = 65536;
+    for (double fin : fins) {
+        const double f0 = 2 * fin, fi = 24000 - f0;
+        double want[2], img[2];
+        for (int half = 0; half < 2; ++half) {
+            Module m(kSr, half != 0);
+            m.line.filters((float)kSr, 6000, 300);
+            dub::GrainSettings s;
+            s.mode = dub::GrainCloud::kShine, s.pitch = 6, s.spray = 0, s.size = .5f;
+            m.g.configure(s, 24000);
+            std::vector<double> re(N), im(N, 0.0);
+            Stereo lp;
+            for (long i = 0; i < kSr + (long)N; ++i) {
+                const float x = .5f * (float)std::sin(2 * kPi * fin * i / kSr);
+                Stereo o = m.step({x, x});
+                lp = lp + (o + lp * (-1.f)) * a7;
+                if (i >= kSr) {
+                    const size_t k = (size_t)(i - kSr);
+                    re[k] = lp.l * (.5 - .5 * std::cos(2 * kPi * k / (N - 1)));
+                }
+            }
+            fft(re, im);
+            std::vector<double> pw(N / 2 + 1);
+            for (size_t k = 0; k <= N / 2; ++k)
+                pw[k] = re[k] * re[k] + im[k] * im[k];
+            want[half] = bandPower(pw, f0, 300), img[half] = bandPower(pw, fi, 300);
+        }
+        const double rel = 10 * std::log10(img[1] / std::fmax(want[1], 1e-30));
+        const double loss = 10 * std::log10(want[1] / std::fmax(want[0], 1e-30));
+        const double kern = [](double f) { return 20 * std::log10(std::pow(std::cos(kPi * f / kSr), 2)); }(fi) -
+                            20 * std::log10(std::pow(std::cos(kPi * f0 / kSr), 2));
+        const double predicted = kern + onePoleDb(a7, fi) - onePoleDb(a7, f0);
+        const double fullRel = 10 * std::log10(img[0] / std::fmax(want[0], 1e-30));
+        const bool judged = f0 <= 12000;
+        if (judged)
+            EXPECT(rel <= predicted + 2 && fullRel < -60);
+        std::printf("     Shine +12, %4.0f Hz in: shifted %5.0f Hz %+.1f dB vs full rate; image at %5.0f "
+                    "Hz %+.1f dB re shifted (kernel + one-pole predict %+.1f dB; full rate %+.0f dB)%s\n",
+                    fin, f0, loss, fi, rel, predicted, fullRel,
+                    judged ? "" : "  (REPORT: shifted above 12 kHz, folds; line low-pass 6 kHz)");
+    }
+    verdict("grains at half rate: up to a 12 kHz shifted tone only the interpolation image of the "
+            "[0.5 1 0.5] kernel (no aliasing); above 12 kHz reported");
 }
 
 // =================================================================================================
@@ -1335,7 +1461,7 @@ static void pulseTest() {
         VoiceWatch w;
         Rng nz(1);
         long offTick = 0, doubles = 0, tickN = 0, starts = 0, lastTick = -1, minGap = 1 << 30,
-             maxGap = 0;
+             maxGap = 0, late = 0, sinceTick = 0;
         const long period = k.external ? (long)(kSr * 60.0 / 100.0 / k.ppqn) : 0;
         const long n = (soak ? 60L : 20L) * kSr;
         for (long i = 0; i < n; ++i) {
@@ -1349,21 +1475,29 @@ static void pulseTest() {
                 if (lastTick >= 0 && i > 3 * kSr)
                     minGap = std::min(minGap, i - lastTick), maxGap = std::max(maxGap, i - lastTick);
                 lastTick = i;
+                sinceTick = 0;
             }
             starts += fresh;
-            if (fresh && !tick)
+            // b19: the voices run every second sample; a tick on the skipped sample is latched and
+            // the grain starts on the next one, so "on the tick" means the tick's sample or the one
+            // after it.
+            if (fresh && !tick && lastTick == i - 1)
+                ++late;
+            else if (fresh && !tick)
                 ++offTick;
-            if (fresh > 1)
+            if (fresh > 1 || (fresh && sinceTick > 0))
                 ++doubles;
+            sinceTick += fresh;
         }
         const bool ok = offTick == 0 && doubles == 0 && starts > 0 && w.bad() == 0 &&
                         (k.density < 1 || starts >= tickN - 12) && starts <= tickN;
         EXPECT(ok);
-        std::printf("     %-30s: %ld ticks (gap %ld..%ld samples), %ld grains, off-tick %ld, two "
-                    "in one tick %ld%s\n",
-                    k.name, tickN, minGap, maxGap, starts, offTick, doubles, ok ? "" : "  <-- FAIL");
+        std::printf("     %-30s: %ld ticks (gap %ld..%ld samples), %ld grains (%ld one sample after "
+                    "the tick), more than one sample off the tick %ld, two in one tick %ld%s\n",
+                    k.name, tickN, minGap, maxGap, starts, late, offTick, doubles, ok ? "" : "  <-- FAIL");
     }
-    verdict("Pulse grains start only on the 1/16 tick, never two at once; density 100 = one per tick");
+    verdict("Pulse grains start on the 1/16 tick or one sample after it (b19: grains at half rate, a "
+            "tick on the skipped sample is latched), never two per tick; density 100 = one per tick");
 }
 
 // =================================================================================================
@@ -1512,13 +1646,13 @@ static void cpuTest() {
 // output stays finite, <= 5 V (-0.3 dBFS) and denormal-free, and the largest sample step after the
 // switch stays under the T5 bar of test_step6 (2 x the larger steady step + 0.011 V); also back to
 // Init. Then the CPU estimate per sound (G12 anchors) and, with --soak, the listening files
-// Tests/out/sound_<name>_b18.wav (16 s of dub stabs, 14 s tail).
+// Tests/out/sound_<name>_b19.wav (16 s of dub stabs, 14 s tail).
 static const int kGrainSoundIds[3] = {3, 4, 5};
 static const int kGrainSoundCols[3][9] = {
     // GRAIN MODE PITCH SIZE SPRAY DENS REV FEED EVG
     {50, 0, 3, 75, 60, 70, 20, 15, 1}, // Cloud: Mist
     {45, 1, 6, 60, 15, 50, 0, 35, 1},  // Shimmer: Shine +12
-    {55, 2, 3, 30, 50, 60, 30, 0, 1}}; // Stutter: Pulse
+    {85, 2, 3, 30, 50, 90, 30, 0, 1}}; // Stutter: Pulse (b19: GRAIN 55 -> 85, density 60 -> 90)
 static const int kGrainSoundFb[3] = {80, 65, 40};
 static const int kGrainParams[9] = {pGrain,        pGrainMode,    pGrainPitch,
                                     pGrainSize,    pGrainSpray,   pGrainDensity,
@@ -1622,8 +1756,8 @@ static void soundListening(int sound) {
     Stats s = stats(lr);
     EXPECT(s.badN == 0 && s.peak <= 5.0 && s.tinyN == 0 && u.e().grainWork);
     char name[64], what[128];
-    std::snprintf(name, sizeof name, "sound_%s_b18", soundNames[sound]);
-    std::snprintf(what, sizeof what, "SOUND %s (b18, with grains): 16 s dub stabs, 14 s tail",
+    std::snprintf(name, sizeof name, "sound_%s_b19", soundNames[sound]);
+    std::snprintf(what, sizeof what, "SOUND %s (b19, grains at half rate): 16 s dub stabs, 14 s tail",
                   soundNames[sound]);
     writeWav(name, lr, what, 16.25);
 }
@@ -1954,6 +2088,7 @@ int main(int argc, char **argv) {
     if (want("G12")) tg::cpuTest();
     if (want("G13")) tg::grainSoundTest();
     if (want("G14")) tg::displayTest();
+    if (want("G15")) tg::halfRateTest();
     if (tg::soak && want("WAV")) tg::listeningFiles();
     auto t1 = std::chrono::steady_clock::now();
     const double s = std::chrono::duration<double>(t1 - t0).count();

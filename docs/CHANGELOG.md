@@ -424,3 +424,10 @@ Nachtrag 27.11.2026, b18 auf dem NT (Okay von Manfred):
 - **CPU am NT:** Cloud Slot 31 %, gesamt 34,5 %; **Shimmer Slot 33 %, gesamt 36 %** (über der Grenze 35 %); Stutter Slot 29 %, gesamt 32,5 %; Stutter mit GRAIN 85/Density 90 Slot 31 %. Kerne bis 38 %. → Grains sparsamer machen.
 - Zum Schluss „Dub Machine Test“ über den Datei-Browser neu geladen (GRAIN 0, Slot 20 %). Nichts gespeichert.
 
+27.11.2026, Fassung b19 (am Mac fertig; noch nicht auf dem NT):
+- **THROW kräftiger** (Manfred: b18 „sehr leicht, minimal“): Der Wurf ins Echo ist etwa 5 dB lauter als in b18 (bei DUB DELAY 45: +11,6 dB statt +6,8 dB). In der Nähe von „Halten“ (Feedback über 100 %) wie bisher sanft.
+- **Stutter:** GRAIN 85, Grain density 90 (Manfred am Gerät).
+- **Weniger Rechenlast:** Grains ohne Tonhöhe nach oben werden mit halber Rate gerechnet (Cloud etwa 1,5 Punkte weniger). Grains mit Tonhöhe nach oben (Shimmer) bleiben bei voller Rate, sonst entstünde ein leiser metallischer Beiklang (unabhängige Prüfung).
+- **MIX groß im Display:** Beim Drehen am rechten Encoder steht zwei Sekunden lang „MIX 45%“ groß in der Mitte, weil die Hinweiszeile des NT die unteren Balken verdeckt (Manfred).
+- Englisches Handbuch `docs/MANUAL.md`.
+

@@ -69,6 +69,12 @@ namespace st5 {
 using dub::Stereo;
 typedef std::function<float(long)> Signal;
 static bool soak = false;
+// b19 made THROW stronger (Engine::throwScale / throwMin / throwMax 4 / 1.5 / 3). The frozen
+// references (b11..b16) have the b12..b18 tuning clamp(2 DUB DELAY, 1, 2): every bit-exact
+// comparison with THROW active sets it on the engine under test.
+static void b18Throw(dub::Engine &e) {
+    e.throwScale = 2.f, e.throwMin = 1.f, e.throwMax = 2.f;
+}
 static void begin(const char *name) {
     testName = name;
     failedHere = 0;
@@ -771,10 +777,13 @@ static ClickStats clickRun(const std::function<void(Unit &)> &setup,
 }
 // Level of the first echo of a 0.25 s chord burst, throw held vs off (feedback 0 for a clean
 // first echo, or the given feedback; only the first-echo window is measured).
-static double echoGainDb(float dub, float fb, float level) {
+// b19: oldTuning sets the b12..b18 THROW (2 / 1 / 2), otherwise the default b19 tuning.
+static double echoGainDb(float dub, float fb, float level, bool oldTuning) {
     double e[2] = {0, 0};
     for (int th = 0; th < 2; ++th) {
         Rig12 r;
+        if (oldTuning)
+            b18Throw(r.e);
         r.e.c.dub = dub, r.e.c.feedback = fb, r.e.c.mix = 1, r.e.c.repeat = 0, r.e.c.chaos = 0;
         r.e.c.throwOn = th;
         const long start = kSr / 2, len = kSr / 4;
@@ -855,13 +864,17 @@ static void throwEdgeTest() {
                 "the fall to 10 %% about 138 ms (not ~60 ms). If 3 ms / 60 ms were meant as 90 %% / "
                 "10 %% times, the constants in Source/Engine.cpp:29-30 would have to be about 1.3 ms "
                 "and 26 ms.\n");
-    // Send level: the first echo with THROW held vs off.
+    // Send level: the first echo with THROW held vs off. The b12 design table runs with the
+    // b12..b18 tuning (b18Throw); b19 (throwScale 4, throwMin 1.5, throwMax 3) has its own table:
+    // boost x (amount + (T - amount) * min(10 amount, 1)) / amount with T = clamp(4 amount, 1.5,
+    // 3), faded towards 1 in hold.
     {
         struct L {
             float dub, fb, level;
             double lo, hi;
             const char *why;
-        } cases[] = {
+        };
+        static const L oldCases[] = {
             {.05f, 0.f, 1.f, 19.5, 21.0, "DUB 5: half the boost (x 10.5, +20.4 dB)"},
             {.1f, 0.f, 1.f, 19.0, 20.6, "DUB 10: full boost (x 10, +20 dB)"},
             {.3f, 0.f, 1.f, 9.5, 11.0, "T = 1 (x 3.33, +10.5 dB)"},
@@ -873,12 +886,30 @@ static void throwEdgeTest() {
             {1.f, 1.1f, 1.f, -.3, .3, "hold: fade to 1 = amount, no boost"},
             {.3f, 1.1f, 1.f, 9.5, 11.0, "hold, DUB 30: still x 3.33 (at most the full send)"},
         };
-        for (const L &c : cases) {
-            double d = echoGainDb(c.dub, c.fb, c.level);
-            EXPECT(d >= c.lo && d <= c.hi);
-            std::printf("     first echo with THROW held vs off, DUB DELAY %3.0f, feedback %3.0f, chord "
-                        "x %.1f: %+.2f dB (allowed %+.1f..%+.1f; %s)\n",
-                        c.dub * 100, c.fb * 100, c.level, d, c.lo, c.hi, c.why);
+        static const L newCases[] = {
+            {.05f, 0.f, 1.f, 23.0, 24.6, "DUB 5: half the boost (x 15.5, +23.8 dB)"},
+            {.1f, 0.f, 1.f, 22.7, 24.3, "DUB 10: full boost, T 1.5 (x 15, +23.5 dB)"},
+            {.3f, 0.f, 1.f, 13.2, 14.8, "T = 1.5 (x 5, +14.0 dB)"},
+            {.3f, .55f, 1.f, 13.2, 14.8, "owner's feedback"},
+            {.6f, 0.f, 1.f, 11.0, 12.6, "T = 2.4 (x 4, +12.0 dB)"},
+            {1.f, 0.f, 1.f, 7.0, 10.2, "T = 3 (x 3, +9.5 dB, saturator)"},
+            {1.f, 0.f, 2.5f, 3.0, 10.2, "louder input, saturator"},
+            {1.f, .95f, 1.f, 4.0, 7.0, "fb 95: fade half way (T 2, +6 dB)"},
+            {1.f, 1.1f, 1.f, -.3, .3, "hold: fade to 1 = amount, no boost"},
+            {.3f, 1.1f, 1.f, 9.5, 11.0, "hold, DUB 30: x 3.33 (at most the full send)"},
+        };
+        for (int t = 0; t < 2; ++t) {
+            const L *cases = t ? newCases : oldCases;
+            const int n = t ? (int)(sizeof newCases / sizeof *newCases) : (int)(sizeof oldCases / sizeof *oldCases);
+            for (int k = 0; k < n; ++k) {
+                const L &c = cases[k];
+                double d = echoGainDb(c.dub, c.fb, c.level, t == 0);
+                EXPECT(d >= c.lo && d <= c.hi);
+                std::printf("     %s first echo with THROW held vs off, DUB DELAY %3.0f, feedback "
+                            "%3.0f, chord x %.1f: %+.2f dB (allowed %+.1f..%+.1f; %s)\n",
+                            t ? "b19 tuning:" : "b18 tuning:", c.dub * 100, c.fb * 100, c.level, d,
+                            c.lo, c.hi, c.why);
+            }
         }
     }
     // DUB DELAY 0: THROW sends nothing. Two engines, THROW held for 5 s in one of them with the
@@ -956,7 +987,8 @@ static void throwEdgeTest() {
         EXPECT(cvRun.worst / kFs <= .25 && param.worst / kFs <= .25);
     }
     verdict("THROW: Schmitt trigger (above 1 V on, below 0.2 V off), 3 ms / 60 ms envelope, lands on "
-            "0; send boost x 3.33 at DUB 30, x 2 at 60/100, none in hold at DUB 100; no clicks");
+            "0; send boost (b18 tuning) x 3.33 at DUB 30, x 2 at 60/100, (b19 tuning) x 5 at DUB 30, x 4 at "
+            "60, x 3 at 100, none in hold at DUB 100; no clicks");
 }
 
 // =================================================================================================
@@ -1711,7 +1743,7 @@ static void adapterTest() {
     for (int i = 0; i < pCount; ++i)
         wrong += seen[i] != 1;
     EXPECT(wrong == 0);
-    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b18") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
+    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b19") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
     // The display: THROW only while the envelope is above 0, DUCK only while the duck envelope
     // is above 0 (colour 5..15 following it), FREEZE from the effective freeze.
     {
@@ -1763,13 +1795,13 @@ static void adapterTest() {
             freezeWrong += fr != u.e().frozen();
             freezeShown += fr;
             // b14: the first line is the sound's name ("Init" at the defaults); b16: at x 0, y 8,
-            // the build number ("0.3 b18") tiny, dim (colour 4), right-aligned at x 255, y 7.
+            // the build number ("0.3 b19") tiny, dim (colour 4), right-aligned at x 255, y 7.
             {
                 std::string l;
                 int lc = -1;
                 const fake::Text *lt = fake::textAt(255, 7);
                 lineOk += u.textAt(0, 8, s, colour) && s == "Init" && u.textAt(255, 7, l, lc) &&
-                          l == "0.3 b18" && lc == 4 && lt && lt->size == kNT_textTiny &&
+                          l == "0.3 b19" && lc == 4 && lt && lt->size == kNT_textTiny &&
                           lt->align == kNT_textRight;
             }
         }
@@ -1829,9 +1861,12 @@ static void soakTest() {
         }
         long nf = 0;
         float dm = delayMaxAbs(u.e(), &nf);
-        EXPECT(u.bad == 0 && u.tiny == 0 && u.guardsIntact() && nf == 0 && dm <= 5.f);
+        // b19: the stronger THROW drives the line into the ceiling more often; 5 * sat(x) rounds
+        // up to 1 float step above 5 V (sat() returns 1.00000012 near x = 2.98), so the bound has
+        // 1e-5 V of rounding room. Anything larger would be a real overshoot.
+        EXPECT(u.bad == 0 && u.tiny == 0 && u.guardsIntact() && nf == 0 && dm <= 5.00001f);
         std::printf("     %2d frames per block, %d moves over %.0f s, CVs active: peak %.2f V, %ld "
-                    "samples not finite or above 5 V, %ld denormal outputs, delay line max %.2f V\n",
+                    "samples not finite or above 5 V, %ld denormal outputs, delay line max %.7f V\n",
                     frames, moves, (double)u.pos / kSr, u.peak, u.bad, u.tiny, dm);
     }
     verdict("random moves of all parameters with THROW / Duck / Freeze CVs active: finite, <= 5 V, "
