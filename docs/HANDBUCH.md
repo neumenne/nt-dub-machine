@@ -1,10 +1,9 @@
-# NT Dub Machine – Handbuch (Beta 0.3, Fassung b19)
+# NT Dub Machine – Handbuch (Fassung 1.0)
 
 Ein einfacher Akkord rein, ein sich entwickelnder Dub-Akkord raus.
 Die NT Dub Machine ist ein Plugin für den Expert Sleepers disting NT (Firmware 1.19.0 oder neuer).
 
-> Stand 27.11.2026. Bedienung und Grains sind seit b18 am Gerät geprüft. Englische Fassung:
-> `docs/MANUAL.md`.
+> Stand 27.11.2026, Fassung 1.0. Englische Fassung: `docs/MANUAL.md`.
 
 ---
 
@@ -220,8 +219,8 @@ unter 60 BPM), wird er gekürzt und das Display zeigt SHORT.
 
 ## 7. Gut zu wissen
 
-- Rechenlast am NT: etwa 16–20 % ohne Hall, bis etwa 27 % mit Hall, mit Hall und Grains
-  etwa 30–33 % (Grenze 35 %).
+- Rechenlast am NT (gemessen, 48 kHz): etwa 19 % ohne Hall, bis etwa 27 % mit Hall, mit Hall
+  und Grains bis 32 % (Shimmer, Cloud).
 - Der Begrenzer am Ausgang hält alles bei ±5 V.
 - Alte Presets laden weiter. Fehlende neue Regler bekommen ihren Startwert.
 - Der Loop wird nicht gespeichert. Nach dem Ausschalten ist er weg.

@@ -446,3 +446,7 @@ Nachtrag 27.11.2026, b19 auf dem NT (Okay von Manfred):
 - **b21 am NT (Okay von Manfred):** installiert auf leerem „Init“, Kurztest bestanden (65 Regler, Slot 19–20 %). CPU: **Shimmer Slot 32 %, gesamt 34,5 %** (b20: 35–36 %), Cloud 32 % (gesamt 33,5 %), Stutter 30 % (gesamt 32 %). Damit bleiben alle Klänge unter 35 %.
 - Hörtest b21 (Manfred): Shimmer klingt wie vorher. **Stutter mit Loop** (REPEAT 60, CHAOS 40, Pulse-Grains): gefällt; CPU mit Loop Slot 32 %, gesamt 34,5 %. **CV auf EVOLVE** (NT-Zuweisung, Eingang 5, 0–5 V = 0–100 %): Klang verändert sich sauber mit der Spannung. Danach „Dub Machine Test“ neu geladen (Zuweisung weg, Slot 19 %). Nichts gespeichert.
 
+## 1.0 (27.11.2026)
+- **Fassung 1.0** = b21 mit Display „1.0“. Klang und Bedienung unverändert.
+- Entscheidungen von Manfred: Lizenz **MIT**, angeboten über die **NT Gallery**. Release-Arbeiten (README, LICENSE, Screenshots, Tag v1.0.0) erst bei „Release vorbereiten“ (`docs/PLAN_v1.0.md`).
+

@@ -6,9 +6,9 @@ Stand 27.11.2026. Dokument für Manfred, Deutsch.
 
 1. ~~CPU von Shimmer unter 35 %~~ **erledigt** (b21: Shimmer Slot 32 %, gesamt 34,5 %).
 2. ~~Prüfungen am Gerät: Stutter mit Loop, CV auf EVOLVE~~ **erledigt** (27.11.2026, beides gut).
-3. **Lizenz** festlegen (Manfreds Entscheidung).
-4. **Fassung 1.0:** saubere Versionsanzeige im Display (ohne „bNN“).
-5. **Wo anbieten** (Manfreds Entscheidung), Mail an Os als Höflichkeit (Entwurf, Manfred schickt selbst).
+3. ~~Lizenz~~ **entschieden: MIT** (Manfred, 27.11.2026).
+4. ~~Fassung 1.0~~ **gebaut** (27.11.2026): wie b21, Display zeigt „1.0“; `Build/v1.0/NT_Dub_Machine.o`.
+5. ~~Wo anbieten~~ **entschieden: NT Gallery** (Manfred, 27.11.2026). Offen: Mail an Os als Höflichkeit (Entwurf auf Wunsch, Manfred schickt selbst).
 
 ## Nach 1.0
 

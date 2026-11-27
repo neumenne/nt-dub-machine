@@ -909,7 +909,7 @@ static void displayTest() {
         const fake::Text *name = fake::textAt(0, 8), *label = fake::textAt(255, 7),
                          *tempo = fake::textAt(118, 8), *bpm = fake::textAt(121, 8);
         EXPECT(name && name->s == "Init" && name->colour == 15 && name->size == kNT_textNormal);
-        EXPECT(label && label->s == "0.3 b21" && label->colour == 4 && label->size == kNT_textTiny &&
+        EXPECT(label && label->s == "1.0" && label->colour == 4 && label->size == kNT_textTiny &&
                label->align == kNT_textRight);
         EXPECT(tempo && tempo->s == "120" && tempo->align == kNT_textRight && bpm && bpm->s == "BPM");
         // Bottom labels and bars: four boxes, the FDBK mark at 100 %.
@@ -980,7 +980,7 @@ static void displayTest() {
         EXPECT(s0 == "" && s1 == "FREEZE" && s2 == "STOP" && (s3 == "REC" || s3 == "ARMED"));
         std::printf("     line 1: \"%s\" x 0, tempo \"%s\" right at 118, label \"%s\" tiny colour %d "
                     "right at 255; state: \"%s\" / \"%s\" / \"%s\" / \"%s\"\n",
-                    name ? "Init" : "?", "120", "0.3 b21", 4, s0.c_str(), s1.c_str(), s2.c_str(),
+                    name ? "Init" : "?", "120", "1.0", 4, s0.c_str(), s1.c_str(), s2.c_str(),
                     s3.c_str());
     }
     // Random states through the adapter: everything stays on the screen, at most 5 tags.

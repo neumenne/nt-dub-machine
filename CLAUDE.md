@@ -30,6 +30,7 @@ Besitzer: Manfred Neumann (NEUMENNE). Er programmiert nicht selbst, testet aber 
 - **b18 läuft seit 27.11.2026 auf dem NT** (Kurztest bestanden, 65 Regler). Hörtest: Bedienung gut, Cloud/Shimmer gefallen, THROW zu schwach, Stutter zu wenig Grains; CPU Cloud 31 %, Shimmer 33 % (gesamt 36 %), Stutter 29 %.
 - Fassung **b19** (THROW kräftiger über `Engine::throwScale/throwMin/throwMax` = 4/1,5/3, Stutter GRAIN 85 / Density 90, Grains bei Tonhöhe ≤ 0 mit halber Rate, MIX groß im Display beim Drehen; englisches Handbuch `docs/MANUAL.md`) ist am Mac gebaut, getestet und geprüft: `Build/b19/NT_Dub_Machine.o`, 45.268 Byte. Noch nicht auf dem NT.
 - Fassung **b20** (64-Bit-Zugriffe) sparte am NT nichts. Fassung **b21** (Grains in 16-Sample-Paketen, `GrainCloud::nextSample/render`; volle Rate für alle Tonhöhen) **läuft seit 27.11.2026 auf dem NT**: Shimmer Slot 32 % (gesamt 34,5 %), Cloud 32 %, Stutter 30 %. `Build/b21/NT_Dub_Machine.o`, 46.604 Byte. Plan bis 1.0 und danach: `docs/PLAN_v1.0.md`.
+- **Fassung 1.0** (= b21, Display „1.0“; `Build/v1.0/NT_Dub_Machine.o`) am Mac gebaut. Entscheidungen Manfred 27.11.2026: Lizenz MIT, Angebot über die NT Gallery. Release-Arbeiten nur nach „Release vorbereiten“ (`docs/PLAN_v1.0.md`, Abschnitt „Nach 1.0“).
 - Details und offene Punkte: `docs/CHANGELOG.md` und `docs/design/step1-2.md` („Step 2 as built“, „Hold above 100 %“).
 - Test-Preset am NT: „Dub Machine Test“ (nie überschreiben). Vor jeder Installation am NT Manfred fragen.
 

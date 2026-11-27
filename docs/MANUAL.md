@@ -1,4 +1,4 @@
-# NT Dub Machine – User Manual (Beta 0.3)
+# NT Dub Machine – User Manual (version 1.0)
 
 One simple chord in, an evolving dub chord out.
 NT Dub Machine is a plug-in for the Expert Sleepers disting NT (firmware 1.19.0 or later).
@@ -218,8 +218,8 @@ shows SHORT.
 
 ## 7. Good to know
 
-- CPU on the NT (48 kHz): about 16–20 % without reverb, up to about 27 % with reverb and up to
-  about 33 % with reverb and grains.
+- CPU on the NT (measured at 48 kHz): about 19 % without reverb, up to about 27 % with reverb and
+  up to 32 % with reverb and grains (Shimmer, Cloud).
 - An output limiter keeps everything within ±5 V.
 - Older presets keep loading; parameters they do not contain get their defaults.
 - The loop audio is not stored; it is gone after power-off.

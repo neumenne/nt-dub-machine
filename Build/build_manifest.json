@@ -1,6 +1,6 @@
 {
   "project": "NT Dub Machine",
-  "version": "0.3 b21 (b19 audio path; grains rendered in 16-sample chunks for CPU; b20 memory change reverted)",
+  "version": "1.0 (= b21 with the release label)",
   "date": "2026-11-27",
   "minimum_firmware": "1.19.0",
   "api_version": 14,
@@ -8,8 +8,8 @@
   "sdk_commit": "6975a630cb5f86de6f8c709f5467f4666bbd4579",
   "sdk_header_sha256": "ec609acff01f5b4f2afcc09ee4af1ee45807f19324c98e503f31b51c2d7da411",
   "compiler": "Arm GNU Toolchain 14.3.Rel1, GCC 14.3.1 20250623",
-  "plugin_sha256": "a5957f6930d6c0913a5de90d3ef07e0ae24d490655442578e191def5569a8c8f",
-  "plugin_bytes": 46604,
+  "plugin_sha256": "8f224a55af1d2e6e4549e800ffd842d83ab8e1b764624024e6f849cde18b9f43",
+  "plugin_bytes": 46600,
   "factory_guid": "NDb1",
   "factory_arm_size_bytes": 96,
   "entry_section": ".text",
@@ -24,11 +24,12 @@
   "wrong_header_negative_test": "passed: API13 and API16 headers rejected (Build/api_pin_negative_test.txt)",
   "dsp_sources_unchanged": false,
   "regression_vs_0_1_1": "exactly 0 V difference at 44.1/48/96 kHz with the new parameters at default and input up to 5 V",
-  "cpu_estimate_percent": "device b20: Shimmer slot 35-36 %, without grains 28 %. b21 to be measured.",
+  "cpu_estimate_percent": "device b21 (same audio code): Shimmer slot 32 % (total 34.5 %), Cloud 32 %, Stutter 30 %, Init 19-20 %",
   "new_build_hardware_tested": false,
   "hardware_smoke_test": "b4 installed 2026-11-25 and running after an NT power cycle (owner read 'NT DUB MACHINE 0.2 b4' on the display). Owner's preset 'Dub Machine Test', specification [16]: slot CPU 19 % (b3 shortly before: 16 %), cores 19/21-22 %, DRAM 8448016, SRAM 3936, DTC 80, ITC 0. smoke_test_plugin specification [8]: passed, 38 parameters, slot CPU 15 x5, core peak 37 with two instances, test slot removed. Worst case on a kept test slot [8] (BP, Resonance 100, Saturation 100, Feedback 110, other values default): slot 17 % x6; slot removed afterwards, owner's 38 values compared and unchanged. Not run: [16] and [32] (do not fit next to the loaded preset). Nothing saved on the device.",
   "published": false,
   "sent": false,
-  "build_label": "NT DUB MACHINE 0.3 b21",
-  "previous_build": "b20: sha256 7f1da09ad79c7b4abe8ef2c89ebc3d829132a6c651e660e76e2d00d090d1aba1, 45688 bytes; on the device since 2026-11-27 (no CPU saving)"
+  "build_label": "NT DUB MACHINE 1.0",
+  "previous_build": "b21: sha256 a5957f6930d6c0913a5de90d3ef07e0ae24d490655442578e191def5569a8c8f, 46604 bytes; on the device since 2026-11-27",
+  "license": "MIT (owner's decision 2026-11-27); distribution via NT Gallery"
 }

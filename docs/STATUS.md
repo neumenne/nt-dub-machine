@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (b21 auf dem NT; alle Gerätetests bis 1.0 erledigt)
+Zuletzt geändert: 27.11.2026 (Fassung 1.0 am Mac fertig)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
@@ -9,9 +9,9 @@ Zuletzt geändert: 27.11.2026 (b21 auf dem NT; alle Gerätetests bis 1.0 erledig
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. **Lizenz** fürs Plugin festlegen (frei für alle, z. B. MIT, oder nur gegen Bezahlung).
-2. **Wo anbieten** (z. B. NT Gallery, GitHub, eigene Seite) und ob die Mail an Os als Entwurf kommen soll.
-3. Danach baue ich Fassung 1.0 (Display ohne „bNN“). Release-Arbeiten erst bei „Release vorbereiten“ (`docs/PLAN_v1.0.md`).
+1. **Fassung 1.0 ist gebaut** (= b21, Display „1.0“; `Build/v1.0/NT_Dub_Machine.o`). Okay, sie auf den NT zu bringen.
+2. Entschieden: Lizenz MIT, Angebot über die NT Gallery. Release-Arbeiten erst bei „Release vorbereiten“.
+3. Auf Wunsch: Entwurf einer Mail an Os (du schickst selbst).
 4. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
 5. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
 
@@ -27,5 +27,5 @@ Zuletzt geändert: 27.11.2026 (b21 auf dem NT; alle Gerätetests bis 1.0 erledig
 - Speicher am NT (b12): DRAM 8.537.184 Byte, SRAM 5.424 Byte. Grains brauchen keinen neuen DRAM.
 
 ## 4. Nächster Schritt laut Bauplan
-- Lizenz und Ort klären, dann Fassung 1.0 bauen (`docs/PLAN_v1.0.md`).
+- 1.0 auf den NT bringen. Danach auf „Release vorbereiten“ warten (`docs/PLAN_v1.0.md`).
 - Dann Werte nach Gehör (Schritt 8 und Grains) → Beta 0.2/0.3 fertig.
