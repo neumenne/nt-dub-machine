@@ -2078,14 +2078,14 @@ static void tableTest() {
         int colour = -1, align = -1;
         fake::drawn.clear();
         w.fac->draw(w.a);
-        bool labelOk = w.textAt(255, 7, label, colour, &align) && label == "0.3 b19" && colour == 4 &&
+        bool labelOk = w.textAt(255, 7, label, colour, &align) && label == "0.3 b20" && colour == 4 &&
                        align == kNT_textRight;
         {
             const fake::Text *t = fake::textAt(255, 7);
             labelOk = labelOk && t && t->size == kNT_textTiny;
         }
         EXPECT(labelOk);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b19") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b20") == 0);
         std::string l0 = line();
         w.v[pMix] = 51;
         std::string l1 = line();
@@ -2241,7 +2241,7 @@ static void handSwitchTest() {
     {
         Unit u;
         EXPECT(dub::Engine().crossfadeAllDivisionChanges && u.e().crossfadeAllDivisionChanges);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b19") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b20") == 0);
         std::printf("     default crossfadeAllDivisionChanges: %s (engine and adapter); label \"%s\"\n",
                     u.e().crossfadeAllDivisionChanges ? "true" : "FALSE", DUB_BUILD_LABEL);
     }

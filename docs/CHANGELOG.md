@@ -431,3 +431,10 @@ Nachtrag 27.11.2026, b18 auf dem NT (Okay von Manfred):
 - **MIX groß im Display:** Beim Drehen am rechten Encoder steht zwei Sekunden lang „MIX 45%“ groß in der Mitte, weil die Hinweiszeile des NT die unteren Balken verdeckt (Manfred).
 - Englisches Handbuch `docs/MANUAL.md`.
 
+Nachtrag 27.11.2026, b19 auf dem NT (Okay von Manfred):
+- Installiert auf leerem „Init“, Kurztest bestanden (65 Regler, Slot 19 %). Hörtest (Manfred): THROW jetzt deutlich, MIX-Anzeige gut lesbar, Stutter passt.
+- CPU am NT: Stutter Slot 29 %, Cloud 32 %, **Shimmer 34 % (gesamt 36,5 %)**; Shimmer ohne Grains 28 %. Die Anzeige im Display ist nicht die Ursache (im NT-Menü gleich hoch). Manfred: „Günstiger machen“.
+
+27.11.2026, Fassung b20 (am Mac fertig):
+- Weniger Speicherzugriffe: Das Echo, die Grains und der Looper lesen und schreiben ein Stereo-Paar jetzt mit einem Zugriff statt zwei. Der Klang ist Sample für Sample gleich wie b19. Ob das am NT CPU spart, zeigt erst die Messung.
+

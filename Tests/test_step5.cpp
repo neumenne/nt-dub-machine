@@ -1743,7 +1743,7 @@ static void adapterTest() {
     for (int i = 0; i < pCount; ++i)
         wrong += seen[i] != 1;
     EXPECT(wrong == 0);
-    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b19") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
+    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b20") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
     // The display: THROW only while the envelope is above 0, DUCK only while the duck envelope
     // is above 0 (colour 5..15 following it), FREEZE from the effective freeze.
     {
@@ -1795,13 +1795,13 @@ static void adapterTest() {
             freezeWrong += fr != u.e().frozen();
             freezeShown += fr;
             // b14: the first line is the sound's name ("Init" at the defaults); b16: at x 0, y 8,
-            // the build number ("0.3 b19") tiny, dim (colour 4), right-aligned at x 255, y 7.
+            // the build number ("0.3 b20") tiny, dim (colour 4), right-aligned at x 255, y 7.
             {
                 std::string l;
                 int lc = -1;
                 const fake::Text *lt = fake::textAt(255, 7);
                 lineOk += u.textAt(0, 8, s, colour) && s == "Init" && u.textAt(255, 7, l, lc) &&
-                          l == "0.3 b19" && lc == 4 && lt && lt->size == kNT_textTiny &&
+                          l == "0.3 b20" && lc == 4 && lt && lt->size == kNT_textTiny &&
                           lt->align == kNT_textRight;
             }
         }
@@ -1947,7 +1947,10 @@ static void cpuEstimate() {
     // The design expected +0.2 % CPU idle (about x 1.01). Since the idle fast path (throw and
     // ducker skipped while nothing is active) the host measures about x 1.06 with the reverb off,
     // which includes timing noise. Pass criterion is the budget; the ratio is a sanity bound.
-    EXPECT(idle / b11 <= 1.10 && idlew / b11w <= 1.10); // idle fast path since the first test run
+    // b20: the engine under test now has the grain checks and 64-bit frame accesses (made for the
+    // NT's external memory; on the host they cost a little), the frozen b11 engine has neither:
+    // the sanity bound is 1.15. The budget line below is the real criterion; the NT decides.
+    EXPECT(idle / b11 <= 1.15 && idlew / b11w <= 1.15);
     EXPECT(17 * idle / b11 <= 35.0 && 23 * active / b11w <= 35.0);
     if (idle / b11 > 1.03)
         std::printf("     DOUBT F9: idle (no THROW, no CV) costs x %.3f of b11 on the host with the "

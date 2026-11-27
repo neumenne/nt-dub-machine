@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (b19 auf dem NT, Hörtest läuft)
+Zuletzt geändert: 27.11.2026 (b20 am Mac fertig; b19 auf dem NT)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
@@ -9,7 +9,9 @@ Zuletzt geändert: 27.11.2026 (b19 auf dem NT, Hörtest läuft)
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. Erledigt: b19 installiert (Okay von Manfred). Jetzt Hörtest THROW, MIX-Anzeige, Stutter, CPU mit Shimmer; dann Stutter mit Loop und CV auf EVOLVE.
+1. b19-Hörtest bestanden (THROW deutlich, MIX gut lesbar, Stutter passt). Shimmer am NT 34 % (gesamt 36,5 %) → b20 soll sparen.
+2. Okay, b20 zu übertragen und die CPU mit Shimmer zu messen.
+3. Danach: Stutter mit Loop und CV auf EVOLVE.
 2. Offen aus Schritt 8: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE.
 3. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
 4. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.

@@ -16,7 +16,8 @@
 // b16 own controls and display (step 7), no zip after Clear,
 // b17 grains (Beta 0.3): GrainCloud, nine parameters, Grain page,
 // b18 sounds Shimmer / Cloud / Stutter with grains, grain display (tag and sparkles),
-// b19 THROW stronger, Stutter GRAIN 85 / density 90, grains at half rate (CPU).
+// b19 THROW stronger, Stutter GRAIN 85 / density 90, grains at half rate (CPU),
+// b20 64-bit frame reads/writes in the delay line and the looper (CPU; same values).
 // From b14 the display shows only the part after
 // "NT DUB MACHINE " (e.g. "0.2 b14"), dim at the right of the first line.
-#define DUB_BUILD_LABEL "NT DUB MACHINE 0.3 b19"
+#define DUB_BUILD_LABEL "NT DUB MACHINE 0.3 b20"

@@ -125,8 +125,8 @@ class DubDelay {
         if (q >= capacity)
             q -= capacity;
         const uint32_t i = (uint32_t)q, j = (i + 1 == capacity) ? 0 : i + 1;
-        const float t = q - i, a = 1.f - t;
-        return Stereo(data[2 * i] * a + data[2 * j] * t, data[2 * i + 1] * a + data[2 * j + 1] * t);
+        const float t = q - i;
+        return mix(loadFrame(data + 2 * i), loadFrame(data + 2 * j), t);
     }
     // For tests and diagnostics.
     bool filterActive() const {

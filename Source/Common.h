@@ -52,6 +52,28 @@ struct Stereo {
     Stereo() = default;
     Stereo(float a, float b) : l(a), r(b) {}
 };
+// b20: one interleaved stereo frame as a single 64-bit access (one VLDR/VSTR.64 on the NT instead
+// of two 32-bit ones; the delay line lives in the slower external memory). The bits are moved
+// unchanged, so the values are exactly the same. p must be 4-byte aligned (it always is: frames
+// start at even float indices).
+typedef double __attribute__((__may_alias__)) FrameBits;
+inline Stereo loadFrame(const float *p) {
+    union {
+        double d;
+        float f[2];
+    } u;
+    u.d = *reinterpret_cast<const FrameBits *>(p);
+    return Stereo(u.f[0], u.f[1]);
+}
+inline void storeFrame(float *p, float l, float r) {
+    union {
+        double d;
+        float f[2];
+    } u;
+    u.f[0] = l;
+    u.f[1] = r;
+    *reinterpret_cast<FrameBits *>(p) = u.d;
+}
 inline Stereo operator+(Stereo a, Stereo b) {
     return {a.l + b.l, a.r + b.r};
 }
