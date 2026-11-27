@@ -369,3 +369,4 @@ Nachtrag 27.11.2026, b14 läuft auf dem NT:
 - **„Dub Machine Test“ lädt mit SOUND = Init** und den gespeicherten Werten (Lowpass 2500, Highpass 200); Hall aus Slot 19 %, gesamt 20 %.
 - **SOUND = Fog über nt_helper:** nach 0,15 s sind alle Werte da (z. B. Lowpass 4500, TONE −35, LP, SPACE 45, Wash 20, EVOLVE 50). Die Rückschreibung des Plugins funktioniert am Gerät. CPU mit Fog: Slot 27 %, gesamt bis 30 % (Grenze 35 %).
 - Hörtest b14: Fog – Wechsel sauber, Klang passt (Manfred).
+- Hörtest b14: Deep Water – Wechsel sauber (auch der Wechsel der Echo-Länge 1/8 punktiert → 1/4 punktiert), Klang passt (Manfred).
