@@ -9,7 +9,7 @@ Zuletzt geändert: 27.11.2026 (Fassung 1.0 am Mac fertig)
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. **Fassung 1.0 ist gebaut** (= b21, Display „1.0“; `Build/v1.0/NT_Dub_Machine.o`). Okay, sie auf den NT zu bringen.
+1. **Fassung 1.0 ist gebaut** (= b21, Display „1.0“; `Build/v1.0/NT_Dub_Machine.o`). Übertragung auf den NT: am 28.11.2026 (Manfred). Auf dem NT läuft bis dahin b21 (gleicher Klang).
 2. Entschieden: Lizenz MIT, Angebot über die NT Gallery. Release-Arbeiten erst bei „Release vorbereiten“.
 3. Auf Wunsch: Entwurf einer Mail an Os (du schickst selbst).
 4. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
