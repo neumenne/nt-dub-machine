@@ -82,3 +82,4 @@ To be filled in after the listening test, one row per sound.
 | Cloud | clean change (1/8 dotted to 1/2), fits as is; slot 27 %, total 29 % |
 | Shimmer | clean change, fits as is |
 | Stutter | clean change, the 1/16 echoes fit (heard without a loop; REPEAT/CHAOS with a loop not yet judged) |
+| Clean | clean change, fits as is |

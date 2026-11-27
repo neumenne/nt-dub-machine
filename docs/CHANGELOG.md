@@ -374,3 +374,4 @@ Nachtrag 27.11.2026, b14 läuft auf dem NT:
 - Hörtest b14: Cloud – Wechsel sauber (Echo-Länge 1/8 punktiert → 1/2), Klang passt (Manfred). CPU mit Cloud: Slot 27 %, gesamt 29 %.
 - Hörtest b14: Shimmer – Wechsel sauber, Klang passt (Manfred).
 - Hörtest b14: Stutter – Wechsel sauber (1/4 → 1/16), schnelle Echos passen (Manfred); ohne Loop gehört, REPEAT/CHAOS mit Loop noch nicht geprüft.
+- Hörtest b14: Clean – Wechsel sauber, Klang passt (Manfred).
