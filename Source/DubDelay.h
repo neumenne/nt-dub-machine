@@ -97,6 +97,37 @@ class DubDelay {
     uint32_t valid() const {
         return filled;
     }
+    uint32_t size() const {
+        return capacity;
+    }
+    // Beta 0.3 grains: read the line 'distance' samples behind the write head (fractional,
+    // linear interpolation), with the same rule as the echo tap: unwritten samples are zero.
+    // Const: the echo path is untouched. distance is clamped to 1 .. capacity - 2.
+    Stereo readBack(float distance) const {
+        float d = clampFinite(distance, 1.f, capacity - 2.f), q = write - d;
+        if (q < 0)
+            q += capacity;
+        if (q >= capacity)
+            q -= capacity;
+        uint32_t i = (uint32_t)q, j = (i + 1 == capacity) ? 0 : i + 1;
+        const float t = q - i;
+        const bool all = filled == capacity;
+        const Stereo a = (all || i < filled) ? Stereo(data[2 * i], data[2 * i + 1]) : Stereo();
+        const Stereo b = (all || j < filled) ? Stereo(data[2 * j], data[2 * j + 1]) : Stereo();
+        return mix(a, b, t);
+    }
+    // The same read for a distance already known to lie inside the written part of the line
+    // (GrainCloud::start checks the whole grain): no written-part test per tap.
+    Stereo readWritten(float distance) const {
+        float d = clampFinite(distance, 1.f, capacity - 2.f), q = write - d;
+        if (q < 0)
+            q += capacity;
+        if (q >= capacity)
+            q -= capacity;
+        const uint32_t i = (uint32_t)q, j = (i + 1 == capacity) ? 0 : i + 1;
+        const float t = q - i, a = 1.f - t;
+        return Stereo(data[2 * i] * a + data[2 * j] * t, data[2 * i + 1] * a + data[2 * j + 1] * t);
+    }
     // For tests and diagnostics.
     bool filterActive() const {
         return svfOn;

@@ -596,7 +596,7 @@ void adapterTests() {
         {"Output L", 0, 64, 13, kNT_unitAudioOutput}, {"Output R", 0, 64, 14, kNT_unitAudioOutput},
         {"Output mode", 0, 1, 0, kNT_unitOutputMode}, {"Clock", 0, 64, 3, kNT_unitCvInput},
         {"Reset CV", 0, 64, 4, kNT_unitCvInput}};
-    CHECK(pCount == 55 && ARRAY_SIZE(parameters) == 55); // b12 appended 6 (step 5)
+    CHECK(pCount == 64 && ARRAY_SIZE(parameters) == 64); // b12 appended 6 (step 5), b17 9
     for (int i = 0; i < 33; ++i) {
         const _NT_parameter &q = parameters[i];
         CHECK(std::strcmp(q.name, old[i].name) == 0);
@@ -679,7 +679,7 @@ void adapterTests() {
     }
     // Every parameter is reachable on exactly one page (SPACE, EVOLVE, SOUND and THROW on
     // Performance, the rest of EVOLVE on its own page right after Reverb, then the Duck page).
-    CHECK(parameterPages.numPages == 9);
+    CHECK(parameterPages.numPages == 10); // b17: Grain after Reverb
     int seen[pCount] = {};
     bool reverbPageFound = false, soundOnPerformance = false, evolvePageFound = false;
     int reverbPageIndex = -1, evolvePageIndex = -1;
@@ -699,10 +699,10 @@ void adapterTests() {
         if (std::strcmp(page.name, "Evolve") == 0) {
             evolvePageFound = true;
             evolvePageIndex = (int)pg;
-            CHECK(page.numParams == 6);
-            static const int want[6] = {pEvolveRate,  pEvolveTone,  pEvolveFeedback,
-                                        pEvolveSpace, pEvolveDrift, pEvolveWidth};
-            for (int k = 0; k < 6; ++k)
+            CHECK(page.numParams == 7); // b17: Evolve grains at the end
+            static const int want[7] = {pEvolveRate,  pEvolveTone,  pEvolveFeedback,
+                                        pEvolveSpace, pEvolveDrift, pEvolveWidth, pEvolveGrains};
+            for (int k = 0; k < 7; ++k)
                 CHECK(page.params[k] == want[k]);
         }
         if (std::strcmp(page.name, "Reverb") == 0) {
@@ -714,14 +714,15 @@ void adapterTests() {
         }
         CHECK(std::strcmp(page.name, "Presets") != 0);
         if (std::strcmp(page.name, "Performance") == 0) {
-            CHECK(page.numParams == 11);
-            // EVOLVE, SOUND, then THROW (b12) at the end.
-            CHECK(page.params[8] == pEvolve && page.params[9] == pSound && page.params[10] == pThrow);
+            CHECK(page.numParams == 12);
+            // EVOLVE, SOUND, THROW (b12), then GRAIN (b17) at the end.
+            CHECK(page.params[8] == pEvolve && page.params[9] == pSound && page.params[10] == pThrow &&
+                  page.params[11] == pGrain);
             soundOnPerformance = onPage[pSound] && onPage[pSpace] && onPage[pEvolve];
         }
     }
     CHECK(reverbPageFound && soundOnPerformance && evolvePageFound);
-    CHECK(evolvePageIndex == reverbPageIndex + 1);
+    CHECK(evolvePageIndex == reverbPageIndex + 2); // b17: Grain in between
     for (int i = 0; i < pCount; ++i)
         CHECK(seen[i] == 1);
     {

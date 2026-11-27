@@ -401,3 +401,18 @@ Nachtrag 27.11.2026, Fassung b16: Schritt 7 eigene Bedienoberfläche (am Mac fer
 
 Nachtrag 27.11.2026, Handbuch:
 - Neues Handbuch auf Deutsch: `docs/HANDBUCH.md` (Schnellstart, Bedienung ab b16, Display, die acht Klänge, alle Regler je Seite, Tipps). README auf den Stand von b16 gebracht. Am Plugin nichts geändert.
+
+## 0.3 (in Arbeit)
+
+27.11.2026, Fassungen b17 und b18 (Grain-Teil; am Mac fertig, noch nicht auf dem NT):
+- **Neu: Grains.** Kleine Klangstücke aus den Echos, neu gemischt (`Source/GrainCloud.*`, Entwurf `docs/design/step9-grains.md`). Kein zusätzlicher Speicher: Die Grains lesen aus der Echo-Leitung.
+- **Neun neue Regler**, hinten angehängt (jetzt 64): GRAIN (Seite Performance, Start 0 = aus), auf der neuen Seite „Grain“: Grain mode (Mist, Shine, Pulse), Grain pitch (−12 bis +12), Grain size, Grain spray, Grain density, Grain reverse, Grain feed; auf der Seite Evolve: Evolve grains.
+- **Mist:** verstreute Wolke. **Shine:** gleichmäßige Kopie in anderer Tonhöhe. **Pulse:** im Takt geschnittene Stücke, auch ohne Loop.
+- **Grain feed** schickt Grains zurück ins Echo (mit Shine +12 steigt der Glanz). Er nimmt dem Echo nie Feedback weg, sondern gibt nach, wenn kein Platz mehr ist. Bei Feedback über 100 % ist er aus.
+- **b18: Klänge mit Grains:** Cloud (Mist, GRAIN 50, Feedback 85 → 80), Shimmer (Shine +12, GRAIN 45, Feed 35, Feedback 70 → 65), Stutter (Pulse 1/16, GRAIN 55). Fog, Deep Water, Tape Echo, Clean und Init bleiben genau wie bisher.
+- **Display:** rechts MIST, SHINE oder PULSE, in der Echo-Anzeige kleine Glitzerpunkte.
+- **Alte Presets** laden mit GRAIN 0 und klingen Sample für Sample wie b16. Ein altes Preset mit Cloud, Shimmer oder Stutter zeigt einen `*`.
+- Geprüft auf dem Mac: alle Tests grün (neu `Tests/test_grains.cpp`, eingefrorene Kopie `Tests/refb16/`), Objektprüfung bestanden, unabhängige Prüfung ohne schweren Fehler. Gefunden und behoben: Knacks bei Clear während Grains (jetzt 5 ms Ausblenden), schleichende Leseposition, Feed nahm dem Echo Feedback weg, Pegelschwankung bei Shine mit Spray.
+- **Rechenlast (Schätzung):** Cloud 31 %, Shimmer 32 %, Stutter 29 % (Grenze 35 %). Dafür nehmen Mist und Pulse bei laufendem Hall höchstens zwei Stimmen. Am NT zu messen.
+- Dateien: `Build/b17/NT_Dub_Machine.o` (44.108 Byte, Zwischenstand), `Build/b18/NT_Dub_Machine.o` (44.764 Byte, sha256 `38b2bb51…`). Display „0.3 b18“.
+

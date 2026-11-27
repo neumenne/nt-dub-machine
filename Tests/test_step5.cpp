@@ -1636,14 +1636,14 @@ static void denormalTest() {
 // F7: adapter metadata and display.
 static void adapterTest() {
     begin("F7");
-    EXPECT(pCount == 55 && ARRAY_SIZE(parameters) == 55);
+    EXPECT(pCount == 64 && ARRAY_SIZE(parameters) == 64); // b17: 9 grain parameters
     EXPECT(pThrow == 49 && pDuckDepth == 50 && pDuckRelease == 51 && pThrowCv == 52 && pDuckCv == 53 &&
            pFreezeCv == 54);
     {
         _NT_algorithmRequirements q{};
         const _NT_factory *fac = (const _NT_factory *)pluginEntry(kNT_selector_factoryInfo, 0);
         fac->calculateRequirements(q, nullptr);
-        EXPECT(q.numParameters == 55);
+        EXPECT(q.numParameters == 64);
         std::printf("     SRAM (sizeof Algorithm) %u bytes on the host; the engine grew by %d bytes vs "
                     "b11 (%zu -> %zu)\n",
                     q.sram, (int)(sizeof(dub::Engine) - sizeof(refb11::Engine)),
@@ -1676,14 +1676,14 @@ static void adapterTest() {
     }
     // Pages: 9, Duck right after Evolve with depth and release, THROW last on Performance,
     // Routing with the three CV inputs at its end, every parameter on exactly one page.
-    EXPECT(parameterPages.numPages == 9);
+    EXPECT(parameterPages.numPages == 10); // b17: Grain
     int seen[pCount] = {}, evolveAt = -1, duckAt = -1;
-    static const char *const names[9] = {"Performance", "Looper", "Transport", "Dub Delay", "Reverb",
-                                         "Evolve",      "Duck", "Rhythm",    "Routing"};
+    static const char *const names[10] = {"Performance", "Looper", "Transport", "Dub Delay", "Reverb",
+                                          "Grain", "Evolve",      "Duck", "Rhythm",    "Routing"};
     for (uint32_t pg = 0; pg < parameterPages.numPages; ++pg) {
         const _NT_parameterPage &p = parameterPages.pages[pg];
         EXPECT(std::strlen(p.name) <= 16);
-        if (pg < 9 && std::strcmp(p.name, names[pg]) != 0)
+        if (pg < 10 && std::strcmp(p.name, names[pg]) != 0)
             std::printf("     REPORT F7: page %u is \"%s\" (expected order: %s)\n", pg, p.name, names[pg]);
         for (int k = 0; k < p.numParams; ++k) {
             CHECK(p.params[k] < pCount);
@@ -1696,7 +1696,7 @@ static void adapterTest() {
             EXPECT(p.numParams == 2 && p.params[0] == pDuckDepth && p.params[1] == pDuckRelease);
         }
         if (!std::strcmp(p.name, "Performance"))
-            EXPECT(p.numParams == 11 && p.params[10] == pThrow && p.params[9] == pSound &&
+            EXPECT(p.numParams == 12 && p.params[11] == pGrain && p.params[10] == pThrow && p.params[9] == pSound &&
                    p.params[8] == pEvolve);
         if (!std::strcmp(p.name, "Routing")) {
             static const int want[10] = {pInL,   pInR,     pOutL,   pOutR,    pOutputMode,
@@ -1711,7 +1711,7 @@ static void adapterTest() {
     for (int i = 0; i < pCount; ++i)
         wrong += seen[i] != 1;
     EXPECT(wrong == 0);
-    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b16") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
+    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b18") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
     // The display: THROW only while the envelope is above 0, DUCK only while the duck envelope
     // is above 0 (colour 5..15 following it), FREEZE from the effective freeze.
     {
@@ -1763,13 +1763,13 @@ static void adapterTest() {
             freezeWrong += fr != u.e().frozen();
             freezeShown += fr;
             // b14: the first line is the sound's name ("Init" at the defaults); b16: at x 0, y 8,
-            // the build number ("0.2 b16") tiny, dim (colour 4), right-aligned at x 255, y 7.
+            // the build number ("0.3 b18") tiny, dim (colour 4), right-aligned at x 255, y 7.
             {
                 std::string l;
                 int lc = -1;
                 const fake::Text *lt = fake::textAt(255, 7);
                 lineOk += u.textAt(0, 8, s, colour) && s == "Init" && u.textAt(255, 7, l, lc) &&
-                          l == "0.2 b16" && lc == 4 && lt && lt->size == kNT_textTiny &&
+                          l == "0.3 b18" && lc == 4 && lt && lt->size == kNT_textTiny &&
                           lt->align == kNT_textRight;
             }
         }

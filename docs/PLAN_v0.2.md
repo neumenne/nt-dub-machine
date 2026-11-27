@@ -130,6 +130,7 @@ Ursprünglicher Wunsch:
 6. **Preset-System** (SOUND, Überblendung, Encoder-Druck = neu laden). Keine eigenen Speicherplätze (gestrichen, siehe Abschnitt 4a). Beim Preset-Wechsel muss ein Sprung der Delay-Länge sauber überblendet werden („Zip“). Gebaut als b14 (27.11.2026); Encoder-Druck kommt mit Schritt 7.
 7. **Eigene Oberfläche** (`hasCustomUi`, `customUi`, `setupUi`, `draw`). Gebaut als b16 (27.11.2026), Entwurf `docs/design/step7-ui.md`; Encoder-Druck links lädt den Klang neu. Noch nicht am Gerät.
 8. Feintuning der Presets am Gerät mit Manfred → **Beta 0.2**.
+9. **Beta 0.3, Grains:** gebaut als b17/b18 (27.11.2026), Entwurf `docs/design/step9-grains.md`. Noch nicht am Gerät.
 
 Nach **jedem** Schritt: `dsp-tester` → `realtime-reviewer` → Build + Audit → `nt-device-tester` → Manfred hört → Commit.
 

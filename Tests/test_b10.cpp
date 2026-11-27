@@ -212,7 +212,7 @@ struct Unit {
         fake::clearScreen();
         fac->draw(a);
         std::string state = "<none>";
-        static const char *const tags[] = {"THROW", "DUCK", "EVO S", "EVO F", "RANDOM", "LIM", "SHORT"};
+        static const char *const tags[] = {"THROW", "DUCK", "EVO S", "EVO F", "MIST", "SHINE", "PULSE", "RANDOM", "LIM", "SHORT"}; // b18: grain modes
         static const char *const bottom[] = {"TONE", "FDBK", "SPACE", "MIX"};
         for (const fake::Text &t : fake::drawn) {
             bool known = false;
@@ -297,10 +297,10 @@ static void soundTest() {
     const _NT_factory *fac = (const _NT_factory *)pluginEntry(kNT_selector_factoryInfo, 0);
     CHECK(fac);
     EXPECT(fac->parameterString && !fac->serialise && !fac->deserialise);
-    EXPECT(pCount == 55 && ARRAY_SIZE(parameters) == 55 && pSound == 41); // b11 7, b12 6 more
+    EXPECT(pCount == 64 && ARRAY_SIZE(parameters) == 64 && pSound == 41); // b11 7, b12 6, b17 9 more
     _NT_algorithmRequirements req{};
     fac->calculateRequirements(req, nullptr);
-    EXPECT(req.numParameters == 55);
+    EXPECT(req.numParameters == 64);
     for (int i = 0; i < pCount; ++i) {
         size_t n = std::strlen(parameters[i].name);
         EXPECT(n >= 1 && n <= 16);
@@ -318,7 +318,7 @@ static void soundTest() {
                 ++pagesWithSound;
                 EXPECT(!std::strcmp(parameterPages.pages[pg].name, "Performance"));
             }
-    EXPECT(pagesWithSound == 1 && parameterPages.numPages == 9); // b11: Evolve, b12: Duck
+    EXPECT(pagesWithSound == 1 && parameterPages.numPages == 10); // b11 Evolve, b12 Duck, b17 Grain
     EXPECT(std::strlen(DUB_BUILD_LABEL) <= 22);
     // parameterString. The buffer is exactly as large as the host promises; the sanitizer build
     // catches any write behind it, the pattern any write behind the terminator.

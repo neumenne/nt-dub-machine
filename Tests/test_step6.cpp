@@ -104,33 +104,41 @@ struct Rng {
 };
 
 // ---- the design (docs/design/step6-sounds.md), typed in again from the document ---------------
-// The 30 sound parameters in the order of the design table, and one row per sound.
-static const int kDesignParams[30] = {
+// The 39 sound parameters in the order of the design table, and one row per sound. b18 (Beta
+// 0.3, docs/design/step9-grains.md): the nine grain parameters appended; Fog, Deep Water, Tape
+// Echo and Clean get the grain defaults, Cloud / Shimmer / Stutter grains, and Cloud Feedback
+// 85 -> 80, Shimmer Feedback 70 -> 65 (the grains add energy).
+enum { kN = 39 };
+static const int kDesignParams[kN] = {
     pRepeat,     pDrift,      pDub,         pChaos,      pMix,         pFeedback,
     pLowpass,    pHighpass,   pDivision,    pPing,       pWidth,       pDensity,
     pComplexity, pTone,       pFilterType,  pResonance,  pSaturation,  pSpace,
     pReverbDecay, pDamping,   pWash,        pEvolve,     pEvolveRate,  pEvolveTone,
-    pEvolveFeedback, pEvolveSpace, pEvolveDrift, pEvolveWidth, pDuckDepth, pDuckRelease};
+    pEvolveFeedback, pEvolveSpace, pEvolveDrift, pEvolveWidth, pDuckDepth, pDuckRelease,
+    pGrain,      pGrainMode,  pGrainPitch,  pGrainSize,  pGrainSpray,  pGrainDensity,
+    pGrainReverse, pGrainFeed, pEvolveGrains};
 static const char *const kDesignNames[8] = {"Fog",     "Deep Water", "Tape Echo", "Cloud",
                                             "Shimmer", "Stutter",    "Clean",     "Init"};
 // Delay division: 0 1/16, 3 1/8, 4 1/8 dotted, 5 1/4, 6 1/4 dotted, 7 1/2. Filter type: 0 Soft,
 // 1 LP, 2 BP, 3 HP. Evolve rate: 0 4, 1 8, 2 16, 3 32, 4 64 bars (Tape Echo and Clean: EVOLVE 0,
 // rate left at the default 8 bars).
-static const int kDesign[7][30] = {
+static const int kDesign[7][kN] = {
     // REP DRF DUB CHA MIX FB  LP    HP  DIV PP WID DEN CPX TONE FLT RES SAT SPC DEC DMP WSH EVO RT T F S D W DD  DR
-    {0, 30, 60, 0, 45, 70, 4500, 100, 4, 1, 110, 1, 2, -35, 1, 10, 30, 45, 55, 60, 20, 50, 3, 1, 1, 1, 1, 1, 100, 80},
-    {0, 15, 55, 5, 40, 65, 3000, 250, 6, 1, 100, 1, 2, -10, 2, 45, 25, 35, 40, 60, 15, 60, 2, 1, 0, 0, 0, 0, 100, 80},
-    {0, 45, 50, 0, 40, 60, 4500, 120, 4, 0, 80, 1, 2, -20, 0, 0, 55, 20, 30, 70, 5, 0, 1, 1, 1, 1, 1, 1, 100, 80},
-    {0, 20, 60, 0, 60, 85, 4500, 80, 7, 1, 130, 1, 2, -25, 1, 0, 20, 60, 70, 70, 35, 50, 4, 1, 1, 1, 1, 1, 100, 200},
-    {0, 10, 50, 0, 50, 70, 6000, 300, 5, 1, 140, 1, 2, 15, 3, 20, 10, 50, 60, 40, 30, 40, 3, 1, 0, 1, 0, 1, 100, 80},
-    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80},
-    {0, 5, 40, 0, 30, 35, 8000, 80, 3, 1, 100, 1, 2, 10, 0, 0, 0, 15, 30, 60, 0, 0, 1, 1, 1, 1, 1, 1, 100, 80}};
+    // then GRAIN, mode (0 Mist, 1 Shine, 2 Pulse), pitch (3 = 0, 6 = +12), size, spray, density,
+    // reverse, feed, Evolve grains (b18)
+    {0, 30, 60, 0, 45, 70, 4500, 100, 4, 1, 110, 1, 2, -35, 1, 10, 30, 45, 55, 60, 20, 50, 3, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},
+    {0, 15, 55, 5, 40, 65, 3000, 250, 6, 1, 100, 1, 2, -10, 2, 45, 25, 35, 40, 60, 15, 60, 2, 1, 0, 0, 0, 0, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},
+    {0, 45, 50, 0, 40, 60, 4500, 120, 4, 0, 80, 1, 2, -20, 0, 0, 55, 20, 30, 70, 5, 0, 1, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},
+    {0, 20, 60, 0, 60, 80, 4500, 80, 7, 1, 130, 1, 2, -25, 1, 0, 20, 60, 70, 70, 35, 50, 4, 1, 1, 1, 1, 1, 100, 200, 50, 0, 3, 75, 60, 70, 20, 15, 1},
+    {0, 10, 50, 0, 50, 65, 6000, 300, 5, 1, 140, 1, 2, 15, 3, 20, 10, 50, 60, 40, 30, 40, 3, 1, 0, 1, 0, 1, 100, 80, 45, 1, 6, 60, 15, 50, 0, 35, 1},
+    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80, 55, 2, 3, 30, 50, 60, 30, 0, 1},
+    {0, 5, 40, 0, 30, 35, 8000, 80, 3, 1, 100, 1, 2, 10, 0, 0, 0, 15, 30, 60, 0, 0, 1, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1}};
 // What a recall of `sound` must leave in parameter p (k-th sound parameter). Init = defaults.
 static int16_t want(int sound, int k) {
     return sound >= 0 && sound < 7 ? (int16_t)kDesign[sound][k] : parameters[kDesignParams[k]].def;
 }
 static bool isSoundParam(int p) {
-    for (int k = 0; k < 30; ++k)
+    for (int k = 0; k < kN; ++k)
         if (kDesignParams[k] == p)
             return true;
     return false;
@@ -140,7 +148,7 @@ static bool isRouting(int p) {
 }
 // Write a sound's values straight into v[] (as a recall in one block would).
 static void applySound(int16_t *v, int sound) {
-    for (int k = 0; k < 30; ++k)
+    for (int k = 0; k < kN; ++k)
         v[kDesignParams[k]] = want(sound, k);
     v[pSound] = (int16_t)sound;
 }
@@ -392,7 +400,7 @@ struct Unit {
     // Writes into v[] that a recall of `sound` must have left (0 = all there).
     int missing(int sound) const {
         int n = 0;
-        for (int k = 0; k < 30; ++k)
+        for (int k = 0; k < kN; ++k)
             n += v[kDesignParams[k]] != want(sound, k);
         return n;
     }
@@ -599,7 +607,9 @@ template <class C> static void automateAll(C &c, Rng &r) {
 // Every knob of the plug-in but SOUND and the routing, to a random value in its range.
 static void randomKnobs(int16_t *v, Rng &r) {
     for (int p = 0; p < pCount; ++p) {
-        if (p == pSound || isRouting(p) || p == pClockSource)
+        // b17: the grain parameters (appended last) stay at their defaults: a b13 preset has none,
+        // and the grains have their own suite (test_grains.cpp).
+        if (p == pSound || isRouting(p) || p == pClockSource || p >= pGrain)
             continue;
         int lo = parameters[p].min, hi = parameters[p].max;
         if (p == pClear || p == pReset)
@@ -1465,7 +1475,7 @@ static void stormRun(double everyMs, double seconds, uint32_t seed) {
     EXPECT(!d.switching() && !d.hasPending && maxRun * 24 <= 2 * 2880 + 48);
     EXPECT(missing == 0 && u.v[pSound] == last);
     if (everyMs < 150)
-        EXPECT(u.host.calls.size() <= 30); // nothing rests 150 ms: at most the final recall
+        EXPECT(u.host.calls.size() <= kN); // nothing rests 150 ms: at most the final recall
     std::printf("     every %5.0f ms for %2.0f s: %ld recalls started, %zu host writes, %ld head "
                 "switches, longest switch %ld ms, pending without a fade %ld, after 1 s rest: %d "
                 "values off the last sound (%s), fade %s; peak %.2f V, NaN/over %ld, denormal %ld\n",
@@ -1587,8 +1597,9 @@ static void recallTest() {
                     "writes in 2 s; later Fog recalls (%zu writes)\n",
                     frames, (double)latchEnd / kSr, "no", u.host.calls.size());
     }
-    // (b) after the latch: only the 30 sound parameters, only differing ones, <= 8 per block,
-    // values in range and as designed, the other 25 untouched, the rest time 150 ms.
+    // (b) after the latch: only the 39 sound parameters, only differing ones, <= 8 per block,
+    // values in range and as designed, every other parameter untouched (b18: the nine grain
+    // parameters are sound parameters now), the rest time 150 ms.
     for (int delay : {0, 1, 3}) {
         for (int frames : {4, 24, 64}) {
             Unit u(frames);
@@ -1616,7 +1627,7 @@ static void recallTest() {
                 }
                 RecallLog g = inspect(u, from, before, s);
                 int differing = 0;
-                for (int k = 0; k < 30; ++k)
+                for (int k = 0; k < kN; ++k)
                     differing += before[kDesignParams[k]] != want(s, k);
                 // First write: the change block + ceil(150 ms / block) blocks (rest counted from
                 // the block after the change).
@@ -1697,12 +1708,12 @@ static void recallTest() {
         u.v[pSound] = 7; // Init
         u.run(u.blocksFor(.5));
         int notDefault = 0;
-        for (int k = 0; k < 30; ++k)
+        for (int k = 0; k < kN; ++k)
             notDefault += u.v[kDesignParams[k]] != parameters[kDesignParams[k]].def;
         bool stayed = u.v[pLoop] == 2 && u.v[pSeed] == 99 && u.v[pBpm] == 133 && u.v[pThrow] == 1 &&
                       u.v[pSpeed] == 150 && u.v[pInL] == 1 && u.v[pOutL] == 13;
         EXPECT(notDefault == 0 && stayed);
-        std::printf("     knobs moved after Cloud: kept for 5 s (%s, no write); Init: %d of 30 not "
+        std::printf("     knobs moved after Cloud: kept for 5 s (%s, no write); Init: %d of 39 not "
                     "at the default; LOOP, Seed, BPM, THROW, Speed, routing unchanged: %s\n",
                     kept ? "yes" : "NO", notDefault, stayed ? "yes" : "NO");
     }
@@ -1838,7 +1849,7 @@ static void soundRenders() {
         EXPECT(u.bad == 0 && u.tiny == 0 && u.peak <= 5.f);
         EXPECT(frac < 5.0);
         EXPECT(tailOk);
-        EXPECT(u.host.calls.size() <= 30 && u.host.faults == 0);
+        EXPECT(u.host.calls.size() <= kN && u.host.faults == 0);
         std::printf("     %-10s peak %.2f V (%.2f dBFS), chord RMS %.1f dBFS, limiter active in "
                     "%.2f %% of the blocks, tail RMS at 5 s %.1f dBFS, at 25 s %.1f dBFS, -60 dB "
                     "after %s s%s\n",
@@ -1932,19 +1943,25 @@ static void cpuEstimate() {
     controlsOf(3, seconds, cloud);
     controlsOf(7, seconds, init);
     auto copy13 = [](refb13::Controls &to, const dub::Controls &c, bool, long) { copyControls(to, c); };
+    // b18: Cloud recalls grains (GRAIN 50, Mist). The b13 comparison is about the head switch
+    // and the recall, so the engine runs Cloud with the grain path off there (to.grain = 0, the
+    // b14..b17 Cloud apart from Feedback 80); Cloud with its grains is timed separately (e18).
     auto copy14 = [](dub::Controls &to, const dub::Controls &c, bool fade, long k) {
         to = c;
+        to.grain = 0.f;
         if (fade) {
             to.division = ((k / 100) & 1) ? 9 : c.division;
             to.divisionJump = true;
         }
     };
-    double e13 = 1e9, e14 = 1e9, e14f = 1e9, u7 = 1e9, uC = 1e9, uW = 1e9, e13i = 1e9;
+    auto copy18 = [](dub::Controls &to, const dub::Controls &c, bool, long) { to = c; };
+    double e13 = 1e9, e14 = 1e9, e14f = 1e9, u7 = 1e9, uC = 1e9, uW = 1e9, e13i = 1e9, e18 = 1e9;
     for (int run = 0; run < 5; ++run) {
         e13i = std::fmin(e13i, timeEngineWith<refb13::Engine>(init, false, &sink, copy13));
         e13 = std::fmin(e13, timeEngineWith<refb13::Engine>(cloud, false, &sink, copy13));
         e14 = std::fmin(e14, timeEngineWith<dub::Engine>(cloud, false, &sink, copy14));
         e14f = std::fmin(e14f, timeEngineWith<dub::Engine>(cloud, true, &sink, copy14));
+        e18 = std::fmin(e18, timeEngineWith<dub::Engine>(cloud, false, &sink, copy18));
         u7 = std::fmin(u7, timeUnit(7, false, false, seconds, &sink));
         uC = std::fmin(uC, timeUnit(3, false, false, seconds, &sink));
         uW = std::fmin(uW, timeUnit(3, true, true, seconds, &sink));
@@ -1958,6 +1975,9 @@ static void cpuEstimate() {
                 "%.2f (x %.3f of b13 Cloud); adapter b14 Init %.2f, Cloud %.2f, Cloud + switch "
                 "always running + 8 writes every block %.2f (checksum %g)\n",
                 seconds, e13i, e13, e14, e14 / e13, e14f, e14f / e13, u7, uC, uW, sink);
+    std::printf("     b18: engine Cloud with its grains (GRAIN 50 Mist) %.2f us (x %.3f of b13 Cloud, "
+                "x %.3f of Cloud without grains)\n",
+                e18, e18 / e13, e18 / e14);
     std::printf("     host-to-NT factor %.1f (19 %% of 500 us / %.2f us host per Init block)\n",
                 factor, u7);
     const double ntC = 19 * uC / u7, ntW = 19 * uW / u7;
@@ -1984,11 +2004,11 @@ static void tableTest() {
     // SOUND: 0..7, default 7, strings.
     const _NT_parameter &q = parameters[pSound];
     EXPECT(pSound == 41 && q.min == 0 && q.max == 7 && q.def == 7 && q.unit == kNT_unitHasStrings);
-    EXPECT(pCount == 55);
+    EXPECT(pCount == 64); // b17: grains
     // The table in the source equals the design, value for value and parameter for parameter.
-    EXPECT(kSoundParams == 30 && ARRAY_SIZE(soundParams) == 30 && kBuiltIn == 7);
+    EXPECT(kSoundParams == kN && ARRAY_SIZE(soundParams) == kN && kBuiltIn == 7); // b18: 30 -> 39
     int listWrong = 0, tableWrong = 0, rangeWrong = 0, rawRangeWrong = 0, valueWrong = 0;
-    for (int k = 0; k < 30; ++k) {
+    for (int k = 0; k < kN; ++k) {
         listWrong += soundParams[k] != kDesignParams[k];
         for (int k2 = 0; k2 < k; ++k2)
             listWrong += soundParams[k] == soundParams[k2]; // no parameter twice
@@ -1996,18 +2016,18 @@ static void tableTest() {
                      soundParams[k] == pSeed || soundParams[k] == pThrow;
     }
     for (int s = 0; s < 7; ++s)
-        for (int k = 0; k < 30; ++k) {
+        for (int k = 0; k < kN; ++k) {
             const _NT_parameter &p = parameters[soundParams[k]];
             tableWrong += sounds[s][k] != kDesign[s][k];
             rawRangeWrong += sounds[s][k] < p.min || sounds[s][k] > p.max;
             rangeWrong += soundValue(s, k) < p.min || soundValue(s, k) > p.max;
             valueWrong += soundValue(s, k) != sounds[s][k];
         }
-    for (int k = 0; k < 30; ++k)
+    for (int k = 0; k < kN; ++k)
         valueWrong += soundValue(7, k) != parameters[soundParams[k]].def;
     EXPECT(listWrong == 0 && tableWrong == 0 && rawRangeWrong == 0 && rangeWrong == 0 && valueWrong == 0);
-    std::printf("     30 sound parameters as designed (wrong %d, none of SOUND / LOOP / Seed / THROW "
-                "/ routing); 7 x 30 table values against the design: %d differ, %d outside the "
+    std::printf("     39 sound parameters as designed (wrong %d, none of SOUND / LOOP / Seed / THROW "
+                "/ routing); 7 x 39 table values against the design: %d differ, %d outside the "
                 "parameter range (raw), recall values off %d; Init = defaults\n",
                 listWrong, tableWrong, rawRangeWrong, valueWrong);
     // parameterString: 0..7 the names, ASCII, <= 12 characters; nothing else.
@@ -2049,14 +2069,14 @@ static void tableTest() {
         int colour = -1, align = -1;
         fake::drawn.clear();
         w.fac->draw(w.a);
-        bool labelOk = w.textAt(255, 7, label, colour, &align) && label == "0.2 b16" && colour == 4 &&
+        bool labelOk = w.textAt(255, 7, label, colour, &align) && label == "0.3 b18" && colour == 4 &&
                        align == kNT_textRight;
         {
             const fake::Text *t = fake::textAt(255, 7);
             labelOk = labelOk && t && t->size == kNT_textTiny;
         }
         EXPECT(labelOk);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b16") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b18") == 0);
         std::string l0 = line();
         w.v[pMix] = 51;
         std::string l1 = line();
@@ -2212,7 +2232,7 @@ static void handSwitchTest() {
     {
         Unit u;
         EXPECT(dub::Engine().crossfadeAllDivisionChanges && u.e().crossfadeAllDivisionChanges);
-        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b16") == 0);
+        EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.3 b18") == 0);
         std::printf("     default crossfadeAllDivisionChanges: %s (engine and adapter); label \"%s\"\n",
                     u.e().crossfadeAllDivisionChanges ? "true" : "FALSE", DUB_BUILD_LABEL);
     }

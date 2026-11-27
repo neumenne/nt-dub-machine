@@ -1,11 +1,11 @@
-# NT Dub Machine – Handbuch (Beta 0.2, Fassung b16)
+# NT Dub Machine – Handbuch (Beta 0.3, Fassung b18)
 
 Ein einfacher Akkord rein, ein sich entwickelnder Dub-Akkord raus.
 Die NT Dub Machine ist ein Plugin für den Expert Sleepers disting NT (Firmware 1.19.0 oder neuer).
 
-> Stand 27.11.2026. Die Bedienung mit Encodern, Potis und Tasten (Abschnitt 2) kommt mit b16 und
-> ist am Gerät noch nicht geprüft. Bis dahin läuft auf dem NT b14: dort geht alles über das
-> normale Parameter-Menü.
+> Stand 27.11.2026. Die Bedienung mit Encodern, Potis und Tasten (Abschnitt 2) kommt mit b16,
+> die Grains (Seite Grain, Abschnitt 5) mit b17/b18. Beides ist am Gerät noch nicht geprüft. Bis dahin läuft
+> auf dem NT b14: dort geht alles über das normale Parameter-Menü, ohne Grains.
 
 ---
 
@@ -58,9 +58,10 @@ TONE [==|  ]  FDBK [====:]  SPACE [==  ]  MIX [===  ]
   Rechts steht der Zustand: FREEZE, REC (nimmt auf), ARMED (wartet auf den Aufnahmestart),
   STOP, LOOP. Ganz rechts klein die Fassung.
 - **Mitte:** Die Echos laufen als Balken von links nach rechts und werden dunkler. Der Hall
-  erscheint als Nebel dahinter, EVOLVE als langsame Linie. Bei FREEZE steht das Bild still.
+  erscheint als Nebel dahinter, EVOLVE als langsame Linie, Grains als kleine Glitzerpunkte
+  (bei Shine nach oben: oben, nach unten: unten). Bei FREEZE steht das Bild still.
 - **Rechts klein:** THROW, DUCK (Ducker drückt), EVO S / EVO F (EVOLVE langsam/schnell),
-  RANDOM (Rhythmus-Ereignis), LIM (Begrenzer arbeitet), SHORT (Loop gekürzt, weil der Speicher
+  MIST / SHINE / PULSE (Grains laufen), RANDOM (Rhythmus-Ereignis), LIM (Begrenzer arbeitet), SHORT (Loop gekürzt, weil der Speicher
   nicht reicht).
 - **Unten:** Balken für TONE, FDBK (Strich bei 100 %), SPACE und MIX.
 
@@ -73,9 +74,9 @@ TONE [==|  ]  FDBK [====:]  SPACE [==  ]  MIX [===  ]
 | **Fog** | dunkel, endlos, der Hauptklang |
 | **Deep Water** | wanderndes Bandpass-Echo |
 | **Tape Echo** | warm, leiernd, gesättigt, schmal |
-| **Cloud** | Fläche mit langem Hall |
-| **Shimmer** | heller und luftig |
-| **Stutter** | rhythmisch, schnelle Echos (REPEAT und CHAOS wirken, sobald ein Loop läuft) |
+| **Cloud** | Fläche mit langem Hall und einer Grain-Wolke (Mist) |
+| **Shimmer** | heller und luftig, mit Glanz eine Oktave höher (Shine) |
+| **Stutter** | rhythmisch, im Takt zerhackt (Pulse), auch ohne Loop |
 | **Clean** | einfaches, klares Echo |
 | **Init** | Startwerte des Plugins |
 
@@ -86,7 +87,9 @@ TONE [==|  ]  FDBK [====:]  SPACE [==  ]  MIX [===  ]
 - Der Wechsel ist weich. Ändert sich die Echo-Länge, wird umgeblendet wie bei einem
   Tonkopf-Wechsel, ohne „Zip“.
 - Beim Laden eines NT-Presets wird kein Klang von selbst geladen. Deine gespeicherten Werte bleiben.
-- Cloud, Shimmer und Stutter werden mit dem Grain-Teil (Beta 0.3) noch reicher.
+- Ab b18 bringen Cloud, Shimmer und Stutter Grains mit. Ein altes Preset, das mit einem dieser
+  drei Klänge gespeichert wurde, zeigt deshalb einen `*`. Der Klang bleibt, wie er gespeichert war.
+  Mit Encoder-Druck links lädst du die neue Fassung des Klangs.
 
 ---
 
@@ -106,6 +109,7 @@ TONE [==|  ]  FDBK [====:]  SPACE [==  ]  MIX [===  ]
 | EVOLVE | 0–100 % (0) | Stärke der langsamen Veränderung |
 | SOUND | Fog … Init (Init) | Klang wählen |
 | THROW | Off/On (Off) | Signal lauter ins Echo werfen |
+| GRAIN | 0–100 % (0) | Menge der Grains (0 = aus) |
 
 ### Seite Looper
 | Regler | Wirkung |
@@ -148,11 +152,26 @@ Ohne Clock-Signal läuft das Echo nach 2 Sekunden im letzten Tempo weiter (Displ
 | Damping | 0–100 % (60) | Hall dunkler (0 hell, 100 sehr dunkel) |
 | Wash | 0–100 % (0) | Teil des Halls zurück ins Echo, verwischt sanft |
 
+### Seite Grain (ab b17)
+Grains sind kleine Klangstücke aus den Echos, neu gemischt. Sie klingen dunkel wie die Echos
+und laufen auch bei FREEZE weiter. Steht DUB DELAY auf 0, gibt es keine Grains.
+
+| Regler | Bereich (Start) | Wirkung |
+|---|---|---|
+| Grain mode | Mist, Shine, Pulse (Mist) | Mist: verstreute Wolke. Shine: gleichmäßige Kopie in anderer Tonhöhe. Pulse: im Takt geschnittene Stücke |
+| Grain pitch | −12, −7, −5, 0, +5, +7, +12 (0) | Tonhöhe in Halbtönen |
+| Grain size | 0–100 % (50) | Länge der Stücke (bei Pulse: 1/32, 1/16, 1/8, 1/4 Note) |
+| Grain spray | 0–100 % (30) | wie weit zurück gegriffen wird und wie breit im Stereobild |
+| Grain density | 0–100 % (50) | wie dicht die Stücke kommen (bei Pulse: Wahrscheinlichkeit pro 1/16) |
+| Grain reverse | 0–100 % (0) | Anteil rückwärts gespielter Stücke |
+| Grain feed | 0–100 % (0) | wie viel zurück ins Echo geht; mit Shine +12 steigt der Glanz nach oben |
+
 ### Seite Evolve
 | Regler | Wirkung |
 |---|---|
 | Evolve rate | 4, 8, 16, 32 oder 64 Takte (8) pro Veränderung |
 | Evolve tone / feedback / space / drift / width | welche Klangteile EVOLVE bewegt (alle an) |
+| Evolve grains | ob EVOLVE auch die Grains bewegt (an) |
 
 EVOLVE verändert nur den Klang, nicht den Loop. Bei Feedback über 100 % bleibt das Halten erhalten.
 
@@ -194,12 +213,14 @@ unter 60 BPM), wird er gekürzt und das Display zeigt SHORT.
 - **Hall dosieren:** SPACE 35, Reverb decay 40 passt gut zu Feedback 55.
 - **Echos bei Kick wegdrücken:** Kick-Gate an „Duck CV“, Duck depth 100, Duck release 80 ms.
 - **Wurf ins Echo:** Taste 1 kurz halten, während ein Akkord klingt, dann loslassen.
+- **Glanz:** Grain mode Shine, Grain pitch +12, GRAIN 45, Grain feed 35 (wie im Klang Shimmer).
 
 ---
 
 ## 7. Gut zu wissen
 
-- Rechenlast am NT: etwa 16–19 % ohne Hall, bis etwa 27 % mit Hall (Grenze 35 %).
+- Rechenlast am NT: etwa 16–19 % ohne Hall, bis etwa 27 % mit Hall, mit Hall und Grains
+  geschätzt bis etwa 31–35 % (Grenze 35 %; am Gerät noch zu messen).
 - Der Begrenzer am Ausgang hält alles bei ±5 V.
 - Alte Presets laden weiter. Fehlende neue Regler bekommen ihren Startwert.
 - Der Loop wird nicht gespeichert. Nach dem Ausschalten ist er weg.

@@ -1,6 +1,7 @@
 #pragma once
 #include "DubDelay.h"
 #include "Evolve.h"
+#include "GrainCloud.h"
 #include "Limiter.h"
 #include "PlateReverb.h"
 #include "RhythmEngine.h"
@@ -29,6 +30,12 @@ struct Controls {
     // a Delay division change then switches heads instead of gliding (no pitch "zip").
     bool divisionJump = false;
     float duckDepth = 1.f, duckRelease = .08f; // 0..1, seconds (owner's choice, b13)
+    // Appended in Beta 0.3 (grains). grain == 0 (the default) leaves the engine exactly as it
+    // was: nothing of the grain path runs.
+    float grain = 0, grainSize = .5f, grainSpray = .3f, grainDensity = .5f, grainReverse = 0,
+          grainFeed = 0;
+    int grainMode = 0, grainPitch = 3; // GrainCloud::Mode, index into GrainCloud::ratio
+    bool evolveGrains = true;
 };
 // The controls EVOLVE may move, as the engine uses them (equal to Controls at depth 0).
 struct Effective {
@@ -85,6 +92,16 @@ class Engine {
     float duckHeld = 0, duckEnv = 0, duckAtk = .01f, duckRel = .0001f, lastDuckRelease = -1;
     void prepareReverb();
     void resetClock();
+    // Beta 0.3 grains. grainWork: anything of the grain path must run this block (level or
+    // feed not yet at 0, or grains still sounding); otherwise the path is skipped entirely.
+    Smooth grainS, feedS;
+    float grainTarget = 0, feedTarget = 0, grainA = .3f, lastGrainLow = -1;
+    // Clear: the grain bus fades from its last value to 0 over 5 ms instead of jumping.
+    Stereo grainLp, grainLast;
+    uint32_t clearLeft = 0, clearLen = 240;
+    float invClear = 1.f / 240.f;
+    bool grainWork = false;
+    void prepareGrains();
 
   public:
     Controls c;
@@ -94,6 +111,7 @@ class Engine {
     TapeCharacter tape;
     Limiter limiter;
     PlateReverb reverb;
+    GrainCloud grains;
     // Tuning value (not a parameter): how far the direct wet signal steps back at SPACE 100
     // (0.6 = down to 0.4, 0 = echoes stay as loud). The owner chose 0.6 by ear (2026-11-25).
     float directDip = .6f;
@@ -107,7 +125,11 @@ class Engine {
     uint32_t ticks = 0;
     // Display meters (step 7, b16): the largest echo and reverb level (volts) since the adapter
     // last reset them. They only observe the audio; nothing reads them inside the engine.
-    float echoPeak = 0, reverbPeak = 0;
+    float echoPeak = 0, reverbPeak = 0, grainPeak = 0;
+    // Beta 0.3, for the display: the grain level after smoothing (0 = off).
+    float grainLevel() const {
+        return grainS.value;
+    }
     void meterReverb(Stereo r) {
         const float a = fabsf(r.l), b = fabsf(r.r), m = a > b ? a : b;
         if (m > reverbPeak)

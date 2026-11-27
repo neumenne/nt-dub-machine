@@ -1,31 +1,28 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (Handbuch geschrieben; b16 wartet auf Übertragung)
+Zuletzt geändert: 27.11.2026 (b18 mit Grains am Mac fertig; Übertragung später)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b14** („0.2 b14“, 35.000 Byte, installiert 27.11.2026 etwa 07:37 Uhr).
-- **Am Mac fertig, noch nicht auf dem NT:** b15 (Echo-Länge auch von Hand sauber umblenden) und **b16** (Schritt 7: eigene Bedienung mit Encodern, Potis und Tasten, neues Display, kein „Zip“ nach Clear; 38.188 Byte). b16 enthält b15. Auf Manfreds Wunsch wird alles später zusammen übertragen.
-- **Neu:** Handbuch auf Deutsch `docs/HANDBUCH.md` (Bedienung, Display, Klänge, alle Regler, Tipps); README auf den aktuellen Stand gebracht.
+- **Am Mac fertig, noch nicht auf dem NT:** b15 (Echo-Länge von Hand sauber umblenden), b16 (eigene Bedienung und Display), **b18** (Beta 0.3: Grains Mist/Shine/Pulse, neue Seite „Grain“, Cloud/Shimmer/Stutter mit Grains; 44.764 Byte, Display „0.3 b18“). b18 enthält alles davor.
+- Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. **Wenn du bereit bist:** Okay, b16 auf den NT zu bringen (Claude lädt „Init“ über den Datei-Browser, installiert, Kurztest, lädt „Dub Machine Test“ wieder). Danach Hörtest Schritt für Schritt: Echo-Länge von Hand drehen; jedes Bedienelement; ob das NT-Menü weiter erreichbar ist.
-2. Danach Schritt 8: Die acht Klänge passen laut Hörtest b14 schon. Offen nur: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE, Wahl MIX 1 % pro Raste und EVOLVE langsam/schnell. Dann ist Beta 0.2 fertig.
-3. Wenn du magst: Handbuch lesen und sagen, was unklar ist.
-4. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
-5. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
+1. **Wenn du bereit bist:** Okay, b18 auf den NT zu bringen (Claude lädt „Init“ über den Datei-Browser, installiert, Kurztest, lädt „Dub Machine Test“ wieder).
+2. Danach Hörtest Schritt für Schritt: Bedienung (Encoder, Potis, Tasten, NT-Menü erreichbar), Echo-Länge von Hand, dann Grains: Cloud, Shimmer, Stutter, und GRAIN von Hand in Mist/Shine/Pulse. CPU mit Cloud und Shimmer messen.
+3. Offen aus Schritt 8: Stutter mit Loop (REPEAT/CHAOS), CV auf EVOLVE, MIX 1 % pro Raste, EVOLVE langsam/schnell.
+4. Zum Vorhören am Mac (ohne NT): `Tests/out/sound_Cloud_b18.wav`, `sound_Shimmer_b18.wav`, `sound_Stutter_b18.wav`, `grain_mist.wav`, `grain_shine12_feed.wav`, `grain_pulse.wav`.
+5. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
+6. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
 
 ## 3. Letzte Testergebnisse
-- Mac-Tests (b16): alle grün (neu `Tests/test_step7.cpp`), Objektprüfung bestanden, Review ohne schweren Fehler; Klang Sample für Sample gleich b15. CPU geschätzt 25–27 % mit SPACE 35.
-- Mac-Tests (b15): alle grün, Objektprüfung bestanden, unabhängige Prüfung ohne Fehler.
-- Mac-Tests (b14): alle grün (`sh Tests/run.sh`, neu `Tests/test_step6.cpp`), Objektprüfung bestanden, Review ohne schweren Fehler. CPU geschätzt höchstens etwa 28 % (Cloud).
-- **NT b14:** Kurztest bestanden (56 Regler, Slot 19 %). Mit Fog Slot 27 %, gesamt bis 30 % (Grenze 35 %).
-- Bekannt (seit 0.1.1): starker Sprung der Delay-Länge mit Filter Soft gibt einen kurzen lauten „Zip“; wird für Schritt 6 wichtig.
-- Höhen des Halls bei Dauersignal (b7, bezogen auf 500 Hz): Damping 30: 4 kHz −15 dB, 8 kHz −47 dB; Damping 100: 2 kHz −39 dB. b6 hatte bei Damping 100 nur −10 dB bei 4 kHz.
-- **NT b12:** Kurztest bestanden (56 Regler). Hall aus Slot 19 %, gesamt 20 %; mit Hall und Ducker Slot 25 %, gesamt bis 26,5 % (Grenze 35 %). Speicher: DRAM 8.537.184 Byte, SRAM 5.424 Byte.
-- **Hörtest b6 (Manfred, 25.11.2026):** Hall zu hell, auch bei Damping 100. Gut: SPACE 35, Reverb decay 40, Feedback 55. Wash sanft richtig, Echos bei SPACE 100 passen.
-- CPU am NT, Manfreds Preset: Slot 16 bis 19 % (Grenze 35 %), Kerne bis 19 % / 22 %.
-- Härtester Fall (Test-Slot: BP, Resonance 100, Saturation 100, Feedback 110): Slot 17 %. Auf Manfreds Preset geschätzt etwa 21 %.
-- Offen: warum der Slot mal 16 %, mal 19 % zeigt; härtester Fall im eigenen Preset (BP, Resonance 100, Saturation 100, Feedback 110).
+- Mac-Tests (b18): alle grün (neu `Tests/test_grains.cpp`), Objektprüfung bestanden, unabhängige Prüfung ohne schweren Fehler. Mit GRAIN 0 Sample für Sample gleich b16; Fog, Deep Water, Tape Echo, Clean, Init unverändert.
+- CPU geschätzt (b18): Cloud 31 %, Shimmer 32 %, Stutter 29 % (Grenze 35 %). Ein strengerer Bezug ergibt bis 35,4 %. Erst die Messung am NT entscheidet.
+- Mac-Tests (b16): alle grün; Klang gleich b15. CPU geschätzt 25–27 % mit SPACE 35.
+- **NT b14:** Kurztest bestanden (56 Regler, Slot 19 %). Mit Fog Slot 27 %, gesamt bis 30 %.
+- **Hörtest b14:** alle acht Klänge wechseln sauber und passen.
+- Speicher am NT (b12): DRAM 8.537.184 Byte, SRAM 5.424 Byte. Grains brauchen keinen neuen DRAM.
 
 ## 4. Nächster Schritt laut Bauplan
-- b16 auf den NT (mit Manfreds Okay), Hörtest der Bedienung. Dann Schritt 8 (Feintuning der Klänge am Gerät mit Manfred) → Beta 0.2.
+- b18 auf den NT (mit Manfreds Okay), Hörtest Bedienung und Grains, CPU messen.
+- Dann Werte nach Gehör (Schritt 8 und Grains) → Beta 0.2/0.3 fertig.

@@ -84,4 +84,16 @@ if [ "$s7" -ne 0 ]; then
     echo "FAILED: step 7 tests (see the FAIL lines above)"
     status=1
 fi
+# Build b17 (Beta 0.3 grains: GrainCloud, DubDelay::readBack, nine parameters): the same two
+# flavours, through the adapter and at the engine, against the frozen b16 engine, delay and
+# adapter (refb16). The long form also prints the CPU estimate and writes Tests/out/grain_*.wav.
+gr=0
+${HOST_CXX:-clang++} -std=c++11 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_grains.cpp -o ../Build/host/test_grains
+../Build/host/test_grains || gr=1
+${HOST_CXX:-clang++} -std=c++11 -O2 -ffp-contract=off -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_grains.cpp -o ../Build/host/test_grains_soak
+../Build/host/test_grains_soak --soak || gr=1
+if [ "$gr" -ne 0 ]; then
+    echo "FAILED: grain tests (see the FAIL lines above)"
+    status=1
+fi
 exit "$status"

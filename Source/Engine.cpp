@@ -19,6 +19,9 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate, float *reverbM
     limiter.init(sr);
     beatSamples = sr * .5f;
     rhythm.reset(c.seed);
+    grains.init(sr, c.seed);
+    clearLen = (uint32_t)(sr * .005f);
+    invClear = 1.f / (float)clearLen;
     mixS.value = c.mix;
     driftS.value = c.drift;
     dubS.value = c.dub;
@@ -65,6 +68,7 @@ void Engine::prepare() {
     if (c.seed != oldSeed) {
         rhythm.reset(c.seed);
         evolver.reseed(c.seed); // continues from where the curves are
+        grains.reseed(c.seed);
         oldSeed = c.seed;
     }
     if (c.external != oldExternal) {
@@ -90,6 +94,10 @@ void Engine::prepare() {
         // it glide up through fresh input (a short pitched "zip" after every Clear before b16).
         lastDivision = -1;
         tape.clear();
+        grains.clear(); // the line they read is empty now
+        grainLp = {};
+        if (grainWork) // the last grain sound fades out over 5 ms (no click)
+            clearLeft = clearLen;
         // The reverb fades out, is flushed and comes back empty.
         flushWanted = reverbState != kReverbOff;
     }
@@ -168,6 +176,60 @@ void Engine::prepare() {
     }
     if (reverbPresent)
         prepareReverb();
+    prepareGrains();
+}
+// Beta 0.3 grains, once per block after the reverb (it shares the loop headroom with Wash).
+void Engine::prepareGrains() {
+    float level = clamp(finiteOr(c.grain, 0.f), 0.f, 1.f);
+    GrainSettings g;
+    g.mode = c.grainMode;
+    g.pitch = c.grainPitch;
+    g.size = c.grainSize;
+    g.spray = c.grainSpray;
+    g.density = c.grainDensity;
+    g.reverse = c.grainReverse;
+    const float d = evolver.depth();
+    if (d > 0.f && c.evolveGrains && level > 0.f) {
+        // Multiplied: GRAIN 0 stays 0, EVOLVE never wakes the grains.
+        level *= 1.f - .30f * d * evolver.value(1);
+        g.spray = finiteOr(g.spray, 0.f) * (1.f + .5f * d * evolver.value(3));
+        g.size = finiteOr(g.size, 0.f) * (1.f + .4f * d * evolver.value(2));
+    }
+    grainTarget = clamp(finiteOr(level, 0.f), 0.f, 1.3f);
+    grainS.value = settle(grainS.value, grainTarget, 1e-5f);
+    // Feed into the echo: fades out between 90 and 100 % effective feedback, off in hold.
+    const float f = clamp(finiteOr(fx.feedback, 0.f), 0.f, DubDelay::maxFeedback());
+    feedTarget = grainTarget > 0.f
+                     ? .5f * clamp(finiteOr(c.grainFeed, 0.f), 0.f, 1.f) * clamp((1.f - f) * 10.f, 0.f, 1.f)
+                     : 0.f;
+    feedS.value = settle(feedS.value, feedTarget, 1e-5f);
+    grainWork = grainTarget > 0.f || grainS.value > 0.f || feedS.value > 0.f || !grains.idle() ||
+                clearLeft > 0;
+    if (!grainWork) {
+        grainLp = grainLast = {};
+        return;
+    }
+    // CPU: while the reverb runs Mist and Pulse use two voices (Pulse three without it), so the
+    // worst case (Cloud: Mist with SPACE 60) stays under budget. Pulse slices of 1/16 (Stutter)
+    // need only one.
+    int voices = GrainCloud::kVoices;
+    if (g.mode == GrainCloud::kPulse)
+        voices = reverbState == kReverbOn ? 2 : 3;
+    else if (g.mode == GrainCloud::kMist && reverbState == kReverbOn)
+        voices = 2;
+    grains.configure(g, beatSamples, voices);
+    // The grain bus is darkened like the loop: a one-pole at the loop low-pass, moved by TONE.
+    {
+        float low = clamp(finiteOr(c.lowpass, 4500.f), 200.f, sr * .4f);
+        const float t = clamp(finiteOr(fx.tone, 0.f), -1.f, 1.f);
+        low *= t < 0.f ? expf(2.7725887f * t) : expf(1.0397208f * t);
+        low = clamp(low, 40.f, sr * .4f);
+        if (low != lastGrainLow) {
+            grainA = onePole(sr, low);
+            lastGrainLow = low;
+        }
+    }
+    grainLp = {tidy(grainLp.l), tidy(grainLp.r)};
 }
 // EVOLVE, once per block: the curves move on the bar grid, the effective controls follow.
 // At depth 0 the effective controls are exactly the knobs (the modulation is skipped).
@@ -454,7 +516,7 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
             send = colored * (amount + throwG * boost);
         }
     }
-    float feedback = fx.feedback;
+    float feedback = fx.feedback, washUsed = 0.f;
     if (reverbState == kReverbOn) {
         feedback = delayFeedback;
         float gain = washS.tick(washTarget, smooth);
@@ -463,8 +525,40 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
         float room = top - delay.currentFeedback();
         if (!(gain <= room))
             gain = room;
-        if (gain > 0.f)
+        if (gain > 0.f) {
             send = send + reverb.wash() * gain;
+            washUsed = gain;
+        }
+    }
+    Stereo grainTail;
+    if (grainWork) {
+        // Beta 0.3: grains read the line before this sample is written (always behind the head).
+        const float level = grainS.tick(grainTarget, smooth);
+        const Stereo raw = grains.process(delay, grainTarget > 0.f, tick);
+        grainLp = grainLp + (raw + grainLp * (-1.f)) * grainA;
+        Stereo bus = grainLp * level;
+        if (clearLeft) {
+            // Clear: fade from the last value (the line and the grains are empty now).
+            bus = grainLast * ((float)--clearLeft * invClear);
+        } else {
+            grainLast = bus;
+        }
+        float fg = feedS.tick(feedTarget, smooth);
+        if (fg > 0.f && !clearLeft) { // no feed during the Clear fade (the line is fresh)
+            // The feed yields to the loop, the Feedback knob never does: the grains (at most
+            // about twice the line, times the level, up to 1.3 with EVOLVE) fed back stay
+            // inside the headroom left after the echo feedback and Wash, max(0.97, Feedback).
+            const float top = (fx.feedback < 1.f && fx.feedback > .97f) ? fx.feedback : .97f;
+            const float room = (top - delay.currentFeedback() - washUsed) /
+                               (2.f * (level > 1.f ? level : 1.f));
+            if (!(fg <= room))
+                fg = room > 0.f ? room : 0.f;
+            send = send + bus * fg;
+        }
+        grainTail = bus * (1.5f * amount);
+        const float a = fabsf(grainTail.l), b = fabsf(grainTail.r), m = a > b ? a : b;
+        if (m > grainPeak)
+            grainPeak = m;
     }
     Stereo echo = delay.process(send, beatSamples * delayBeats(c.division), feedback,
                                 pingS.tick(c.ping ? 1.f : 0.f, smooth), mod, smooth);
@@ -508,6 +602,8 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
     if (duck == 1.f) {
         // Exactly the path without a ducker.
         wet = colored + echo * amount;
+        if (grainWork)
+            wet = wet + grainTail;
         if (reverbState != kReverbOff) {
             // The reverb hears the full wet signal; SPACE only lowers what is heard directly.
             float mono = (wet.l + wet.r) * .5f;
@@ -524,6 +620,8 @@ Stereo Engine::process(Stereo in, float clk, float rst, float throwCv, float duc
         // full wet signal and the feedback loop is untouched, so the tail pumps, it does not
         // get holes.
         Stereo tail = echo * amount;
+        if (grainWork)
+            tail = tail + grainTail;
         wet = colored + tail;
         if (reverbState != kReverbOff) {
             float mono = (wet.l + wet.r) * .5f;

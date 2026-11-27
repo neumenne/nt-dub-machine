@@ -12,6 +12,7 @@
 #include "../Source/DubDelay.cpp"
 #include "../Source/Engine.cpp"
 #include "../Source/Evolve.cpp"
+#include "../Source/GrainCloud.cpp"
 #include "../Source/PlateReverb.cpp"
 #include "../Source/RhythmEngine.cpp"
 #include "../Source/TapeCharacter.cpp"

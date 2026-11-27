@@ -67,6 +67,16 @@ enum Param {
     pThrowCv,
     pDuckCv,
     pFreezeCv,
+    // Appended in Beta 0.3 b17 (grains). GRAIN 0 (the default) changes nothing.
+    pGrain,
+    pGrainMode,
+    pGrainPitch,
+    pGrainSize,
+    pGrainSpray,
+    pGrainDensity,
+    pGrainReverse,
+    pGrainFeed,
+    pEvolveGrains,
     pCount
 };
 // SOUND value space, fixed for good: 0-6 are reserved for the built-in presets of plan step 6,
@@ -83,6 +93,8 @@ static const char *const densityNames[] = {"Quarter", "Eighth", "Sixteenth"};
 static const char *const filterNames[] = {"Soft", "LP", "BP", "HP"};
 static const char *const evolveRateNames[] = {"4 bars", "8 bars", "16 bars", "32 bars", "64 bars"};
 static const int evolveRateBars[] = {4, 8, 16, 32, 64};
+static const char *const grainModeNames[] = {"Mist", "Shine", "Pulse"};
+static const char *const grainPitchNames[] = {"-12", "-7", "-5", "0", "+5", "+7", "+12"};
 // Feedback maximum in percent (was 94 in Beta 0.1.1). 0..94 keep their meaning; above 100 the
 // echoes are held: 110 holds what is in the delay, without filtering it again on every pass.
 enum { kFeedbackMaxPercent = 110 };
@@ -138,15 +150,26 @@ static const _NT_parameter parameters[] = {
     {"Duck depth", 0, 100, 100, kNT_unitPercent, 0, nullptr},
     {"Duck release", 80, 300, 80, kNT_unitMs, 0, nullptr},
     NT_PARAMETER_CV_INPUT("Throw CV", 0, 0) NT_PARAMETER_CV_INPUT("Duck CV", 0, 0)
-        NT_PARAMETER_CV_INPUT("Freeze CV", 0, 0)};
+        NT_PARAMETER_CV_INPUT("Freeze CV", 0, 0)
+    {"GRAIN", 0, 100, 0, kNT_unitPercent, 0, nullptr},
+    {"Grain mode", 0, 2, 0, kNT_unitEnum, 0, grainModeNames},
+    {"Grain pitch", 0, 6, 3, kNT_unitEnum, 0, grainPitchNames},
+    {"Grain size", 0, 100, 50, kNT_unitPercent, 0, nullptr},
+    {"Grain spray", 0, 100, 30, kNT_unitPercent, 0, nullptr},
+    {"Grain density", 0, 100, 50, kNT_unitPercent, 0, nullptr},
+    {"Grain reverse", 0, 100, 0, kNT_unitPercent, 0, nullptr},
+    {"Grain feed", 0, 100, 0, kNT_unitPercent, 0, nullptr},
+    {"Evolve grains", 0, 1, 1, kNT_unitEnum, 0, offOn}};
 static_assert(ARRAY_SIZE(parameters) == pCount, "One table row per parameter");
 static const uint8_t performance[] = {pLoop, pRepeat, pDrift,  pDub,    pChaos, pMix,
-                                      pTone, pSpace,  pEvolve, pSound, pThrow};
-// SPACE, EVOLVE, SOUND and THROW live on the Performance page; every parameter sits on exactly
+                                      pTone, pSpace,  pEvolve, pSound, pThrow, pGrain};
+// SPACE, EVOLVE, SOUND, THROW and GRAIN live on the Performance page; every parameter sits on exactly
 // one page.
 static const uint8_t duckPage[] = {pDuckDepth, pDuckRelease};
 static const uint8_t evolvePage[] = {pEvolveRate,  pEvolveTone,  pEvolveFeedback,
-                                     pEvolveSpace, pEvolveDrift, pEvolveWidth};
+                                     pEvolveSpace, pEvolveDrift, pEvolveWidth, pEvolveGrains};
+static const uint8_t grainPage[] = {pGrainMode,    pGrainPitch,   pGrainSize, pGrainSpray,
+                                    pGrainDensity, pGrainReverse, pGrainFeed};
 static const uint8_t reverbPage[] = {pReverbDecay, pDamping, pWash};
 static const uint8_t looper[] = {pRecord, pFreeze, pReverse, pOverdub, pSpeed, pClear};
 static const uint8_t transport[] = {pBpm, pClockSource, pPpqn, pRun, pReset};
@@ -162,6 +185,7 @@ static const _NT_parameterPage pages[] = {
     {"Transport", ARRAY_SIZE(transport), 0, {0, 0}, transport},
     {"Dub Delay", ARRAY_SIZE(delayPage), 0, {0, 0}, delayPage},
     {"Reverb", ARRAY_SIZE(reverbPage), 0, {0, 0}, reverbPage},
+    {"Grain", ARRAY_SIZE(grainPage), 0, {0, 0}, grainPage},
     {"Evolve", ARRAY_SIZE(evolvePage), 0, {0, 0}, evolvePage},
     {"Duck", ARRAY_SIZE(duckPage), 0, {0, 0}, duckPage},
     {"Rhythm", ARRAY_SIZE(randomPage), 0, {0, 0}, randomPage},
@@ -179,22 +203,27 @@ static const uint8_t soundParams[] = {
     pLowpass,    pHighpass,    pDivision,      pPing,           pWidth,      pDensity,
     pComplexity, pTone,        pFilterType,    pResonance,      pSaturation, pSpace,
     pReverbDecay, pDamping,    pWash,          pEvolve,         pEvolveRate, pEvolveTone,
-    pEvolveFeedback, pEvolveSpace, pEvolveDrift, pEvolveWidth,  pDuckDepth,  pDuckRelease};
+    pEvolveFeedback, pEvolveSpace, pEvolveDrift, pEvolveWidth,  pDuckDepth,  pDuckRelease,
+    // b18 (Beta 0.3): the grain parameters. Old presets keep GRAIN 0 (a recall never runs
+    // while a preset loads); Fog, Deep Water, Tape Echo and Clean set the grain defaults.
+    pGrain, pGrainMode, pGrainPitch, pGrainSize, pGrainSpray, pGrainDensity, pGrainReverse,
+    pGrainFeed, pEvolveGrains};
 enum { kSoundParams = ARRAY_SIZE(soundParams), kBuiltIn = kSoundInit };
-static_assert(kSoundParams == 30, "Thirty sound parameters");
+static_assert(kSoundParams == 39, "Thirty-nine sound parameters (30 + 9 grain, b18)");
 static const char *const soundNames[] = {"Fog",     "Deep Water", "Tape Echo", "Cloud",
                                          "Shimmer", "Stutter",    "Clean",     "Init"};
 static_assert(ARRAY_SIZE(soundNames) == kSoundInit + 1, "One name per SOUND value");
 // One row per built-in sound, values in parameter units, in the order of soundParams.
 static const int16_t sounds[kBuiltIn][kSoundParams] = {
     // REP DRF DUB CHA MIX  FB    LP   HP DIV PP WID DEN CPX TONE FLT RES SAT SPC DEC DMP WSH EVO RT  T  F  S  D  W DDP DREL
-    {0, 30, 60, 0, 45, 70, 4500, 100, 4, 1, 110, 1, 2, -35, 1, 10, 30, 45, 55, 60, 20, 50, 3, 1, 1, 1, 1, 1, 100, 80},  // Fog
-    {0, 15, 55, 5, 40, 65, 3000, 250, 6, 1, 100, 1, 2, -10, 2, 45, 25, 35, 40, 60, 15, 60, 2, 1, 0, 0, 0, 0, 100, 80},  // Deep Water
-    {0, 45, 50, 0, 40, 60, 4500, 120, 4, 0, 80, 1, 2, -20, 0, 0, 55, 20, 30, 70, 5, 0, 1, 1, 1, 1, 1, 1, 100, 80},     // Tape Echo
-    {0, 20, 60, 0, 60, 85, 4500, 80, 7, 1, 130, 1, 2, -25, 1, 0, 20, 60, 70, 70, 35, 50, 4, 1, 1, 1, 1, 1, 100, 200},  // Cloud
-    {0, 10, 50, 0, 50, 70, 6000, 300, 5, 1, 140, 1, 2, 15, 3, 20, 10, 50, 60, 40, 30, 40, 3, 1, 0, 1, 0, 1, 100, 80},  // Shimmer
-    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80},   // Stutter
-    {0, 5, 40, 0, 30, 35, 8000, 80, 3, 1, 100, 1, 2, 10, 0, 0, 0, 15, 30, 60, 0, 0, 1, 1, 1, 1, 1, 1, 100, 80}};       // Clean
+    // then GRAIN MODE PITCH SIZE SPRAY DENS REV FEED EVG (b18; Cloud FB 85->80, Shimmer FB 70->65)
+    {0, 30, 60, 0, 45, 70, 4500, 100, 4, 1, 110, 1, 2, -35, 1, 10, 30, 45, 55, 60, 20, 50, 3, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},  // Fog
+    {0, 15, 55, 5, 40, 65, 3000, 250, 6, 1, 100, 1, 2, -10, 2, 45, 25, 35, 40, 60, 15, 60, 2, 1, 0, 0, 0, 0, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},  // Deep Water
+    {0, 45, 50, 0, 40, 60, 4500, 120, 4, 0, 80, 1, 2, -20, 0, 0, 55, 20, 30, 70, 5, 0, 1, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1},  // Tape Echo
+    {0, 20, 60, 0, 60, 80, 4500, 80, 7, 1, 130, 1, 2, -25, 1, 0, 20, 60, 70, 70, 35, 50, 4, 1, 1, 1, 1, 1, 100, 200, 50, 0, 3, 75, 60, 70, 20, 15, 1},  // Cloud
+    {0, 10, 50, 0, 50, 65, 6000, 300, 5, 1, 140, 1, 2, 15, 3, 20, 10, 50, 60, 40, 30, 40, 3, 1, 0, 1, 0, 1, 100, 80, 45, 1, 6, 60, 15, 50, 0, 35, 1},  // Shimmer
+    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80, 55, 2, 3, 30, 50, 60, 30, 0, 1},  // Stutter
+    {0, 5, 40, 0, 30, 35, 8000, 80, 3, 1, 100, 1, 2, 10, 0, 0, 0, 15, 30, 60, 0, 0, 1, 1, 1, 1, 1, 1, 100, 80, 0, 0, 3, 50, 30, 50, 0, 0, 1}};  // Clean
 enum { kColumns = 54 }; // 54 columns x 4 pixels = the left 216 pixels of the display
 struct Algorithm : _NT_algorithm {
     Engine engine;
@@ -221,12 +250,12 @@ struct Algorithm : _NT_algorithm {
     bool throwByButton = false;
     // Display history (written by step(), read by draw()): one column per 1/32 note, newest at
     // index head, older ones to the right. Levels 0..15; throwMark: THROW was active.
-    uint8_t echoCol[kColumns] = {}, reverbCol[kColumns] = {};
+    uint8_t echoCol[kColumns] = {}, reverbCol[kColumns] = {}, grainCol[kColumns] = {};
     int8_t evolveCol[kColumns] = {};
     bool throwMark[kColumns] = {};
     uint8_t head = 0;
     uint32_t colSamples = 0;
-    float colEcho = 0, colReverb = 0;
+    float colEcho = 0, colReverb = 0, colGrain = 0;
     bool colThrow = false;
 };
 static int16_t soundValue(int sound, int k) {
@@ -337,7 +366,8 @@ static void history_step(Algorithm &a, int n) {
     auto &e = a.engine;
     a.colEcho = fmaxf(a.colEcho, finiteOr(e.echoPeak, 0.f));
     a.colReverb = fmaxf(a.colReverb, finiteOr(e.reverbPeak, 0.f));
-    e.echoPeak = e.reverbPeak = 0.f;
+    a.colGrain = fmaxf(a.colGrain, finiteOr(e.grainPeak, 0.f));
+    e.echoPeak = e.reverbPeak = e.grainPeak = 0.f;
     a.colThrow = a.colThrow || e.throwLevel() > .05f;
     a.colSamples += (uint32_t)n;
     const float bpm = clampFinite(e.tempo(), 20.f, 400.f);
@@ -351,11 +381,12 @@ static void history_step(Algorithm &a, int n) {
         a.head = (uint8_t)(a.head ? a.head - 1 : kColumns - 1);
         a.echoCol[a.head] = level15(a.colEcho);
         a.reverbCol[a.head] = level15(a.colReverb);
+        a.grainCol[a.head] = level15(a.colGrain);
         const float curve = e.evolveDepth() > 0.f ? finiteOr(e.evolveCurve(0), 0.f) : 0.f;
         a.evolveCol[a.head] = (int8_t)limitInt((int)(curve * 100.f), -100, 100);
         a.throwMark[a.head] = a.colThrow;
     }
-    a.colEcho = a.colReverb = 0.f;
+    a.colEcho = a.colReverb = a.colGrain = 0.f;
     a.colThrow = false;
 }
 static void step(_NT_algorithm *self, float *buses, int by4) {
@@ -409,6 +440,15 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
     c.throwOn = v[pThrow];
     c.duckDepth = v[pDuckDepth] * .01f;
     c.duckRelease = v[pDuckRelease] * .001f;
+    c.grain = v[pGrain] * .01f;
+    c.grainMode = v[pGrainMode];
+    c.grainPitch = v[pGrainPitch];
+    c.grainSize = v[pGrainSize] * .01f;
+    c.grainSpray = v[pGrainSpray] * .01f;
+    c.grainDensity = v[pGrainDensity] * .01f;
+    c.grainReverse = v[pGrainReverse] * .01f;
+    c.grainFeed = v[pGrainFeed] * .01f;
+    c.evolveGrains = v[pEvolveGrains];
     a.engine.prepare();
     int n = by4 * 4;
     auto read = [&](int route, int i) {
@@ -552,6 +592,26 @@ static bool draw(_NT_algorithm *self) {
             NT_drawShapeI(kNT_rectangle, x, centre - h, x + 2, centre + h, colour);
         }
     }
+    {
+        // Grains (b18): one or two sparkle pixels per column at fixed pseudo-random heights;
+        // Shine pitched up sparkles in the upper half, pitched down in the lower half.
+        const bool shine = v[pGrainMode] == GrainCloud::kShine;
+        const int pitch = v[pGrainPitch] - 3;
+        const int lo = shine && pitch > 0 ? top + 1 : (shine && pitch < 0 ? centre + 1 : top + 1);
+        const int span = shine && pitch != 0 ? centre - top - 2 : bottom - top - 2;
+        for (int k = 0; k < kColumns; ++k) {
+            const int i = (head + k) % kColumns, level = a.grainCol[i];
+            if (!level)
+                continue;
+            const int x = 4 * k + 1, colour = limitInt(level + 2, 3, 15);
+            const int y = lo + (i * 37 + 11) % span;
+            NT_drawShapeI(kNT_line, x, y, x, y, colour);
+            if (level > 7) {
+                const int y2 = lo + (i * 53 + 29) % span;
+                NT_drawShapeI(kNT_line, x + 1, y2, x + 1, y2, colour);
+            }
+        }
+    }
     if (e.evolveDepth() > 0.f) {
         int lastY = centre - a.evolveCol[head] * 16 / 100;
         for (int k = 1; k < kColumns; ++k) {
@@ -578,6 +638,11 @@ static bool draw(_NT_algorithm *self) {
         if (mode != kEvolveOff) // glows brighter and dimmer with the tone curve
             tag(mode == kEvolveSlow ? "EVO S" : "EVO F",
                 5 + limitInt((int)(5.f * (e.evolveCurve(0) + 1.f) + .5f), 0, 10));
+    }
+    if (e.grainLevel() > 0.f) { // the grain mode, glowing with the grain level
+        static const char *const words[] = {"MIST", "SHINE", "PULSE"};
+        tag(words[limitInt(v[pGrainMode], 0, 2)],
+            5 + limitInt((int)(10.f * e.grainLevel() + .5f), 0, 10));
     }
     if (e.randomActive)
         tag("RANDOM", 8);

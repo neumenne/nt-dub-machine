@@ -903,7 +903,7 @@ static void displayTest() {
         const fake::Text *name = fake::textAt(0, 8), *label = fake::textAt(255, 7),
                          *tempo = fake::textAt(118, 8), *bpm = fake::textAt(121, 8);
         EXPECT(name && name->s == "Init" && name->colour == 15 && name->size == kNT_textNormal);
-        EXPECT(label && label->s == "0.2 b16" && label->colour == 4 && label->size == kNT_textTiny &&
+        EXPECT(label && label->s == "0.3 b18" && label->colour == 4 && label->size == kNT_textTiny &&
                label->align == kNT_textRight);
         EXPECT(tempo && tempo->s == "120" && tempo->align == kNT_textRight && bpm && bpm->s == "BPM");
         // Bottom labels and bars: four boxes, the FDBK mark at 100 %.
@@ -974,7 +974,7 @@ static void displayTest() {
         EXPECT(s0 == "" && s1 == "FREEZE" && s2 == "STOP" && (s3 == "REC" || s3 == "ARMED"));
         std::printf("     line 1: \"%s\" x 0, tempo \"%s\" right at 118, label \"%s\" tiny colour %d "
                     "right at 255; state: \"%s\" / \"%s\" / \"%s\" / \"%s\"\n",
-                    name ? "Init" : "?", "120", "0.2 b16", 4, s0.c_str(), s1.c_str(), s2.c_str(),
+                    name ? "Init" : "?", "120", "0.3 b18", 4, s0.c_str(), s1.c_str(), s2.c_str(),
                     s3.c_str());
     }
     // Random states through the adapter: everything stays on the screen, at most 5 tags.
@@ -1007,8 +1007,9 @@ static void displayTest() {
         EXPECT(u.bad == 0 && u.guardsIntact() && u.host.faults == 0);
     }
     EXPECT(sc.outside == 0 && sc.badColour == 0 && sc.tagOverflow == 0 && sc.falseReturn == 0);
-    // Bound: 54 mist + 54 bars + 53 EVOLVE segments + 4 boxes + 4 bars + 1 mark.
-    EXPECT(sc.maxShapes <= 170 && sc.maxTexts <= 20);
+    // Bound: 54 mist + 54 bars + 53 EVOLVE segments + 4 boxes + 4 bars + 1 mark, and since b18 up
+    // to two grain sparkles per column (108).
+    EXPECT(sc.maxShapes <= 278 && sc.maxTexts <= 20);
     std::printf("     %ld frames: draw false %ld, outside the screen %ld, colour out of 0..15 %ld, "
                 "tags beyond y 50 or more than 5: %ld; at most %ld shapes and %ld texts per frame\n",
                 sc.frames, sc.falseReturn, sc.outside, sc.badColour, sc.tagOverflow, sc.maxShapes,
