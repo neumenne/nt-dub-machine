@@ -15,6 +15,7 @@ void Engine::init(float *m, uint32_t lf, uint32_t df, float rate, float *reverbM
     lostAfter = (uint32_t)(sr * 2.f);
     loop.init(m, lf, sr);
     delay.init(m + lf * 2, df);
+    delay.setFadeLength((uint32_t)(sr * .06f));
     limiter.init(sr);
     beatSamples = sr * .5f;
     rhythm.reset(c.seed);
@@ -128,6 +129,13 @@ void Engine::prepare() {
     if (!c.external || (clockLost && !measured))
         beatSamples = sr * 60.f / clamp(c.bpm, 40.f, 240.f);
     delayFeedback = fx.feedback;
+    if (c.division != lastDivision) {
+        // A new Delay division: a head switch after a SOUND change (or always, if chosen);
+        // otherwise the delay time glides as it always has.
+        if (lastDivision >= 0 && (c.divisionJump || crossfadeAllDivisionChanges))
+            delay.jumpTo(beatSamples * delayBeats(c.division));
+        lastDivision = c.division;
+    }
     {
         // THROW: the extra send fades out between 90 and 100 % effective feedback (smoothstep),
         // so a throw near or in hold adds at most the normal full send.

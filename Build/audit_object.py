@@ -37,7 +37,11 @@ entry=asm.split('<pluginEntry>:',1)[1].split('\n\n',1)[0]
 assert re.search(r'moveq\s+r0, #14\b',entry),'Inspect generated version-selector code'
 undefined=subprocess.check_output([prefix+'nm','-u',str(obj)],text=True)
 actual={line.split()[-1] for line in undefined.splitlines() if line.strip()}
-assert actual=={'NT_drawText','NT_globals','NT_intToString','_GLOBAL_OFFSET_TABLE_','expf','memset'},actual
+# Since b14 (built-in sounds): the parameter setter and its two index helpers, all in API 14
+# and proven on firmware 1.19.0 with b9.
+allowed={'NT_drawText','NT_globals','NT_intToString','_GLOBAL_OFFSET_TABLE_','expf','memset',
+ 'NT_setParameterFromAudio','NT_algorithmIndex','NT_parameterOffset'}
+assert actual==allowed,actual^allowed
 print('PASS vendored api.h is the official v1.19.0 header (API14)')
 print('PASS ELF32 ARM EABI / Cortex-M7 Thumb-2 / FPv5 hard-float')
 print('PASS pluginEntry global Thumb function in .text; version branch returns 14')

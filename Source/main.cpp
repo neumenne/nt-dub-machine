@@ -71,7 +71,7 @@ enum Param {
 };
 // SOUND value space, fixed for good: 0-6 are reserved for the built-in presets of plan step 6,
 // 7 is Init. Step 6 only moves the minimum down to 0.
-enum { kSoundInit = 7 };
+enum { kSoundFirst = 0, kSoundInit = 7 };
 static const char *const loopNames[] = {"1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars"};
 static const char *const delayNames[] = {"1/16",       "1/8 triplet", "1/16 dotted", "1/8",
                                          "1/8 dotted", "1/4",         "1/4 dotted",  "1/2",
@@ -126,7 +126,7 @@ static const _NT_parameter parameters[] = {
     {"Reverb decay", 0, 100, 40, kNT_unitPercent, 0, nullptr},
     {"Damping", 0, 100, 60, kNT_unitPercent, 0, nullptr},
     {"Wash", 0, 100, 0, kNT_unitPercent, 0, nullptr},
-    {"SOUND", kSoundInit, kSoundInit, kSoundInit, kNT_unitHasStrings, 0, nullptr},
+    {"SOUND", kSoundFirst, kSoundInit, kSoundInit, kNT_unitHasStrings, 0, nullptr},
     {"EVOLVE", 0, 100, 0, kNT_unitPercent, 0, nullptr},
     {"Evolve rate", 0, 4, 1, kNT_unitEnum, 0, evolveRateNames},
     {"Evolve tone", 0, 1, 1, kNT_unitEnum, 0, offOn},
@@ -171,9 +171,49 @@ static const _NT_parameterPages parameterPages = {ARRAY_SIZE(pages), pages};
 enum { kLoopSecondsMin = 8, kLoopSecondsMax = 32, kLoopSecondsDefault = 16 };
 static const _NT_specification specs[] = {
     {"Loop seconds", kLoopSecondsMin, kLoopSecondsMax, kLoopSecondsDefault, kNT_typeSeconds}};
+// Built-in sounds (step 6, design docs/design/step6-sounds.md). A sound sets these 30
+// parameters; everything else (loop length, the running take, transport, routing, THROW,
+// Seed, the CV inputs) stays as it is. Init (SOUND 7) sets the parameter defaults.
+static const uint8_t soundParams[] = {
+    pRepeat,     pDrift,       pDub,           pChaos,          pMix,        pFeedback,
+    pLowpass,    pHighpass,    pDivision,      pPing,           pWidth,      pDensity,
+    pComplexity, pTone,        pFilterType,    pResonance,      pSaturation, pSpace,
+    pReverbDecay, pDamping,    pWash,          pEvolve,         pEvolveRate, pEvolveTone,
+    pEvolveFeedback, pEvolveSpace, pEvolveDrift, pEvolveWidth,  pDuckDepth,  pDuckRelease};
+enum { kSoundParams = ARRAY_SIZE(soundParams), kBuiltIn = kSoundInit };
+static_assert(kSoundParams == 30, "Thirty sound parameters");
+static const char *const soundNames[] = {"Fog",     "Deep Water", "Tape Echo", "Cloud",
+                                         "Shimmer", "Stutter",    "Clean",     "Init"};
+static_assert(ARRAY_SIZE(soundNames) == kSoundInit + 1, "One name per SOUND value");
+// One row per built-in sound, values in parameter units, in the order of soundParams.
+static const int16_t sounds[kBuiltIn][kSoundParams] = {
+    // REP DRF DUB CHA MIX  FB    LP   HP DIV PP WID DEN CPX TONE FLT RES SAT SPC DEC DMP WSH EVO RT  T  F  S  D  W DDP DREL
+    {0, 30, 60, 0, 45, 70, 4500, 100, 4, 1, 110, 1, 2, -35, 1, 10, 30, 45, 55, 60, 20, 50, 3, 1, 1, 1, 1, 1, 100, 80},  // Fog
+    {0, 15, 55, 5, 40, 65, 3000, 250, 6, 1, 100, 1, 2, -10, 2, 45, 25, 35, 40, 60, 15, 60, 2, 1, 0, 0, 0, 0, 100, 80},  // Deep Water
+    {0, 45, 50, 0, 40, 60, 4500, 120, 4, 0, 80, 1, 2, -20, 0, 0, 55, 20, 30, 70, 5, 0, 1, 1, 1, 1, 1, 1, 100, 80},     // Tape Echo
+    {0, 20, 60, 0, 60, 85, 4500, 80, 7, 1, 130, 1, 2, -25, 1, 0, 20, 60, 70, 70, 35, 50, 4, 1, 1, 1, 1, 1, 100, 200},  // Cloud
+    {0, 10, 50, 0, 50, 70, 6000, 300, 5, 1, 140, 1, 2, 15, 3, 20, 10, 50, 60, 40, 30, 40, 3, 1, 0, 1, 0, 1, 100, 80},  // Shimmer
+    {60, 5, 45, 40, 45, 40, 4500, 300, 0, 1, 120, 2, 3, 0, 2, 30, 20, 15, 30, 60, 0, 40, 1, 1, 0, 0, 0, 1, 100, 80},   // Stutter
+    {0, 5, 40, 0, 30, 35, 8000, 80, 3, 1, 100, 1, 2, 10, 0, 0, 0, 15, 30, 60, 0, 0, 1, 1, 1, 1, 1, 1, 100, 80}};       // Clean
 struct Algorithm : _NT_algorithm {
     Engine engine;
+    // SOUND recall, all in step(), once per block. latch: samples from the first step() during
+    // which SOUND is only followed (a loading NT preset keeps its own values). A new SOUND value
+    // must rest for kSoundRest before it is applied (scrolling past sounds applies only the
+    // last). recall: the SOUND being written (-1 none), cursor: next entry of soundParams.
+    // jumpWindow: samples during which a Delay division change switches heads (no "zip").
+    uint32_t latch = 0, rested = 0, jumpWindow = 0;
+    int16_t lastSound = kSoundInit, seenSound = kSoundInit;
+    int8_t recall = -1;
+    uint8_t cursor = 0;
+    bool started = false;
 };
+static int16_t soundValue(int sound, int k) {
+    const int p = soundParams[k];
+    const _NT_parameter &q = parameters[p];
+    int value = (sound >= 0 && sound < kBuiltIn) ? sounds[sound][k] : q.def;
+    return (int16_t)(value < q.min ? q.min : (value > q.max ? q.max : value));
+}
 static uint32_t frames(const int32_t *s) {
     const int32_t seconds = s ? s[0] : (int32_t)kLoopSecondsDefault;
     return NT_globals.sampleRate * (uint32_t)clamp(seconds, kLoopSecondsMin, kLoopSecondsMax);
@@ -199,10 +239,63 @@ static _NT_algorithm *construct(const _NT_algorithmMemoryPtrs &p, const _NT_algo
 static int limitInt(int x, int a, int b) {
     return x < a ? a : (x > b ? b : x);
 }
+// SOUND, once per block of n samples: wait for SOUND to rest, then write the sound's values
+// into the real NT parameters, at most kWritesPerBlock per block (the engine smooths every
+// control, so the recall is a short cross-fade; a Delay division change switches heads).
+enum { kWritesPerBlock = 8 };
+static void sounds_step(Algorithm &a, int n) {
+    const uint32_t sr = NT_globals.sampleRate, block = (uint32_t)n;
+    const int sound = a.v[pSound];
+    if (!a.started) {
+        a.started = true;
+        a.latch = sr / 2; // 0.5 s from the first block: a loading preset is never overwritten
+    }
+    a.jumpWindow = a.jumpWindow > block ? a.jumpWindow - block : 0;
+    if (a.latch) {
+        a.latch = a.latch > block ? a.latch - block : 0;
+        a.lastSound = a.seenSound = (int16_t)sound;
+        return;
+    }
+    if (sound != a.seenSound) {
+        a.seenSound = (int16_t)sound;
+        a.rested = 0;
+    } else if (sound != a.lastSound) {
+        a.rested += block;
+        if (a.rested >= sr * 3 / 20) { // 150 ms
+            a.lastSound = (int16_t)sound;
+            if (sound >= kSoundFirst && sound <= kSoundInit) {
+                a.recall = (int8_t)sound;
+                a.cursor = 0;
+                a.jumpWindow = sr / 2;
+            }
+        }
+    }
+    if (a.recall < 0)
+        return;
+    const int32_t index = NT_algorithmIndex(&a);
+    if (index < 0) {
+        a.recall = -1;
+        return;
+    }
+    int writes = 0;
+    while (a.cursor < kSoundParams && writes < kWritesPerBlock) {
+        const int k = a.cursor++;
+        const int16_t target = soundValue(a.recall, k);
+        if (a.v[soundParams[k]] != target) {
+            NT_setParameterFromAudio((uint32_t)index, soundParams[k] + NT_parameterOffset(),
+                                     target);
+            ++writes;
+        }
+    }
+    if (a.cursor >= kSoundParams)
+        a.recall = -1;
+}
 static void step(_NT_algorithm *self, float *buses, int by4) {
     auto &a = *static_cast<Algorithm *>(self);
     auto &c = a.engine.c;
     const int16_t *v = a.v;
+    sounds_step(a, by4 * 4);
+    c.divisionJump = a.jumpWindow > 0;
     c.loop = v[pLoop];
     c.repeat = v[pRepeat] * .01f;
     c.drift = v[pDrift] * .01f;
@@ -285,9 +378,31 @@ static void step(_NT_algorithm *self, float *buses, int by4) {
     }
 }
 static bool draw(_NT_algorithm *self) {
-    auto &e = static_cast<Algorithm *>(self)->engine;
+    const Algorithm &a = *static_cast<Algorithm *>(self);
+    auto &e = a.engine;
     char text[24];
-    NT_drawText(4, 24, DUB_BUILD_LABEL);
+    {
+        // First line: the sound's name, with "*" once a sound parameter differs from it (not
+        // while a recall is still writing); the build number small and dim on the right.
+        const int sound = limitInt(a.v[pSound], kSoundFirst, kSoundInit);
+        bool edited = false;
+        if (a.recall < 0 && a.seenSound == a.lastSound) // not while resting or recalling
+            for (int k = 0; k < kSoundParams && !edited; ++k)
+                edited = a.v[soundParams[k]] != soundValue(sound, k);
+        int t = 0;
+        for (const char *q = soundNames[sound]; *q && t < 20; ++q)
+            text[t++] = *q;
+        if (edited)
+            text[t++] = '*';
+        text[t] = 0;
+        NT_drawText(4, 24, text);
+        static const char kPrefix[] = "NT DUB MACHINE ";
+        const char *label = DUB_BUILD_LABEL;
+        bool prefixed = true;
+        for (int i = 0; kPrefix[i]; ++i)
+            prefixed = prefixed && label[i] == kPrefix[i];
+        NT_drawText(196, 24, prefixed ? label + sizeof kPrefix - 1 : label, 6, kNT_textRight);
+    }
     if (e.evolveDepth() > 0.f) // glows brighter and dimmer with the tone curve
         NT_drawText(200, 24, "EVO", 5 + limitInt((int)(5.f * (e.evolveCurve(0) + 1.f) + .5f), 0, 10));
     NT_drawText(4, 36,
@@ -315,9 +430,9 @@ static bool draw(_NT_algorithm *self) {
 }
 // Text for SOUND (the host calls this for kNT_unitHasStrings).
 static int parameterString(_NT_algorithm *, int p, int v, char *buff) {
-    if (p != pSound || v != kSoundInit)
+    if (p != pSound || v < kSoundFirst || v > kSoundInit)
         return 0; // the host shows the number
-    const char *word = "Init";
+    const char *word = soundNames[v];
     int n = 0;
     while (word[n] && n < kNT_parameterStringSize - 1) {
         buff[n] = word[n];

@@ -58,4 +58,17 @@ if [ "$s5" -ne 0 ]; then
     echo "FAILED: step 5 tests (see the FAIL lines above)"
     status=1
 fi
+# Build b14 (step 6: built-in sounds on SOUND, head switch of the delay): the same two
+# flavours, through the adapter with the fake parameter setter and against the frozen b13
+# engine and delay (refb13). The long form also writes Tests/out/sound_*.wav and
+# Tests/out/step6_*.wav and prints the CPU estimate.
+s6=0
+${HOST_CXX:-clang++} -std=c++11 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_step6.cpp -o ../Build/host/test_step6
+../Build/host/test_step6 || s6=1
+${HOST_CXX:-clang++} -std=c++11 -O2 -ffp-contract=off -Wno-c99-designator -Wno-reorder-init-list -I../Vendor test_step6.cpp -o ../Build/host/test_step6_soak
+../Build/host/test_step6_soak --soak || s6=1
+if [ "$s6" -ne 0 ]; then
+    echo "FAILED: step 6 tests (see the FAIL lines above)"
+    status=1
+fi
 exit "$status"

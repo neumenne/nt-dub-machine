@@ -1693,7 +1693,7 @@ static void adapterTest() {
     for (int i = 0; i < pCount; ++i)
         wrong += seen[i] != 1;
     EXPECT(wrong == 0);
-    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b13") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
+    EXPECT(std::strcmp(DUB_BUILD_LABEL, "NT DUB MACHINE 0.2 b14") == 0 && std::strlen(DUB_BUILD_LABEL) <= 22);
     // The display: THROW only while the envelope is above 0, DUCK only while the duck envelope
     // is above 0 (colour 5..15 following it), FREEZE from the effective freeze.
     {
@@ -1739,7 +1739,14 @@ static void adapterTest() {
             bool fr = u.textAt(160, 36, s, colour) && s == "FREEZE";
             freezeWrong += fr != u.e().frozen();
             freezeShown += fr;
-            lineOk += u.textAt(4, 24, s, colour) && s == DUB_BUILD_LABEL;
+            // b14: the first line is the sound's name ("Init" at the defaults), the build number
+            // ("0.2 b14") right-aligned at x 196 in colour 6.
+            {
+                std::string l;
+                int lc = -1;
+                lineOk += u.textAt(4, 24, s, colour) && s == "Init" && u.textAt(196, 24, l, lc) &&
+                          l == "0.2 b14" && lc == 6;
+            }
         }
         int distinct = 0;
         for (int c : colours)

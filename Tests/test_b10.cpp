@@ -286,7 +286,7 @@ static void soundTest() {
     }
     const _NT_parameter &q = parameters[pSound];
     EXPECT(!std::strcmp(q.name, "SOUND") && q.unit == 16 && q.unit == kNT_unitHasStrings);
-    EXPECT(q.min == 7 && q.max == 7 && q.def == 7 && q.scaling == 0 && !q.enumStrings);
+    EXPECT(q.min == 0 && q.max == 7 && q.def == 7 && q.scaling == 0 && !q.enumStrings); // b14: 0..7
     int pagesWithSound = 0;
     for (uint32_t pg = 0; pg < parameterPages.numPages; ++pg)
         for (int k = 0; k < parameterPages.pages[pg].numParams; ++k)
@@ -305,10 +305,13 @@ static void soundTest() {
             for (int v : {-32768, -1, 0, 1, 3, 6, 7, 8, 11, 12, 100, 32767, INT_MAX, INT_MIN}) {
                 std::memset(buffer, 0x7e, kNT_parameterStringSize);
                 int length = fac->parameterString(u.a, p, v, buffer);
+                // b14: 0..7 have names (Fog .. Clean, Init); test_step6 T10 checks them all.
                 if (p == pSound && v == 7) {
                     EXPECT(length == 4 && !std::strcmp(buffer, "Init"));
                     for (int k = 5; k < kNT_parameterStringSize; ++k)
                         EXPECT(buffer[k] == 0x7e);
+                } else if (p == pSound && v >= 0 && v <= 6) {
+                    EXPECT(length >= 1 && length == (int)std::strlen(buffer));
                 } else { // reserved values and everything else: the host shows the number
                     EXPECT(length == 0);
                     for (int k = 0; k < kNT_parameterStringSize; ++k)
@@ -317,7 +320,9 @@ static void soundTest() {
             }
         delete[] buffer;
     }
-    // SOUND does nothing: with a loop recorded, echoes, reverb and random slices running, any
+    // b14: a SOUND change recalls a sound through NT_setParameterFromAudio. This fake host
+    // attaches no instance (NT_algorithmIndex -1), so here the recall gives up and SOUND must
+    // still change nothing; the recall itself is tested in test_step6.cpp. SOUND does nothing: with a loop recorded, echoes, reverb and random slices running, any
     // value in v[pSound] (also values it cannot have) leaves the output bit-identical, and the
     // plug-in writes nothing into v[].
     Unit ref, moved;

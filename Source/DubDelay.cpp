@@ -86,11 +86,24 @@ void DubDelay::hygiene() {
         delay = 1.f;
 }
 
+void DubDelay::jumpTo(float samples) {
+    const float target = clampFinite(samples, 1.f, capacity - 2.f);
+    if (fadeLeft) {
+        pending = target;
+        hasPending = true;
+        return;
+    }
+    oldDelay = delay;
+    jumpDelay = delay = target;
+    fadeLeft = fadeLen;
+}
 Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, float drift,
                          float smooth) {
     lpA += smooth * (lpTarget - lpA);
     hpA += smooth * (hpTarget - hpA);
-    delay += smooth * (clampFinite(samples, 1.f, capacity - 2.f) - delay);
+    // During a head switch the new head stays where it jumped to; afterwards the usual glide
+    // follows the requested time again (tempo changes, clock jitter).
+    delay += smooth * ((fadeLeft ? jumpDelay : clampFinite(samples, 1.f, capacity - 2.f)) - delay);
     fb += smooth * (clampFinite(feedback, 0.f, maxFeedback()) - fb);
     drive += smooth * (driveTarget - drive);
     if (fabsf(driveTarget - drive) < 1e-4f * driveTarget)
@@ -109,6 +122,23 @@ Stereo DubDelay::process(Stereo in, float samples, float feedback, float ping, f
         return (filled == capacity || n < filled) ? Stereo(data[2 * n], data[2 * n + 1]) : Stereo();
     };
     Stereo wet = mix(get(i), get(j), t);
+    if (fadeLeft) {
+        // Head switch: the old head fades out, the new one in (smoothstep, weights sum to 1, so
+        // the loop gain stays at most the larger of the two taps).
+        float da = clampFinite(oldDelay * (1.f + drift), 1.f, capacity - 2.f), qa = write - da;
+        if (qa < 0)
+            qa += capacity;
+        if (qa >= capacity)
+            qa -= capacity;
+        uint32_t ia = (uint32_t)qa, ja = (ia + 1 == capacity) ? 0 : ia + 1;
+        Stereo wetA = mix(get(ia), get(ja), qa - ia);
+        float u = 1.f - (float)fadeLeft * invFade;
+        wet = mix(wetA, wet, u * u * (3.f - 2.f * u));
+        if (--fadeLeft == 0 && hasPending) {
+            hasPending = false;
+            jumpTo(pending);
+        }
+    }
     Stereo x = wet;
     // Silence from the line: flush decaying filter states now instead of waiting for the next
     // block, so they never pass through the denormal range.

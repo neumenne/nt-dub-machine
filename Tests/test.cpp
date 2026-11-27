@@ -622,7 +622,8 @@ void adapterTests() {
     CHECK(pSound == 41);
     {
         const _NT_parameter &q = parameters[pSound];
-        CHECK(std::strcmp(q.name, "SOUND") == 0 && q.min == 7 && q.max == 7 && q.def == 7);
+        // b14 (step 6): 0..7 (seven built-in sounds, 7 = Init), default 7.
+        CHECK(std::strcmp(q.name, "SOUND") == 0 && q.min == 0 && q.max == 7 && q.def == 7);
         CHECK(q.unit == kNT_unitHasStrings && q.scaling == 0 && !q.enumStrings);
     }
     CHECK(kNT_unitHasStrings == 16);

@@ -25,6 +25,9 @@ struct Controls {
          evolveWidth = true;
     // Appended in Beta 0.2 step 5. throwOn false and no CV at the inputs change nothing.
     bool throwOn = false;
+    // Appended in Beta 0.2 step 6. Set by the adapter for a short time after a SOUND change:
+    // a Delay division change then switches heads instead of gliding (no pitch "zip").
+    bool divisionJump = false;
     float duckDepth = 1.f, duckRelease = .08f; // 0..1, seconds (owner's choice, b13)
 };
 // The controls EVOLVE may move, as the engine uses them (equal to Controls at depth 0).
@@ -70,6 +73,7 @@ class Engine {
     float knobTone = 0, knobResonance = 0, toneCurve = 0;
     bool evolveStarted = false;
     void prepareEvolve();
+    int lastDivision = -1;
     // Step 5. THROW: gate (parameter or Throw CV through a Schmitt trigger), envelope g, target
     // send level. Ducker: key from Duck CV with peak hold, envelope, depth. Freeze CV: Schmitt
     // trigger with a lock-out after each change.
@@ -93,6 +97,9 @@ class Engine {
     // Tuning value (not a parameter): how far the direct wet signal steps back at SPACE 100
     // (0.6 = down to 0.4, 0 = echoes stay as loud). The owner chose 0.6 by ear (2026-11-25).
     float directDip = .6f;
+    // Tuning switch (not a parameter): head switch also for Delay division changes by hand.
+    // The owner decides by ear (2026-11-27: only on a SOUND change for now).
+    bool crossfadeAllDivisionChanges = false;
     bool clockLocked = false, randomActive = false, limited = false;
     // True while the source is external and no clock edge arrived for 2 s: the engine then
     // free-runs at the last measured tempo, or at the BPM parameter if none was ever measured.

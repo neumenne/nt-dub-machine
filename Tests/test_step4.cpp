@@ -251,7 +251,7 @@ struct Unit {
         fac->draw(a);
         bool found = false;
         for (const fake::Text &t : fake::drawn)
-            if (t.y == 24 && t.x != 4) {
+            if (t.y == 24 && t.x != 4 && t.x != 196) { // b14: build number at x 196
                 CHECK(!found && t.x == 200 && t.s == "EVO");
                 found = true;
                 colour = t.colour;

@@ -10,5 +10,7 @@
 // b9 user slots (SOUND, Save to), stored in the NT preset; Ping pong smoothed,
 // b10 user slots removed again (owner: no presets stored by the plug-in); SOUND stays, inert,
 // b11 EVOLVE (step 4), b12 THROW, ducker, CV inputs (step 5),
-// b13 ducker defaults depth 100 / release 80 ms (owner's choice on the device).
-#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b13"
+// b13 ducker defaults depth 100 / release 80 ms (owner's choice on the device),
+// b14 built-in sounds (step 6). From b14 the display shows only the part after
+// "NT DUB MACHINE " (e.g. "0.2 b14"), small and dim at the right of the first line.
+#define DUB_BUILD_LABEL "NT DUB MACHINE 0.2 b14"

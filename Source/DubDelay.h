@@ -36,12 +36,29 @@ class DubDelay {
     bool svfOn = false;
     // Write saturator drive D >= 1: y = (5/D) * sat(D * x / 5). D = 1 is the 0.1.1 soft clip.
     float drive = 1, driveTarget = 1;
+    // Head switch (jumpTo): while fadeLeft > 0 the old read position (oldDelay) is cross-faded
+    // into the new one (jumpDelay) instead of gliding the delay time through every length in
+    // between (the gliding read is what makes the loud pitch "zip"). A newer target that arrives
+    // during a fade is kept in pending and starts when the fade ends (newest wins).
+    float oldDelay = 1, jumpDelay = 1, pending = 0, invFade = 1.f / 2880.f;
+    uint32_t fadeLeft = 0, fadeLen = 2880;
+    bool hasPending = false;
 
   public:
     void init(float *memory, uint32_t frames) {
         data = memory;
         capacity = frames;
         clear();
+    }
+    // Length of a head switch in samples (60 ms is set by the engine).
+    void setFadeLength(uint32_t samples) {
+        fadeLen = samples < 1 ? 1 : samples;
+        invFade = 1.f / (float)fadeLen;
+    }
+    // Change the delay time by cross-fading two read heads instead of gliding. Control rate.
+    void jumpTo(float samples);
+    bool switching() const {
+        return fadeLeft > 0;
     }
     void clear() {
         write = filled = 0;
@@ -50,6 +67,8 @@ class DubDelay {
         lp = hp = {};
         ic1 = ic2 = {};
         holdDc = {};
+        fadeLeft = 0;
+        hasPending = false;
     }
     // Control rate. low/high in Hz, tone -1..1 (0 = neutral), resonance and saturation 0..1.
     void configure(float sr, float low, float high, float tone, int filterType, float resonance,
