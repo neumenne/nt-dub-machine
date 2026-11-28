@@ -65,8 +65,8 @@ link only works for visitors once the repository (and so its releases) is public
 
 ## Publishing
 
-Not published. Whether and where to publish (for example GitHub Pages) is the owner's
-decision.
+The demo is hosted at https://neumenne.com/ntdubmachine/lab/ (no GitHub Pages). After a rebuild
+of `web/`, the files in the website's `ntdubmachine/lab/` folder must be replaced as well.
 
 ## How the web host behaves (assumptions about the NT firmware)
 
