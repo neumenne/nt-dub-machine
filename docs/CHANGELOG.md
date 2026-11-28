@@ -449,4 +449,4 @@ Nachtrag 27.11.2026, b19 auf dem NT (Okay von Manfred):
 ## 1.0 (27.11.2026)
 - **Fassung 1.0** = b21 mit Display „1.0“. Klang und Bedienung unverändert.
 - Entscheidungen von Manfred: Lizenz **MIT**, angeboten über die **NT Gallery**. Release-Arbeiten (README, LICENSE, Screenshots, Tag v1.0.0) erst bei „Release vorbereiten“ (`docs/PLAN_v1.0.md`).
-
+- 28.11.2026: **1.0 auf dem NT** installiert (auf leerem „Init“), Kurztest bestanden (65 Regler, Slot 19–20 %), „Dub Machine Test“ neu geladen (Slot 22 %, gesamt 25 %). Nichts gespeichert.

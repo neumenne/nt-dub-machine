@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 27.11.2026 (Fassung 1.0 am Mac fertig)
+Zuletzt geändert: 28.11.2026 (Fassung 1.0 auf dem NT)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
@@ -9,7 +9,7 @@ Zuletzt geändert: 27.11.2026 (Fassung 1.0 am Mac fertig)
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. **Fassung 1.0 ist gebaut** (= b21, Display „1.0“; `Build/v1.0/NT_Dub_Machine.o`). Übertragung auf den NT: am 28.11.2026 (Manfred). Auf dem NT läuft bis dahin b21 (gleicher Klang).
+1. **Fassung 1.0 läuft seit 28.11.2026 auf dem NT** (46.600 Byte; Kurztest bestanden: 65 Regler, Slot 19–20 %; „Dub Machine Test“ lädt sauber). Bitte im Display ablesen, ob „1.0“ oben rechts steht.
 2. Entschieden: Lizenz MIT, Angebot über die NT Gallery. Release-Arbeiten erst bei „Release vorbereiten“.
 3. Auf Wunsch: Entwurf einer Mail an Os (du schickst selbst).
 4. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
@@ -27,5 +27,5 @@ Zuletzt geändert: 27.11.2026 (Fassung 1.0 am Mac fertig)
 - Speicher am NT (b12): DRAM 8.537.184 Byte, SRAM 5.424 Byte. Grains brauchen keinen neuen DRAM.
 
 ## 4. Nächster Schritt laut Bauplan
-- 1.0 auf den NT bringen. Danach auf „Release vorbereiten“ warten (`docs/PLAN_v1.0.md`).
+- Auf „Release vorbereiten“ warten (`docs/PLAN_v1.0.md`, Abschnitt „Nach 1.0“).
 - Dann Werte nach Gehör (Schritt 8 und Grains) → Beta 0.2/0.3 fertig.
