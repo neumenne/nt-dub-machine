@@ -15,6 +15,8 @@ the echoes, THROW and a ducker, with its own full-screen display and hands-on co
 
 Full manual: [docs/MANUAL.md](docs/MANUAL.md) (German: [docs/HANDBUCH.md](docs/HANDBUCH.md)).
 
+Browser demo: **NT Dub Machine Lab** in [web/](web/) runs the same DSP code as WebAssembly (build and run instructions in [web/README.md](web/README.md)).
+
 ---
 
 ## Installation

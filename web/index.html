@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NT Dub Machine Lab</title>
+<meta name="description" content="Try the NT Dub Machine plug-in for the disting NT in the browser: the plug-in's own DSP code, compiled to WebAssembly.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>NT Dub Machine <span>Lab</span></h1>
+    <p class="lead">One simple chord in, an evolving dub chord out. This page runs the plug-in's own
+      code for the Expert Sleepers disting NT, compiled to WebAssembly, right in your browser.</p>
+  </header>
+
+  <section class="panel module" aria-label="Plug-in">
+    <div class="screen-wrap">
+      <canvas id="screen" width="256" height="64" aria-label="Plug-in display"></canvas>
+    </div>
+
+    <div class="sounds" role="group" aria-label="SOUND">
+      <span class="label">SOUND</span>
+      <div id="sounds" class="sound-grid"></div>
+    </div>
+
+    <div class="knobs" id="knobs"></div>
+
+    <div class="buttons">
+      <button id="throw" class="hw" aria-pressed="false" aria-keyshortcuts="T">THROW</button>
+      <button id="freeze" class="hw" aria-pressed="false" aria-keyshortcuts="F">FREEZE</button>
+    </div>
+  </section>
+
+  <section class="panel transport" aria-label="Input and output">
+    <div class="row">
+      <button id="play" class="primary" aria-keyshortcuts="Space">Play</button>
+      <label class="check"><input type="checkbox" id="loop" checked> Loop</label>
+      <div class="source">
+        <span class="label">Input</span>
+        <span id="sourceName">Demo chord (Cm9 stabs, 120 BPM)</span>
+      </div>
+    </div>
+    <div class="row">
+      <label class="file">
+        <input type="file" id="file" accept="audio/*">
+        <span>Load audio file…</span>
+      </label>
+      <button id="demo" class="ghost">Use demo chord</button>
+      <span class="hint">or drop a file on the page</span>
+    </div>
+    <div class="row">
+      <button id="record" class="ghost" aria-pressed="false">Record</button>
+      <button id="render" class="ghost">Render WAV</button>
+      <span id="status" class="hint" role="status"></span>
+    </div>
+  </section>
+
+  <section class="panel get">
+    <div>
+      <h2>Get the plug-in</h2>
+      <p>For the disting NT, firmware 1.19.0 or later. Copy the file to
+        <code>/programs/plug-ins/</code> on the NT's card, or install it with nt_helper.</p>
+    </div>
+    <a id="download" class="primary" href="https://github.com/neumenne/nt-dub-machine/releases/download/v1.0.0/NT_Dub_Machine.o" download>Download NT_Dub_Machine.o</a>
+  </section>
+
+  <footer>
+    <p>Keys: Space play/stop · T hold THROW · F FREEZE · 1–8 SOUND (press the selected sound again to reload it).
+      MIX, TONE, FEEDBACK, SPACE, EVOLVE: drag up/down, scroll, or use the arrow keys; double-click for the default.</p>
+    <p>The sound is the same code as on the NT; the display font is an imitation. MIT license.</p>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

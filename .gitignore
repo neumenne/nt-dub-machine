@@ -6,3 +6,4 @@ Tests/out/
 *.tmp
 .claude/settings.local.json
 .claude/worktrees/
+web/obj/
