@@ -12,7 +12,7 @@ Stand 27.11.2026. Dokument für Manfred, Deutsch.
 
 ## Nach 1.0
 
-**Erst starten, wenn Manfred „Release vorbereiten“ sagt.** Bis dahin nur notiert, nichts davon umsetzen.
+**Gestartet am 28.11.2026 („Release vorbereiten“).** Stand: README, LICENSE, Screenshots, Browser-Demo fertig; Tag v1.0.0 und Release (privates Repo) angelegt. Offen: Repo öffentlich schalten und GitHub Pages (beides Manfred).
 
 ### A. Release (NT Gallery)
 

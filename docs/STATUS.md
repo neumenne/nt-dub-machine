@@ -1,6 +1,6 @@
 # Stand NT Dub Machine
 
-Zuletzt geändert: 28.11.2026 (Fassung 1.0 auf dem NT)
+Zuletzt geändert: 28.11.2026 (Release 1.0 vorbereitet)
 
 ## 1. Stand jetzt
 - **Auf dem NT läuft b18** („0.3 b18“, 44.764 Byte, installiert 27.11.2026 auf leerem „Init“; Kurztest bestanden: 65 Regler, Slot 19–20 %). „Dub Machine Test“ lädt sauber: Slot 22 %, gesamt 23,5 %.
@@ -9,9 +9,9 @@ Zuletzt geändert: 28.11.2026 (Fassung 1.0 auf dem NT)
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. **Fassung 1.0 läuft seit 28.11.2026 auf dem NT** (46.600 Byte; Kurztest bestanden: 65 Regler, Slot 19–20 %; „Dub Machine Test“ lädt sauber). Display zeigt „1.0“ (von Manfred abgelesen).
-2. Entschieden: Lizenz MIT, Angebot über die NT Gallery. Release-Arbeiten erst bei „Release vorbereiten“.
-3. Auf Wunsch: Entwurf einer Mail an Os (du schickst selbst). Für das Release: „Release vorbereiten“ sagen.
+1. **Release v1.0.0 liegt im privaten Repo** (mit `NT_Dub_Machine.o`, README, LICENSE, Screenshots). Öffentlich schalten machst du selbst.
+2. Browser-Demo `web/` ist fertig und lokal getestet; GitHub Pages schaltest du ein, wenn das Repo öffentlich ist.
+3. Danach: Einreichen in der NT Gallery; auf Wunsch Entwurf einer Mail an Os (du schickst selbst).
 4. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
 5. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
 
@@ -27,5 +27,5 @@ Zuletzt geändert: 28.11.2026 (Fassung 1.0 auf dem NT)
 - Speicher am NT (b12): DRAM 8.537.184 Byte, SRAM 5.424 Byte. Grains brauchen keinen neuen DRAM.
 
 ## 4. Nächster Schritt laut Bauplan
-- Auf „Release vorbereiten“ warten (`docs/PLAN_v1.0.md`, Abschnitt „Nach 1.0“).
+- Repo öffentlich schalten und Pages einschalten (Manfred), dann NT Gallery.
 - Dann Werte nach Gehör (Schritt 8 und Grains) → Beta 0.2/0.3 fertig.

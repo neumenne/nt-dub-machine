@@ -450,3 +450,10 @@ Nachtrag 27.11.2026, b19 auf dem NT (Okay von Manfred):
 - **Fassung 1.0** = b21 mit Display „1.0“. Klang und Bedienung unverändert.
 - Entscheidungen von Manfred: Lizenz **MIT**, angeboten über die **NT Gallery**. Release-Arbeiten (README, LICENSE, Screenshots, Tag v1.0.0) erst bei „Release vorbereiten“ (`docs/PLAN_v1.0.md`).
 - 28.11.2026: **1.0 auf dem NT** installiert (auf leerem „Init“), Kurztest bestanden (65 Regler, Slot 19–20 %), „Dub Machine Test“ neu geladen (Slot 22 %, gesamt 25 %). Nichts gespeichert.
+
+28.11.2026, Release vorbereitet („Release vorbereiten“ von Manfred):
+- README auf Englisch, LICENSE (MIT, mit Hinweis auf die Expert-Sleepers-API-Lizenz); die alte Datei „nur privat“ (LICENSE.md) entfernt.
+- Screenshots der Anzeige in `docs/screens/` (acht Klänge, FREEZE, THROW; 256×64 und 2048×512). Am NT nur ausgelesen, danach „Dub Machine Test“ neu geladen, nichts gespeichert.
+- Browser-Demo „NT Dub Machine Lab“ in `web/`: derselbe Plugin-Code als WebAssembly in einem AudioWorklet, mit Demo-Akkord, Datei-Upload, Klängen, Reglern, FREEZE/THROW, Pixel-Display und WAV-Export. Nicht veröffentlicht (GitHub Pages schaltet Manfred später selbst ein).
+- Tag `v1.0.0` und Release mit `NT_Dub_Machine.o` im privaten Repo.
+
