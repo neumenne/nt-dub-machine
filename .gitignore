@@ -7,3 +7,4 @@ Tests/out/
 .claude/settings.local.json
 .claude/worktrees/
 web/obj/
+Build/kofi/
