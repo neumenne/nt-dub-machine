@@ -9,9 +9,9 @@ Zuletzt geändert: 28.11.2026 (Fassung 1.0 auf dem NT)
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. **Fassung 1.0 läuft seit 28.11.2026 auf dem NT** (46.600 Byte; Kurztest bestanden: 65 Regler, Slot 19–20 %; „Dub Machine Test“ lädt sauber). Bitte im Display ablesen, ob „1.0“ oben rechts steht.
+1. **Fassung 1.0 läuft seit 28.11.2026 auf dem NT** (46.600 Byte; Kurztest bestanden: 65 Regler, Slot 19–20 %; „Dub Machine Test“ lädt sauber). Display zeigt „1.0“ (von Manfred abgelesen).
 2. Entschieden: Lizenz MIT, Angebot über die NT Gallery. Release-Arbeiten erst bei „Release vorbereiten“.
-3. Auf Wunsch: Entwurf einer Mail an Os (du schickst selbst).
+3. Auf Wunsch: Entwurf einer Mail an Os (du schickst selbst). Für das Release: „Release vorbereiten“ sagen.
 4. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
 5. Auf der Karte liegt `/presets/DubSoundTst.json` (von Claudes Test, nicht nötig). Löschen darfst nur du.
 
