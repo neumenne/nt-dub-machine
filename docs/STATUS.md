@@ -9,7 +9,7 @@ Zuletzt geändert: 28.11.2026 (Release 1.0 vorbereitet)
 - Handbuch: `docs/HANDBUCH.md` (mit Seite Grain).
 
 ## 2. Wartet auf Manfred
-1. **Release v1.0.0 liegt im privaten Repo** (mit `NT_Dub_Machine.o`, README, LICENSE, Screenshots). Öffentlich schalten machst du selbst.
+1. **Release v1.0.0 ist angelegt** (https://github.com/neumenne/nt-dub-machine/releases/tag/v1.0.0, mit `NT_Dub_Machine.o`, 46.600 Byte). Das Repo ist privat; öffentlich schalten machst du selbst.
 2. Browser-Demo `web/` ist fertig und lokal getestet; GitHub Pages schaltest du ein, wenn das Repo öffentlich ist.
 3. Danach: Einreichen in der NT Gallery; auf Wunsch Entwurf einer Mail an Os (du schickst selbst).
 4. Hinweis: An NT-Eingang 7 kam kein Gate über 1 V an (Kabel oder Pam's prüfen).
