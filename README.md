@@ -27,7 +27,7 @@ The browser demo **NT Dub Machine Lab** runs the same DSP code as WebAssembly; i
 
 - **Free:** NT Gallery (in nt_helper) or the
   [GitHub Release](https://github.com/neumenne/nt-dub-machine/releases/tag/v1.0.0)
-- **Support:** [Ko-fi – give what you want](KOFI-LINK) (plug-in, PDF manual and screenshots in one
+- **Support:** [Ko-fi – give what you want](https://ko-fi.com/s/fad9d80a41) (plug-in, PDF manual and screenshots in one
   package)
 
 ---
