@@ -457,3 +457,9 @@ Nachtrag 27.11.2026, b19 auf dem NT (Okay von Manfred):
 - Browser-Demo „NT Dub Machine Lab“ in `web/`: derselbe Plugin-Code als WebAssembly in einem AudioWorklet, mit Demo-Akkord, Datei-Upload, Klängen, Reglern, FREEZE/THROW, Pixel-Display und WAV-Export. Nicht veröffentlicht (GitHub Pages schaltet Manfred später selbst ein).
 - Tag `v1.0.0` und Release mit `NT_Dub_Machine.o` im privaten Repo.
 
+
+30.11.2026, Browser-Demo (Lab) mit BPM-Regler:
+- Neu im Lab: BPM-Regler (40–240) mit Zahlenfeld und „Tap“ (Tempo eintippen). Das Tempo des Plugins (Echos, EVOLVE, LOOP) folgt; der Demo-Akkord wird im neuen Tempo neu gebaut und ohne Klicken übergeblendet. Hinweis für eigenes Audio: BPM passend einstellen.
+- Start, Stopp und Tempowechsel der Quelle jetzt mit kurzen Blenden (klickfrei).
+- Ko-fi-Hinweis in der Fußzeile, wie auf der Webseite.
+- Übernommen aus Manfreds Webseiten-Fassung (auf neumenne.com/ntdubmachine/lab/ bereits live und dort getestet). `web/` stimmt jetzt Datei für Datei mit der Live-Fassung überein (index.html, app.js, chord.js, style.css). Plugin-Code und `dist/` unverändert; Rechner-Test `web/test/smoke.mjs` grün.

@@ -1,8 +1,8 @@
-// Built-in demo input: soft minor-ninth stabs at 120 BPM, the kind of dry chord the plug-in is
-// made for. Four bars (8 s at 120 BPM), loops seamlessly. Returns [left, right] Float32Arrays
-// in -1..1 (the page maps 1.0 to 5 V at the plug-in input).
+// Built-in demo input: soft minor-ninth stabs, the kind of dry chord the plug-in is made for.
+// Four bars at any tempo (8 s at the default 120 BPM), loops seamlessly. Returns [left, right]
+// Float32Arrays in -1..1 (the page maps 1.0 to 5 V at the plug-in input).
 
-const BPM = 120;
+const BPM = 120; // default tempo
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 // Cm9, Cm9, Fm9, Abmaj9 (voicings around C3..D4)
 const CHORDS = [
@@ -25,8 +25,9 @@ function polyBlep(t, dt) {
   return 0;
 }
 
-export function demoChord(sampleRate, bars = 4) {
-  const step = (60 / BPM) / 4; // one 16th note in seconds
+export function demoChord(sampleRate, bars = 4, bpm = BPM) {
+  bpm = Math.max(40, Math.min(240, Number(bpm) || BPM));
+  const step = (60 / bpm) / 4; // one 16th note in seconds
   const length = Math.round(bars * 16 * step * sampleRate);
   const L = new Float32Array(length), R = new Float32Array(length);
   const stabLen = 0.45;

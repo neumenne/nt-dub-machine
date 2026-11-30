@@ -158,6 +158,26 @@ button { font: inherit; }
 #sourceName { overflow-wrap: anywhere; }
 .hint { color: var(--muted); font-size: 13px; }
 
+/* Tempo: slider, number field and Tap */
+.tempo .label { margin: 0; min-width: 2.6em; }
+#bpmRange { flex: 1 1 180px; min-width: 120px; height: 32px; margin: 0; accent-color: var(--teal); cursor: pointer; }
+#bpm {
+  width: 5.2em;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+#bpm:focus-visible, #bpmRange:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+#tap { min-width: 64px; letter-spacing: .08em; }
+#tap.hit { border-color: var(--teal); color: var(--teal); }
+.bpm-hint { margin: 10px 0 0; }
+.transport .bpm-hint + .row { margin-top: 12px; }
+
 .get { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .get p { margin: 0; color: var(--muted); }
 footer { color: var(--muted); font-size: 13px; }
@@ -167,4 +187,6 @@ body.dragging main { outline: 2px dashed var(--teal); outline-offset: 6px; borde
   .sound-grid { grid-template-columns: repeat(2, 1fr); }
   .knobs { grid-template-columns: repeat(3, 1fr); row-gap: 14px; }
   .knob svg { width: 64px; height: 64px; }
+  #bpmRange { flex-basis: 100%; order: 3; height: 44px; }
+  #bpm, #tap { min-height: 44px; }
 }

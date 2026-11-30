@@ -42,6 +42,12 @@
         <span id="sourceName">Demo chord (Cm9 stabs, 120 BPM)</span>
       </div>
     </div>
+    <div class="row tempo" role="group" aria-label="Tempo">
+      <label class="label" for="bpmRange">BPM</label>
+      <input type="range" id="bpmRange" min="40" max="240" step="1" value="120" aria-describedby="bpmHint">
+      <input type="number" id="bpm" min="40" max="240" step="1" value="120" inputmode="numeric" aria-label="Tempo in BPM">
+      <button id="tap" class="ghost" type="button" aria-label="Tap tempo">Tap</button>
+    </div>
     <div class="row">
       <label class="file">
         <input type="file" id="file" accept="audio/*">
@@ -50,6 +56,7 @@
       <button id="demo" class="ghost">Use demo chord</button>
       <span class="hint">or drop a file on the page</span>
     </div>
+    <p class="hint bpm-hint" id="bpmHint">Loading your own audio? Set the BPM to match it, so the echoes land in time.</p>
     <div class="row">
       <button id="record" class="ghost" aria-pressed="false">Record</button>
       <button id="render" class="ghost">Render WAV</button>
@@ -67,9 +74,11 @@
   </section>
 
   <footer>
-    <p>Keys: Space play/stop · T hold THROW · F FREEZE · 1–8 SOUND (press the selected sound again to reload it).
+    <p>Keys: Space play/stop · T hold THROW · F FREEZE · 1–8 SOUND (press the selected sound again to reload it). BPM: slider, number field or tap the Tap button in time.
       MIX, TONE, FEEDBACK, SPACE, EVOLVE: drag up/down, scroll, or use the arrow keys; double-click for the default.</p>
     <p>The sound is the same code as on the NT; the display font is an imitation. MIT license.</p>
+    <!-- KOFI-LINK: Adresse hinter href= ersetzen, sobald der Ko-fi-Link da ist. -->
+    <p>NT Dub Machine is free. If you enjoy it, you can <a href="https://ko-fi.com/s/fad9d80a41" target="_blank" rel="noopener" style="color:var(--teal)">support my work on Ko-fi</a>.</p>
   </footer>
 </main>
 <script type="module" src="app.js"></script>

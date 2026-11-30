@@ -23,6 +23,9 @@ let watch = [];              // parameter names in each frame's values array
 let values = {};             // latest values of the watched parameters
 let sourceBuffer = null, sourceIsDemo = true;
 let player = null;           // the playing AudioBufferSourceNode
+let playerGain = null;       // its GainNode (for click-free starts, stops and tempo changes)
+let playStart = 0, playOffset = 0; // ctx time and buffer offset at which player started
+let bpm = DEMO_BPM;          // tempo of the plug-in's internal clock (and of the demo chord)
 let recording = null;        // {left: [], right: []} while recording
 let throwHeld = false;
 let paramNames = [];         // the plug-in's parameter table, by index (from 'ready')
@@ -241,6 +244,7 @@ async function startAudio() {
       } else if (m.type === 'error') reject(new Error(m.message));
     };
   });
+  post({ type: 'set', name: 'BPM', value: bpm }); // the tempo chosen before audio started
   node.connect(ctx.destination);
   if (ctx.state !== 'running') await ctx.resume();
   latchUntil = ctx.currentTime + 0.75;
@@ -276,8 +280,9 @@ function snapshot() {
 }
 
 // ---------- source ----------
+function demoLabel() { return `Demo chord (Cm9 stabs, ${bpm} BPM)`; }
 function demoBuffer(rate) {
-  const [l, r] = demoChord(rate, 4);
+  const [l, r] = demoChord(rate, 4, bpm);
   const b = new AudioBuffer({ numberOfChannels: 2, length: l.length, sampleRate: rate });
   b.copyToChannel(l, 0); b.copyToChannel(r, 1);
   return b;
@@ -289,19 +294,42 @@ function currentBuffer() {
   }
   return sourceBuffer;
 }
+// The input goes source -> gain -> plug-in. Short gain ramps keep starts, stops and the demo's
+// tempo changes free of clicks.
+function startPlayer(offset = 0, fade = 0) {
+  const g = new GainNode(ctx, { gain: fade ? 0 : 1 });
+  const src = new AudioBufferSourceNode(ctx, { buffer: currentBuffer(), loop: $('loop').checked });
+  src.connect(g);
+  g.connect(node);
+  const t = ctx.currentTime;
+  if (fade) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + fade); }
+  src.onended = () => {
+    if (player !== src) return;
+    player = null; playerGain = null;
+    $('play').textContent = 'Play';
+  };
+  src.start(t, offset);
+  player = src; playerGain = g; playStart = t; playOffset = offset;
+  $('play').textContent = 'Stop';
+}
+function fadeOut(src, g, fade) {
+  src.onended = null;
+  const t = ctx.currentTime;
+  g.gain.cancelScheduledValues(t);
+  g.gain.setValueAtTime(g.gain.value, t);
+  g.gain.linearRampToValueAtTime(0, t + fade);
+  try { src.stop(t + fade + 0.01); } catch (e) {}
+  setTimeout(() => { try { src.disconnect(); g.disconnect(); } catch (e) {} }, (fade + 0.2) * 1000);
+}
 function stopPlayer() {
-  if (player) { player.onended = null; try { player.stop(); } catch (e) {} player.disconnect(); player = null; }
+  if (player) { fadeOut(player, playerGain, 0.015); player = null; playerGain = null; }
   $('play').textContent = 'Play';
 }
 async function togglePlay() {
   await ensureAudio();
   if (ctx.state !== 'running') await ctx.resume();
   if (player) { stopPlayer(); return; }
-  player = new AudioBufferSourceNode(ctx, { buffer: currentBuffer(), loop: $('loop').checked });
-  player.connect(node);
-  player.onended = () => { player = null; $('play').textContent = 'Play'; };
-  player.start();
-  $('play').textContent = 'Stop';
+  startPlayer(0);
 }
 $('play').addEventListener('click', togglePlay);
 $('loop').addEventListener('change', () => { if (player) player.loop = $('loop').checked; });
@@ -328,8 +356,73 @@ $('demo').addEventListener('click', async () => {
   stopPlayer();
   sourceBuffer = demoBuffer(ctx.sampleRate);
   sourceIsDemo = true;
-  $('sourceName').textContent = `Demo chord (Cm9 stabs, ${DEMO_BPM} BPM)`;
+  $('sourceName').textContent = demoLabel();
 });
+
+// ---------- BPM ----------
+// Sets the plug-in's BPM (internal clock), so DUB DELAY, EVOLVE and LOOP follow the tempo. With
+// the demo chord the chord is rebuilt at the new tempo and cross-faded in at the same place in
+// the bar; with your own audio only the plug-in's tempo changes.
+const DEMO_FADE = 0.06; // seconds
+const bpmRange = $('bpmRange'), bpmField = $('bpm');
+let regenTimer = 0;
+function showBpm(field = document.activeElement !== bpmField) {
+  bpmRange.value = bpm;
+  if (field) bpmField.value = bpm; // not while someone is typing in the field
+  bpmRange.setAttribute('aria-valuetext', `${bpm} BPM`);
+}
+function setBpm(v) {
+  v = Math.round(Number(v));
+  if (!Number.isFinite(v)) { showBpm(); return; }
+  v = Math.max(40, Math.min(240, v));
+  if (v === bpm) { showBpm(); return; }
+  bpm = v;
+  showBpm();
+  post({ type: 'set', name: 'BPM', value: bpm });
+  if (sourceIsDemo) {
+    $('sourceName').textContent = demoLabel();
+    clearTimeout(regenTimer);
+    regenTimer = setTimeout(rebuildDemo, 150); // wait until the slider rests
+  }
+}
+function rebuildDemo() {
+  if (!sourceIsDemo) return;
+  if (!ctx) { sourceBuffer = null; return; } // built at the new tempo on Play
+  const old = sourceBuffer;
+  const fresh = demoBuffer(ctx.sampleRate);
+  if (player && old) {
+    const pos = playOffset + (ctx.currentTime - playStart);
+    const frac = player.loop ? (pos % old.duration) / old.duration : Math.min(pos / old.duration, 0.999);
+    const oldSrc = player, oldGain = playerGain;
+    sourceBuffer = fresh;
+    startPlayer(frac * fresh.duration, DEMO_FADE);
+    fadeOut(oldSrc, oldGain, DEMO_FADE);
+  } else {
+    sourceBuffer = fresh;
+  }
+}
+bpmRange.addEventListener('input', () => setBpm(bpmRange.value));
+function commitField() { setBpm(bpmField.value); showBpm(true); }
+bpmField.addEventListener('change', commitField);
+bpmField.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitField(); bpmField.select(); } });
+bpmField.addEventListener('blur', () => showBpm(true));
+// Tap tempo: the average of the last taps; a pause of more than 2 s starts over.
+let taps = [];
+function tap() {
+  const now = performance.now();
+  if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(now);
+  if (taps.length > 6) taps.shift();
+  if (taps.length >= 2) setBpm(60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1)));
+  const b = $('tap');
+  b.classList.add('hit');
+  setTimeout(() => b.classList.remove('hit'), 90);
+}
+$('tap').addEventListener('pointerdown', (e) => { if (e.button === 0) tap(); });
+$('tap').addEventListener('keydown', (e) => {
+  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tap(); }
+});
+showBpm();
 document.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragging'); });
 document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dragging'); });
 document.addEventListener('drop', (e) => {
